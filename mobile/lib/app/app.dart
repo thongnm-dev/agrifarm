@@ -1,0 +1,70 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../core/sync/sync_providers.dart';
+import '../features/auth/domain/auth_state.dart';
+import '../features/auth/presentation/auth_controller.dart';
+import 'router.dart';
+import 'theme.dart';
+
+class AgriFarmApp extends ConsumerStatefulWidget {
+  const AgriFarmApp({super.key});
+
+  @override
+  ConsumerState<AgriFarmApp> createState() => _AgriFarmAppState();
+}
+
+class _AgriFarmAppState extends ConsumerState<AgriFarmApp>
+    with WidgetsBindingObserver {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // Đồng bộ định kỳ khi app đang mở; đồng bộ nền sẽ thêm ở PR đồng bộ.
+    _timer = Timer.periodic(const Duration(minutes: 2), (_) => _sync());
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _sync();
+  }
+
+  Future<void> _sync() async {
+    final s = ref.read(authControllerProvider).value;
+    if (s is! SignedIn || s.farm == null) return;
+    try {
+      final r = await ref.read(syncServiceProvider).run(s.farm!.id);
+      ref.read(offlineProvider.notifier).set(r.offline);
+    } catch (_) {
+      // Lỗi được ghi vào hàng đợi và hiển thị ở WF-18.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen(authControllerProvider, (prev, next) {
+      final s = next.value;
+      if (s is SignedIn && s.farm != null) _sync();
+    });
+    return MaterialApp.router(
+      title: 'AgriFarm',
+      debugShowCheckedModeBanner: false,
+      theme: buildTheme(),
+      routerConfig: ref.watch(routerProvider),
+      locale: const Locale('vi'),
+      supportedLocales: const [Locale('vi'), Locale('en')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    );
+  }
+}

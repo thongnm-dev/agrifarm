@@ -1,0 +1,95 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../features/auth/domain/auth_state.dart';
+import '../features/auth/presentation/auth_controller.dart';
+import '../features/auth/presentation/login_screen.dart';
+import '../features/auth/presentation/register_screen.dart';
+import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/finance/presentation/finance_screen.dart';
+import '../features/iot/presentation/iot_screen.dart';
+import '../features/onboarding/presentation/onboarding_screen.dart';
+import '../features/orchard/presentation/block_form_screen.dart';
+import '../features/orchard/presentation/orchard_detail_screen.dart';
+import '../features/orchard/presentation/orchard_form_screen.dart';
+import '../features/orchard/presentation/orchard_list_screen.dart';
+import '../features/settings/presentation/settings_screen.dart';
+import '../features/sync/presentation/sync_status_screen.dart';
+import 'app_shell.dart';
+
+/// Màn chờ khi đang đọc phiên đăng nhập.
+class SplashScreen extends StatelessWidget {
+  const SplashScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier(0);
+  ref.listen(authControllerProvider, (_, _) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  return GoRouter(
+    initialLocation: '/',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final auth = ref.read(authControllerProvider);
+      final loc = state.matchedLocation;
+      if (auth.isLoading && !auth.hasValue) return loc == '/splash' ? null : '/splash';
+      final s = auth.value;
+      const publicRoutes = {'/login', '/register'};
+      if (s is! SignedIn) return publicRoutes.contains(loc) ? null : '/login';
+      if (s.needsOnboarding) return loc == '/onboarding' ? null : '/onboarding';
+      if (publicRoutes.contains(loc) || loc == '/onboarding' || loc == '/splash') {
+        return '/';
+      }
+      return null;
+    },
+    routes: [
+      GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+      GoRoute(path: '/sync', builder: (_, _) => const SyncStatusScreen()),
+      GoRoute(
+        path: '/notifications',
+        builder: (_, _) => Scaffold(
+          appBar: AppBar(title: const Text('Thông báo')),
+          body: const Center(child: Text('Chưa có thông báo')),
+        ),
+      ),
+      GoRoute(path: '/orchards/new', builder: (_, _) => const OrchardFormScreen()),
+      GoRoute(
+        path: '/orchards/:id',
+        builder: (_, s) => OrchardDetailScreen(orchardId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/orchards/:id/blocks/new',
+        builder: (_, s) => BlockFormScreen(orchardId: s.pathParameters['id']!),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (_, _, shell) => AppShell(shell: shell),
+        branches: [
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/', builder: (_, _) => const DashboardScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/orchards', builder: (_, _) => const OrchardListScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/finance', builder: (_, _) => const FinanceScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/iot', builder: (_, _) => const IotScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
+          ]),
+        ],
+      ),
+    ],
+  );
+});

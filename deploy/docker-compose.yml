@@ -1,0 +1,60 @@
+# Môi trường phát triển cục bộ (ADR-012). Không dùng nguyên file này cho production:
+# đổi mật khẩu qua file .env và không mở cổng quản trị ra Internet (ADR mục 5).
+name: agrifarm
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-agrifarm}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agrifarm}
+      POSTGRES_DB: ${POSTGRES_DB:-agrifarm}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER}"]
+      interval: 5s
+      retries: 10
+
+  # Kho đối tượng tương thích S3 cho ảnh và tệp đính kèm (ADR-011).
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-agrifarm}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-agrifarm-dev-secret}
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    volumes:
+      - miniodata:/data
+
+  # MQTT broker cho thiết bị ESP32 (ADR-007), dùng từ Phase 1c.
+  emqx:
+    image: emqx/emqx:5.8
+    profiles: ["iot"]
+    ports:
+      - "127.0.0.1:1883:1883"
+      - "127.0.0.1:18083:18083"
+    volumes:
+      - emqxdata:/opt/emqx/data
+
+  api:
+    build: ../backend
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-agrifarm}:${POSTGRES_PASSWORD:-agrifarm}@postgres:5432/${POSTGRES_DB:-agrifarm}?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required (>= 32 chars), set it in deploy/.env}
+      APP_ENV: ${APP_ENV:-development}
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  miniodata:
+  emqxdata:

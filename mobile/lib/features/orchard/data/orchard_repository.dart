@@ -1,0 +1,200 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/database/app_database.dart' as db;
+import '../../../core/network/api_client.dart';
+import '../../../core/sync/outbox.dart';
+import '../../../core/sync/sync_state.dart';
+import '../domain/orchard.dart';
+
+/// Repository offline-first: ghi vào Drift trước, đưa thao tác vào hàng đợi,
+/// rồi đồng bộ khi có mạng (ADR-004, ADR-016).
+class OrchardRepository {
+  OrchardRepository(this._api, this._db);
+
+  final ApiClient _api;
+  final db.AppDatabase _db;
+
+  Stream<List<Orchard>> watchOrchards(String farmId) {
+    final q = _db.select(_db.orchards)
+      ..where((t) => t.farmId.equals(farmId) & t.status.isNotValue('ARCHIVED'))
+      ..orderBy([(t) => OrderingTerm.asc(t.name)]);
+    return q.watch().map((rows) => rows.map(_toOrchard).toList());
+  }
+
+  Stream<Orchard?> watchOrchard(String id) =>
+      (_db.select(_db.orchards)..where((t) => t.id.equals(id)))
+          .watchSingleOrNull()
+          .map((r) => r == null ? null : _toOrchard(r));
+
+  Stream<List<OrchardBlock>> watchBlocks(String orchardId) {
+    final q = _db.select(_db.orchardBlocks)
+      ..where((t) => t.orchardId.equals(orchardId))
+      ..orderBy([(t) => OrderingTerm.asc(t.name)]);
+    return q.watch().map((rows) => rows
+        .map((r) => OrchardBlock(
+              id: r.id,
+              orchardId: r.orchardId,
+              name: r.name,
+              syncState: SyncState.fromCode(r.syncState),
+              varietyName: r.varietyName,
+              areaHa: r.areaHa,
+              plantedYear: r.plantedYear,
+              treeCount: r.treeCount,
+              bearingCount: r.bearingCount,
+            ))
+        .toList());
+  }
+
+  /// Tạo vườn trên máy với UUID do client sinh; không cần mạng.
+  Future<String> createOrchard(String farmId, OrchardDraft d) async {
+    final id = const Uuid().v4();
+    await _db.transaction(() async {
+      await _db.into(_db.orchards).insert(db.OrchardsCompanion.insert(
+            id: id,
+            farmId: farmId,
+            name: d.name,
+            code: Value(d.code),
+            plantingAreaCode: Value(d.plantingAreaCode),
+            areaHa: Value(d.areaHa),
+            plantedOn: Value(d.plantedOn),
+            address: Value(d.address),
+            notes: Value(d.notes),
+            syncState: Value(SyncState.pending.code),
+          ));
+      await _db.enqueue(
+        farmId: farmId,
+        entityType: 'orchard',
+        entityId: id,
+        operation: OutboxOps.create,
+        path: '/farms/$farmId/orchards',
+        body: {'id': id, ...d.toJson()},
+      );
+    });
+    return id;
+  }
+
+  Future<String> createBlock(
+      String farmId, String orchardId, BlockDraft d) async {
+    final id = const Uuid().v4();
+    await _db.transaction(() async {
+      await _db.into(_db.orchardBlocks).insert(db.OrchardBlocksCompanion.insert(
+            id: id,
+            farmId: farmId,
+            orchardId: orchardId,
+            name: d.name,
+            areaHa: Value(d.areaHa),
+            plantedYear: Value(d.plantedYear),
+            treeCount: Value(d.treeCount ?? 0),
+            bearingCount: Value(d.bearingCount ?? 0),
+            syncState: Value(SyncState.pending.code),
+          ));
+      // Cộng tạm số cây/khu vực vào vườn để màn hình đúng ngay khi offline.
+      await _db.customUpdate(
+        'UPDATE orchards SET block_count = block_count + 1, '
+        'tree_count = tree_count + ?, bearing_count = bearing_count + ? WHERE id = ?',
+        variables: [
+          Variable.withInt(d.treeCount ?? 0),
+          Variable.withInt(d.bearingCount ?? 0),
+          Variable.withString(orchardId),
+        ],
+        updates: {_db.orchards},
+      );
+      await _db.enqueue(
+        farmId: farmId,
+        entityType: 'orchard_block',
+        entityId: id,
+        operation: OutboxOps.create,
+        path: '/farms/$farmId/orchards/$orchardId/blocks',
+        body: {'id': id, ...d.toJson()},
+      );
+    });
+    return id;
+  }
+
+  /// Kéo danh sách vườn và khu vực từ server. Bản ghi đang chờ đồng bộ trên máy được giữ nguyên.
+  Future<void> pull(String farmId) async {
+    final res = await _api.get('/farms/$farmId/orchards');
+    final items = (res['items'] as List? ?? []).cast<Map<String, dynamic>>();
+    final blocks = <Map<String, dynamic>>[];
+    for (final o in items) {
+      final b = await _api.get('/farms/$farmId/orchards/${o['id']}/blocks');
+      blocks.addAll((b['items'] as List? ?? []).cast<Map<String, dynamic>>());
+    }
+    await _db.transaction(() async {
+      for (final o in items) {
+        await saveServerOrchard(o);
+      }
+      for (final b in blocks) {
+        await saveServerBlock(b);
+      }
+    });
+  }
+
+  Future<void> saveServerOrchard(Map<String, dynamic> o) async {
+    final local = await (_db.select(_db.orchards)
+          ..where((t) => t.id.equals(o['id'] as String)))
+        .getSingleOrNull();
+    if (local != null && local.syncState != SyncState.synced.code) return;
+    await _db.into(_db.orchards).insertOnConflictUpdate(db.OrchardsCompanion.insert(
+          id: o['id'] as String,
+          farmId: o['farm_id'] as String,
+          name: o['name'] as String,
+          code: Value(o['code'] as String?),
+          plantingAreaCode: Value(o['planting_area_code'] as String?),
+          areaHa: Value(o['area_ha'] as String?),
+          plantedOn: Value(o['planted_on'] as String?),
+          address: Value(o['address'] as String?),
+          notes: Value(o['notes'] as String?),
+          status: Value(o['status'] as String),
+          displayStatus: Value(o['display_status'] as String?),
+          blockCount: Value((o['block_count'] as num).toInt()),
+          treeCount: Value((o['tree_count'] as num).toInt()),
+          bearingCount: Value((o['bearing_count'] as num).toInt()),
+          serverVersion: Value((o['version'] as num).toInt()),
+          syncState: Value(SyncState.synced.code),
+        ));
+  }
+
+  Future<void> saveServerBlock(Map<String, dynamic> b) async {
+    final local = await (_db.select(_db.orchardBlocks)
+          ..where((t) => t.id.equals(b['id'] as String)))
+        .getSingleOrNull();
+    if (local != null && local.syncState != SyncState.synced.code) return;
+    await _db
+        .into(_db.orchardBlocks)
+        .insertOnConflictUpdate(db.OrchardBlocksCompanion.insert(
+          id: b['id'] as String,
+          farmId: b['farm_id'] as String,
+          orchardId: b['orchard_id'] as String,
+          name: b['name'] as String,
+          varietyName: Value(b['variety_name'] as String?),
+          areaHa: Value(b['area_ha'] as String?),
+          plantedYear: Value((b['planted_year'] as num?)?.toInt()),
+          treeCount: Value((b['tree_count'] as num).toInt()),
+          bearingCount: Value((b['bearing_count'] as num).toInt()),
+          serverVersion: Value((b['version'] as num).toInt()),
+          syncState: Value(SyncState.synced.code),
+        ));
+  }
+
+  Orchard _toOrchard(db.Orchard r) => Orchard(
+        id: r.id,
+        farmId: r.farmId,
+        name: r.name,
+        status: r.status,
+        // Bản ghi mới tạo trên máy chưa có mùa vụ → "Chuẩn bị".
+        displayStatus: OrchardDisplayStatus.fromCode(r.displayStatus),
+        syncState: SyncState.fromCode(r.syncState),
+        code: r.code,
+        plantingAreaCode: r.plantingAreaCode,
+        areaHa: r.areaHa,
+        plantedOn: r.plantedOn,
+        address: r.address,
+        notes: r.notes,
+        blockCount: r.blockCount,
+        treeCount: r.treeCount,
+        bearingCount: r.bearingCount,
+        serverVersion: r.serverVersion,
+      );
+}
