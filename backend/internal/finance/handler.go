@@ -1,0 +1,210 @@
+package finance
+
+import (
+	"net/http"
+	"strconv"
+
+	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
+
+	"github.com/thongnm-dev/agrifarm/backend/internal/auth"
+	"github.com/thongnm-dev/agrifarm/backend/internal/farm"
+	"github.com/thongnm-dev/agrifarm/backend/internal/platform/httpx"
+)
+
+type Handler struct{ svc *Service }
+
+func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
+
+func (h *Handler) Register(g *gin.RouterGroup) {
+	g.GET("/finance/categories", h.categories)
+	g.GET("/finance/transactions", h.list)
+	g.POST("/finance/transactions", h.create)
+	g.GET("/finance/transactions/:txnId", h.get)
+	g.PUT("/finance/transactions/:txnId", h.update)
+	g.POST("/finance/transactions/:txnId/confirm", h.confirm)
+	g.POST("/finance/transactions/:txnId/cancel", h.cancel)
+	g.GET("/finance/summary", h.summary)
+	g.GET("/finance/report", h.report)
+	g.GET("/dashboard", h.dashboard)
+}
+
+func optUUID(c *gin.Context, key string) (*uuid.UUID, bool) {
+	v := c.Query(key)
+	if v == "" {
+		return nil, true
+	}
+	id, err := uuid.Parse(v)
+	if err != nil {
+		httpx.Abort(c, httpx.Validation(key+" không hợp lệ", map[string]string{key: "invalid"}))
+		return nil, false
+	}
+	return &id, true
+}
+
+func txnParam(c *gin.Context) (uuid.UUID, bool) {
+	v, err := uuid.Parse(c.Param("txnId"))
+	if err != nil {
+		httpx.Abort(c, httpx.ErrNotFound)
+		return uuid.Nil, false
+	}
+	return v, true
+}
+
+func (h *Handler) scope(c *gin.Context, m *farm.Membership) (*Scope, bool) {
+	orchard, ok := optUUID(c, "orchard_id")
+	if !ok {
+		return nil, false
+	}
+	sc, err := h.svc.ResolveScope(c, m.FarmID, orchard, c.Query("period"), c.Query("from"), c.Query("to"))
+	if err != nil {
+		httpx.Abort(c, err)
+		return nil, false
+	}
+	return sc, true
+}
+
+func respond[T any](c *gin.Context, status int, v T, err error) {
+	if err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	c.JSON(status, v)
+}
+
+func (h *Handler) categories(c *gin.Context) {
+	if _, ok := farm.Require(c, farm.PermRead); !ok {
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"items": Categories})
+}
+
+// Thu chi chỉ dành cho vai trò được xem số tiền (ADR mục 5).
+func (h *Handler) list(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	f := ListFilter{Kind: c.Query("kind"), Status: c.Query("status"), Cursor: c.Query("cursor")}
+	if f.OrchardID, ok = optUUID(c, "orchard_id"); !ok {
+		return
+	}
+	if c.Query("period") != "" {
+		if f.Scope, ok = h.scope(c, m); !ok {
+			return
+		}
+	}
+	f.Limit, _ = strconv.Atoi(c.Query("limit"))
+	p, err := h.svc.List(c, m.FarmID, f)
+	respond(c, http.StatusOK, p, err)
+}
+
+func (h *Handler) get(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	id, ok := txnParam(c)
+	if !ok {
+		return
+	}
+	t, err := h.svc.Get(c, m.FarmID, id)
+	respond(c, http.StatusOK, t, err)
+}
+
+func (h *Handler) create(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	var in Input
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	t, err := h.svc.Save(c, m.FarmID, auth.UserID(c), in)
+	respond(c, http.StatusCreated, t, err)
+}
+
+func (h *Handler) update(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	id, ok := txnParam(c)
+	if !ok {
+		return
+	}
+	var in Input
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	t, err := h.svc.Update(c, m.FarmID, id, in)
+	respond(c, http.StatusOK, t, err)
+}
+
+func (h *Handler) confirm(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	id, ok := txnParam(c)
+	if !ok {
+		return
+	}
+	t, err := h.svc.Confirm(c, m.FarmID, id)
+	respond(c, http.StatusOK, t, err)
+}
+
+func (h *Handler) cancel(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	id, ok := txnParam(c)
+	if !ok {
+		return
+	}
+	var in CancelInput
+	_ = c.ShouldBindJSON(&in)
+	t, err := h.svc.Cancel(c, m.FarmID, id, in)
+	respond(c, http.StatusOK, t, err)
+}
+
+func (h *Handler) summary(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	sc, ok := h.scope(c, m)
+	if !ok {
+		return
+	}
+	s, err := h.svc.Summary(c, m.FarmID, sc)
+	respond(c, http.StatusOK, s, err)
+}
+
+func (h *Handler) report(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	sc, ok := h.scope(c, m)
+	if !ok {
+		return
+	}
+	r, err := h.svc.Report(c, m.FarmID, sc)
+	respond(c, http.StatusOK, r, err)
+}
+
+func (h *Handler) dashboard(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermRead)
+	if !ok {
+		return
+	}
+	sc, ok := h.scope(c, m)
+	if !ok {
+		return
+	}
+	d, err := h.svc.Dashboard(c, m.FarmID, sc, c.Query("chart"), m.Role.Can(farm.PermViewFinance))
+	respond(c, http.StatusOK, d, err)
+}

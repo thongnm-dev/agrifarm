@@ -14,7 +14,7 @@ import (
 	"github.com/thongnm-dev/agrifarm/backend/internal/platform/httpx"
 )
 
-var ErrNotDraft = httpx.Conflict("NOT_DRAFT", "Bản ghi đã xác nhận hoặc đã hủy, không sửa được. Hãy hủy và tạo bản mới")
+var ErrNotDraft = dbutil.ErrNotDraft
 
 type PurchaseItem struct {
 	ID           uuid.UUID       `json:"id"`
