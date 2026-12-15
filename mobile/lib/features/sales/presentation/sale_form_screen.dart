@@ -1,0 +1,333 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme.dart';
+import '../../../core/util/formatters.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../../catalog/domain/catalog.dart';
+import '../../finance/data/finance_repository.dart';
+import '../../finance/domain/finance.dart';
+import '../../finance/presentation/finance_providers.dart';
+import '../../finance/presentation/transaction_form_screen.dart' show parseVndInput;
+import '../../orchard/domain/orchard.dart';
+import '../../orchard/presentation/orchard_providers.dart';
+import '../../shared_providers.dart';
+
+final buyersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+  final farm = ref.watch(currentFarmProvider);
+  return ref.watch(financeRepositoryProvider).buyers(farm.id);
+});
+
+/// WF-23 Phiếu bán: theo kg từng loại hoặc bao vườn, gắn các lần thu hoạch, ghi tiền cọc.
+/// Phiếu bán đã xác nhận là nguồn doanh thu duy nhất cho lần bán đó (ADR-017).
+class SaleFormScreen extends ConsumerStatefulWidget {
+  const SaleFormScreen({super.key, this.orchardId, this.harvestId});
+  final String? orchardId;
+  final String? harvestId;
+
+  @override
+  ConsumerState<SaleFormScreen> createState() => _SaleFormScreenState();
+}
+
+class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
+  late String? _orchardId = widget.orchardId;
+  Map<String, dynamic>? _buyer;
+  bool _lumpSum = false;
+  DateTime _date = DateTime.now();
+  late final Set<String> _harvestIds = {?widget.harvestId};
+  final _kg = <String, TextEditingController>{};
+  final _price = <String, TextEditingController>{};
+  final _lump = TextEditingController();
+  final _deposit = TextEditingController();
+  final _notes = TextEditingController();
+  bool _prefilled = false;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    for (final c in [..._kg.values, ..._price.values, _lump, _deposit, _notes]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  TextEditingController _c(Map<String, TextEditingController> m, String id) => m.putIfAbsent(id, TextEditingController.new);
+
+  List<SaleLineDraft> _lines(List<CatalogEntry> grades) => [
+    for (final g in grades)
+      if ((double.tryParse(parseDecimalInput(_c(_kg, g.id).text) ?? '') ?? 0) > 0 && parseVndInput(_c(_price, g.id).text) != null)
+        SaleLineDraft(
+          gradeId: g.id,
+          gradeName: g.name,
+          weightKg: double.parse(parseDecimalInput(_c(_kg, g.id).text)!),
+          unitPrice: parseVndInput(_c(_price, g.id).text)!,
+        ),
+  ];
+
+  /// Điền sẵn sản lượng theo loại từ các lần thu hoạch đã chọn.
+  void _prefillFromHarvests(List<Map<String, dynamic>> harvests) {
+    final sums = <String, double>{};
+    for (final h in harvests.where((h) => _harvestIds.contains(h['id']))) {
+      for (final it in (h['items'] as List? ?? const []).cast<Map>()) {
+        final id = it['grade_id'] as String;
+        sums[id] = (sums[id] ?? 0) + money(it['weight_kg']);
+      }
+    }
+    for (final e in sums.entries) {
+      _c(_kg, e.key).text = formatQty(e.value);
+    }
+  }
+
+  Future<void> _pickBuyer() async {
+    final list = await ref.read(buyersProvider.future);
+    if (!mounted) return;
+    final nameCtrl = TextEditingController();
+    final picked = await showModalBottomSheet<Map<String, dynamic>>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.all(16),
+          children: [
+            const Text('Người mua', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            for (final b in list)
+              ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(b['name'] as String),
+                subtitle: b['phone'] == null ? null : Text(b['phone'] as String),
+                onTap: () => Navigator.pop(ctx, b),
+              ),
+            const Divider(),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Người mua mới', hintText: 'Ví dụ Chú Tư (thương lái)'),
+                  ),
+                ),
+                IconButton.filled(
+                  icon: const Icon(Icons.add),
+                  onPressed: () async {
+                    if (nameCtrl.text.trim().isEmpty) return;
+                    final farm = ref.read(currentFarmProvider);
+                    final b = await ref.read(financeRepositoryProvider).createBuyer(farm.id, nameCtrl.text);
+                    if (ctx.mounted) Navigator.pop(ctx, b);
+                  },
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+    nameCtrl.dispose();
+    if (picked != null) setState(() => _buyer = picked);
+  }
+
+  Future<void> _save({required bool confirm}) async {
+    final grades = ref.read(catalogKindProvider('harvest_grade')).value ?? const <CatalogEntry>[];
+    final lines = _lines(grades);
+    final lump = parseVndInput(_lump.text);
+    if (confirm && !_lumpSum && lines.isEmpty) return _snack('Nhập khối lượng và đơn giá ít nhất một loại');
+    if (confirm && _lumpSum && lump == null) return _snack('Nhập tổng giá trị bao vườn');
+    final deposit = parseVndInput(_deposit.text);
+    final total = _lumpSum ? (lump ?? 0) : saleTotal(lines);
+    if (confirm && deposit != null && deposit > total) return _snack('Tiền cọc lớn hơn giá trị phiếu bán');
+    final farm = ref.read(currentFarmProvider);
+    final orchards = ref.read(orchardsProvider).value ?? const <Orchard>[];
+    setState(() => _saving = true);
+    final id = await ref
+        .read(financeRepositoryProvider)
+        .saveSale(
+          farm.id,
+          buyerId: _buyer?['id'] as String?,
+          buyerName: _buyer?['name'] as String?,
+          orchardId: _orchardId,
+          orchardName: orchards.where((o) => o.id == _orchardId).firstOrNull?.name,
+          soldOn: isoDate(_date),
+          lumpSum: _lumpSum,
+          lines: lines,
+          lumpSumTotal: lump,
+          harvestIds: _harvestIds.toList(),
+          deposit: deposit,
+          notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+          confirm: confirm,
+        );
+    if (!mounted) return;
+    _snack(confirm ? 'Đã xác nhận phiếu bán' : 'Đã lưu nháp phiếu bán');
+    context.pushReplacement('/sales/$id');
+  }
+
+  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  @override
+  Widget build(BuildContext context) {
+    final farm = ref.watch(currentFarmProvider);
+    final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
+    final grades = ref.watch(catalogKindProvider('harvest_grade')).value ?? const <CatalogEntry>[];
+    final harvestRows = ref.watch(ledgerProvider((kind: LedgerKind.harvest, orchardId: _orchardId))).value ?? const [];
+    final unsold = harvestRows.where((h) => h.status == 'CONFIRMED' && (h.saleId == null || _harvestIds.contains(h.id))).toList();
+    final harvestData = [for (final h in unsold) {...decodeData(h.data), 'id': h.id}];
+    if (!_prefilled && widget.harvestId != null && harvestData.isNotEmpty) {
+      _prefilled = true;
+      _prefillFromHarvests(harvestData);
+    }
+    final lines = _lines(grades);
+    final total = _lumpSum ? (parseVndInput(_lump.text) ?? 0) : saleTotal(lines);
+    final deposit = parseVndInput(_deposit.text) ?? 0;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Phiếu bán')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.person_outline),
+            title: Text(_buyer?['name'] as String? ?? 'Chọn người mua'),
+            subtitle: const Text('Người mua'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _pickBuyer,
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<String?>(
+                  initialValue: _orchardId,
+                  decoration: const InputDecoration(labelText: 'Vườn'),
+                  items: [
+                    const DropdownMenuItem(value: null, child: Text('Không gắn vườn')),
+                    for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
+                  ],
+                  onChanged: (v) => setState(() {
+                    _orchardId = v;
+                    _harvestIds.clear();
+                  }),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: InkWell(
+                  onTap: () async {
+                    final d = await showDatePicker(
+                      context: context,
+                      initialDate: _date,
+                      firstDate: DateTime(2015),
+                      lastDate: DateTime.now(),
+                    );
+                    if (d != null) setState(() => _date = d);
+                  },
+                  child: InputDecorator(
+                    decoration: const InputDecoration(labelText: 'Ngày bán'),
+                    child: Text(formatDate(isoDate(_date))),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('Theo kg từng loại')),
+              ButtonSegment(value: true, label: Text('Bao vườn')),
+            ],
+            selected: {_lumpSum},
+            onSelectionChanged: (v) => setState(() => _lumpSum = v.first),
+          ),
+          const SizedBox(height: 12),
+          if (unsold.isNotEmpty) ...[
+            const Text('Thu hoạch', style: TextStyle(fontWeight: FontWeight.w700)),
+            for (var i = 0; i < unsold.length; i++)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                value: _harvestIds.contains(unsold[i].id),
+                title: Text('${formatDate(unsold[i].occurredOn)} · ${unsold[i].subtitle}'),
+                subtitle: Text('${formatQty(money(unsold[i].quantity))} kg'),
+                onChanged: (v) => setState(() {
+                  v == true ? _harvestIds.add(unsold[i].id) : _harvestIds.remove(unsold[i].id);
+                  if (!_lumpSum) _prefillFromHarvests(harvestData);
+                }),
+              ),
+            const Divider(),
+          ],
+          if (_lumpSum)
+            TextField(
+              controller: _lump,
+              onChanged: (_) => setState(() {}),
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Tổng giá trị trọn gói', suffixText: 'đ'),
+            )
+          else
+            for (final g in grades)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Row(
+                  children: [
+                    SizedBox(width: 82, child: Text(g.name)),
+                    Expanded(
+                      child: TextField(
+                        controller: _c(_kg, g.id),
+                        onChanged: (_) => setState(() {}),
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(suffixText: 'kg', isDense: true),
+                      ),
+                    ),
+                    const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('×')),
+                    Expanded(
+                      child: TextField(
+                        controller: _c(_price, g.id),
+                        onChanged: (_) => setState(() {}),
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(suffixText: 'đ/kg', isDense: true),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              const Expanded(child: Text('Tổng giá trị', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+              Text(formatVnd(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Text('THANH TOÁN', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+          TextField(
+            controller: _deposit,
+            onChanged: (_) => setState(() {}),
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Tiền cọc / đã nhận', suffixText: 'đ'),
+          ),
+          const SizedBox(height: 4),
+          Text('Còn phải thu: ${formatVnd(total - deposit)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+          const SizedBox(height: 12),
+          TextField(controller: _notes, decoration: const InputDecoration(labelText: 'Ghi chú')),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _saving ? null : () => _save(confirm: false),
+                  child: const Text('Lưu nháp'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _saving || !canConfirm(farm.role) ? null : () => _save(confirm: true),
+                  child: const Text('Xác nhận'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

@@ -8,6 +8,7 @@ import 'catalog/data/catalog_repository.dart';
 import 'catalog/domain/catalog.dart';
 import 'crop_cycle/data/crop_cycle_repository.dart';
 import 'crop_cycle/domain/crop_cycle.dart';
+import 'finance/data/finance_repository.dart';
 import 'inventory/data/purchase_repository.dart';
 
 final catalogRepositoryProvider = Provider<CatalogRepository>(
@@ -52,3 +53,7 @@ final activitiesProvider = StreamProvider.family<List<ActivityEntry>, String?>((
   final farm = ref.watch(currentFarmProvider);
   return ref.watch(activityRepositoryProvider).watch(farm.id, orchardId: orchardId);
 });
+
+final financeRepositoryProvider = Provider<FinanceRepository>(
+  (ref) => FinanceRepository(ref.watch(apiClientProvider), ref.watch(databaseProvider)),
+);

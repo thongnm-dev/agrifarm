@@ -5,6 +5,7 @@ import 'package:drift/drift.dart';
 import '../../features/activity/data/activity_repository.dart';
 import '../../features/catalog/data/catalog_repository.dart';
 import '../../features/crop_cycle/data/crop_cycle_repository.dart';
+import '../../features/finance/data/finance_repository.dart';
 import '../../features/orchard/data/orchard_repository.dart';
 import '../database/app_database.dart';
 import '../network/api_client.dart';
@@ -23,7 +24,7 @@ class SyncRunResult {
 /// Bản Phase 1a hiện dùng các endpoint REST của từng module; endpoint
 /// /sync/push và /sync/pull theo con trỏ version sẽ thay thế ở PR đồng bộ.
 class SyncService {
-  SyncService(this._api, this._db, this._orchards, this._catalog, this._cycles, this._activities);
+  SyncService(this._api, this._db, this._orchards, this._catalog, this._cycles, this._activities, this._finance);
 
   final ApiClient _api;
   final AppDatabase _db;
@@ -31,9 +32,11 @@ class SyncService {
   final CatalogRepository _catalog;
   final CropCycleRepository _cycles;
   final ActivityRepository _activities;
+  final FinanceRepository _finance;
   bool _running = false;
 
-  Future<SyncRunResult> run(String farmId) async {
+  /// withMoney=false với vai trò không được xem số tiền: bỏ qua thu chi và phiếu bán.
+  Future<SyncRunResult> run(String farmId, {bool withMoney = true}) async {
     if (_running) return const SyncRunResult(pushed: 0, offline: false);
     _running = true;
     try {
@@ -49,6 +52,7 @@ class SyncService {
               .get();
       await _cycles.pull(farmId, orchardIds);
       await _activities.pull(farmId);
+      await _finance.pull(farmId, withMoney: withMoney);
       return SyncRunResult(pushed: pushed, offline: false);
     } on ApiException catch (e) {
       if (e.isNetwork) return const SyncRunResult(pushed: 0, offline: true);
@@ -108,13 +112,14 @@ class SyncService {
       'product' => 'products',
       'crop_cycle' => 'crop_cycles',
       'activity' => 'activities',
+      LedgerKind.harvest || LedgerKind.sale || LedgerKind.financeTxn => 'ledger_records',
       _ => null,
     };
     if (table == null) return;
     await _db.customUpdate(
       'UPDATE $table SET sync_state = ? WHERE id = ?',
       variables: [Variable.withString(s.code), Variable.withString(id)],
-      updates: {_db.orchards, _db.orchardBlocks, _db.products, _db.cropCycles, _db.activities},
+      updates: {_db.orchards, _db.orchardBlocks, _db.products, _db.cropCycles, _db.activities, _db.ledgerRecords},
     );
   }
 
@@ -130,6 +135,8 @@ class SyncService {
         await _cycles.saveServerCycle(row);
       case 'activity':
         await _activities.saveServerActivity(row);
+      case LedgerKind.harvest || LedgerKind.sale || LedgerKind.financeTxn || 'buyer':
+        await _finance.saveServerRow(type, row);
     }
   }
 }

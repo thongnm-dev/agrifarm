@@ -131,6 +131,38 @@ class Activities extends Table with SyncColumns {
   TextColumn get payload => text().withDefault(const Constant('{}'))();
 }
 
+/// Chứng từ tiền và sản lượng trên máy: thu hoạch (WF-09), phiếu bán (WF-23), khoản thu/chi ghi tay (WF-19).
+/// Các cột hiển thị được tính sẵn; `data` là JSON server trả về, hoặc dữ liệu form khi chưa đồng bộ.
+class LedgerRecords extends Table with SyncColumns {
+  /// harvest | sale | finance_txn
+  TextColumn get kind => text()();
+  TextColumn get orchardId => text().nullable()();
+  TextColumn get occurredOn => text()();
+  TextColumn get status => text()();
+  TextColumn get title => text()();
+  TextColumn get subtitle => text().withDefault(const Constant(''))();
+
+  /// IN (khoản thu) | OUT (khoản chi); null với thu hoạch.
+  TextColumn get direction => text().nullable()();
+  TextColumn get amount => text().nullable()();
+
+  /// Tổng kg (thu hoạch, phiếu bán).
+  TextColumn get quantity => text().nullable()();
+  TextColumn get saleId => text().nullable()();
+  TextColumn get data => text().withDefault(const Constant('{}'))();
+}
+
+/// Bản lưu gần nhất của các số liệu tổng hợp chỉ server tính được (Tổng quan, Thu chi, báo cáo),
+/// để vẫn xem được khi mất mạng, kèm thời điểm cập nhật.
+class CachedResponses extends Table {
+  TextColumn get key => text()();
+  TextColumn get body => text()();
+  DateTimeColumn get fetchedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {key};
+}
+
 /// Hàng đợi thao tác chờ đẩy lên server (ADR-016: push bằng hàng đợi thao tác).
 class SyncOutbox extends Table {
   IntColumn get seq => integer().autoIncrement()();
@@ -147,13 +179,25 @@ class SyncOutbox extends Table {
 }
 
 @DriftDatabase(
-  tables: [Farms, Orchards, OrchardBlocks, CatalogItems, Units, Products, CropCycles, Activities, SyncOutbox],
+  tables: [
+    Farms,
+    Orchards,
+    OrchardBlocks,
+    CatalogItems,
+    Units,
+    Products,
+    CropCycles,
+    Activities,
+    LedgerRecords,
+    CachedResponses,
+    SyncOutbox,
+  ],
 )
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'agrifarm'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -165,6 +209,10 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(products);
         await m.createTable(cropCycles);
         await m.createTable(activities);
+      }
+      if (from < 3) {
+        await m.createTable(ledgerRecords);
+        await m.createTable(cachedResponses);
       }
     },
   );
