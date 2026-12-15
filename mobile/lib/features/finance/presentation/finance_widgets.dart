@@ -1,0 +1,292 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme.dart';
+import '../../../core/database/app_database.dart' as db;
+import '../../../core/sync/sync_state.dart';
+import '../../../core/util/formatters.dart';
+import '../../orchard/presentation/orchard_card.dart';
+import '../domain/finance.dart';
+
+/// Màu theo layout: chi phí cam, doanh thu xanh (WF-02).
+const expenseColor = Color(0xFFE8833A);
+const revenueColor = AppColors.primary;
+
+/// Ghi chú khi đang xem bản lưu trên máy (mất mạng).
+class StaleNote extends StatelessWidget {
+  const StaleNote({super.key, required this.fetchedAt, required this.stale});
+  final DateTime fetchedAt;
+  final bool stale;
+
+  @override
+  Widget build(BuildContext context) => Text(
+    stale
+        ? 'Đang offline · số liệu cập nhật lúc ${DateFormat('HH:mm dd/MM').format(fetchedAt)}'
+        : 'Chỉ gồm bản ghi đã xác nhận và đã đồng bộ',
+    style: TextStyle(color: stale ? AppColors.warning : AppColors.textSecondary, fontSize: 12),
+  );
+}
+
+class _Row extends StatelessWidget {
+  const _Row(this.label, this.value, {this.bold = false, this.indent = false, this.color});
+  final String label;
+  final double value;
+  final bool bold;
+  final bool indent;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500, fontSize: bold ? 17 : 14, color: color);
+    return Padding(
+      padding: EdgeInsets.only(left: indent ? 12 : 0, top: 3, bottom: 3),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(indent ? '· $label' : label, style: style.copyWith(color: indent ? AppColors.textSecondary : null)),
+          ),
+          Text(formatVnd(value), style: style),
+        ],
+      ),
+    );
+  }
+}
+
+/// Khối Tổng thu / Tổng chi (chi tiết) / Lợi nhuận của WF-10, dùng cả ở Tổng quan.
+class SummaryCard extends StatelessWidget {
+  const SummaryCard({super.key, required this.data, this.detailed = true, this.onStock, this.onDrafts});
+  final Cached<FinanceSummary> data;
+  final bool detailed;
+  final VoidCallback? onStock;
+  final VoidCallback? onDrafts;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = data.value;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'THU CHI · ${s.label.toUpperCase()}',
+              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textSecondary, fontSize: 12),
+            ),
+            const SizedBox(height: 6),
+            _Row('Tổng thu', s.revenue, bold: true, color: revenueColor),
+            _Row('Tổng chi', s.expense, bold: true, color: expenseColor),
+            if (detailed) ...[
+              _Row('Vật tư đã dùng', s.material, indent: true),
+              _Row('Nhân công', s.labor, indent: true),
+              _Row('Chi phí khác', s.other, indent: true),
+            ],
+            const Divider(height: 14),
+            _Row('Lợi nhuận', s.profit, bold: true),
+            StaleNote(fetchedAt: data.fetchedAt, stale: data.stale),
+            if (s.stockPurchase != null) ...[
+              const SizedBox(height: 8),
+              InkWell(
+                onTap: onStock,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Mua vật tư nhập kho ${formatVnd(s.stockPurchase!)}\n(không tính vào Tổng chi)',
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                    ),
+                    if (onStock != null) const Text('Kho >', style: TextStyle(color: AppColors.primary)),
+                  ],
+                ),
+              ),
+            ],
+            if (s.draftCount > 0) ...[
+              const SizedBox(height: 6),
+              InkWell(
+                onTap: onDrafts,
+                child: Row(
+                  children: [
+                    const Icon(Icons.edit_note, color: AppColors.warning, size: 20),
+                    const SizedBox(width: 6),
+                    Expanded(child: Text('${s.draftCount} bản nháp chưa xác nhận')),
+                    if (onDrafts != null) const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Biểu đồ cột theo tháng: chi phí (cam) và doanh thu (xanh). Chạm cột để xem số chính xác.
+class MonthBars extends StatefulWidget {
+  const MonthBars({super.key, required this.points});
+  final List<MonthPoint> points;
+
+  @override
+  State<MonthBars> createState() => _MonthBarsState();
+}
+
+class _MonthBarsState extends State<MonthBars> {
+  int? _selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final pts = widget.points;
+    if (pts.isEmpty) return const SizedBox.shrink();
+    final maxV = pts.fold<double>(0, (m, p) => [m, p.expense, p.revenue].reduce((a, b) => a > b ? a : b));
+    const h = 120.0;
+    double bar(double v) => maxV <= 0 ? 0 : (v / maxV * h).clamp(v > 0 ? 2 : 0, h);
+    final sel = _selected == null ? null : pts[_selected!];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: h + 22,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var i = 0; i < pts.length; i++)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _selected = _selected == i ? null : i),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Container(width: 9, height: bar(pts[i].expense), color: expenseColor),
+                            const SizedBox(width: 2),
+                            Container(width: 9, height: bar(pts[i].revenue), color: revenueColor),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          pts[i].shortLabel,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: _selected == i ? FontWeight.w800 : FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 6),
+        if (sel != null)
+          Text(
+            '${sel.shortLabel}/${sel.month.split('-').first}: chi ${formatVnd(sel.expense)} · thu ${formatVnd(sel.revenue)}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          )
+        else
+          const Row(
+            children: [
+              _Legend(color: expenseColor, label: 'Chi phí (đã dùng)'),
+              SizedBox(width: 16),
+              _Legend(color: revenueColor, label: 'Doanh thu'),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class _Legend extends StatelessWidget {
+  const _Legend({required this.color, required this.label});
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(width: 10, height: 10, color: color),
+      const SizedBox(width: 4),
+      Text(label, style: const TextStyle(fontSize: 12)),
+    ],
+  );
+}
+
+/// Một dòng chứng từ: khoản thu/chi, phiếu bán, thu hoạch.
+class LedgerTile extends StatelessWidget {
+  const LedgerTile({super.key, required this.record, this.onTap, this.showMoney = true});
+  final db.LedgerRecord record;
+  final VoidCallback? onTap;
+  final bool showMoney;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = record;
+    final isIn = r.direction == 'IN';
+    final icon = switch (r.kind) {
+      'harvest' => Icons.agriculture,
+      'sale' => Icons.storefront,
+      _ => isIn ? Icons.south_west : Icons.north_east,
+    };
+    final state = SyncState.fromCode(r.syncState);
+    final amount = r.amount == null ? null : money(r.amount);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: ListTile(
+        onTap: onTap,
+        leading: CircleAvatar(
+          backgroundColor: (r.kind == 'harvest' ? AppColors.primary : (isIn ? revenueColor : expenseColor)).withValues(
+            alpha: 0.12,
+          ),
+          child: Icon(icon, color: r.kind == 'harvest' ? AppColors.primary : (isIn ? revenueColor : expenseColor)),
+        ),
+        title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              [formatDate(r.occurredOn), if (r.subtitle.isNotEmpty) r.subtitle].join(' · '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (r.status == 'DRAFT')
+              const Text('Nháp · chưa tính vào tổng', style: TextStyle(color: AppColors.warning, fontSize: 12)),
+            if (state != SyncState.synced) PendingSyncLabel(state: state),
+          ],
+        ),
+        trailing: showMoney && amount != null
+            ? Text(
+                '${isIn ? '+' : '-'}${formatVnd(amount)}',
+                style: TextStyle(fontWeight: FontWeight.w700, color: isIn ? revenueColor : null),
+              )
+            : (r.quantity != null ? Text('${formatQty(money(r.quantity))} kg') : null),
+      ),
+    );
+  }
+}
+
+/// Chọn kỳ: Mùa vụ / Tháng này / Quý này / Năm nay.
+class PeriodChips extends StatelessWidget {
+  const PeriodChips({super.key, required this.value, required this.onChanged});
+  final FinancePeriod value;
+  final ValueChanged<FinancePeriod> onChanged;
+
+  @override
+  Widget build(BuildContext context) => SingleChildScrollView(
+    scrollDirection: Axis.horizontal,
+    child: Row(
+      children: [
+        for (final p in FinancePeriod.values)
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(label: Text(p.label), selected: value == p, onSelected: (_) => onChanged(p)),
+          ),
+      ],
+    ),
+  );
+}

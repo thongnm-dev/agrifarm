@@ -15,6 +15,7 @@ final syncServiceProvider = Provider<SyncService>(
     ref.watch(catalogRepositoryProvider),
     ref.watch(cropCycleRepositoryProvider),
     ref.watch(activityRepositoryProvider),
+    ref.watch(financeRepositoryProvider),
   ),
 );
 

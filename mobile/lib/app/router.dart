@@ -12,12 +12,17 @@ import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/finance/presentation/finance_screen.dart';
+import '../features/finance/presentation/report_screen.dart';
+import '../features/finance/presentation/transaction_form_screen.dart';
+import '../features/harvest/presentation/harvest_form_screen.dart';
 import '../features/iot/presentation/iot_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/orchard/presentation/block_form_screen.dart';
 import '../features/orchard/presentation/orchard_detail_screen.dart';
 import '../features/orchard/presentation/orchard_form_screen.dart';
 import '../features/orchard/presentation/orchard_list_screen.dart';
+import '../features/sales/presentation/sale_detail_screen.dart';
+import '../features/sales/presentation/sale_form_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/sync/presentation/sync_status_screen.dart';
 import 'app_shell.dart';
@@ -76,6 +81,24 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => ActivityLogScreen(orchardId: s.pathParameters['id'], title: 'Nhật ký vườn'),
       ),
       GoRoute(path: '/stock', builder: (_, _) => const StockScreen()),
+      GoRoute(
+        path: '/finance/new',
+        builder: (_, s) => TransactionFormScreen(
+          orchardId: s.uri.queryParameters['orchard'],
+          income: s.uri.queryParameters['income'] == '1',
+        ),
+      ),
+      GoRoute(path: '/finance/report', builder: (_, _) => const FinanceReportScreen()),
+      GoRoute(
+        path: '/harvests/new',
+        builder: (_, s) => HarvestFormScreen(orchardId: s.uri.queryParameters['orchard']),
+      ),
+      GoRoute(
+        path: '/sales/new',
+        builder: (_, s) =>
+            SaleFormScreen(orchardId: s.uri.queryParameters['orchard'], harvestId: s.uri.queryParameters['harvest']),
+      ),
+      GoRoute(path: '/sales/:id', builder: (_, s) => SaleDetailScreen(saleId: s.pathParameters['id']!)),
       GoRoute(
         path: '/purchases/new',
         builder: (_, s) => PurchaseFormScreen(openingBalance: s.uri.queryParameters['opening'] == '1'),

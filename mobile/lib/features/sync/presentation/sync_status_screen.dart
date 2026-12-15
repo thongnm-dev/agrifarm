@@ -19,6 +19,10 @@ const _entityLabels = {
   'crop_cycle': 'Mùa vụ',
   'growth_stage': 'Chuyển giai đoạn',
   'activity': 'Hoạt động',
+  'harvest': 'Thu hoạch',
+  'sale': 'Phiếu bán',
+  'finance_txn': 'Khoản thu/chi',
+  'buyer': 'Người mua',
   'purchase': 'Nhập kho',
 };
 

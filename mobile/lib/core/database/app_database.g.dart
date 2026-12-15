@@ -5379,6 +5379,1171 @@ class ActivitiesCompanion extends UpdateCompanion<Activity> {
   }
 }
 
+class $LedgerRecordsTable extends LedgerRecords
+    with TableInfo<$LedgerRecordsTable, LedgerRecord> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LedgerRecordsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverVersionMeta = const VerificationMeta(
+    'serverVersion',
+  );
+  @override
+  late final GeneratedColumn<int> serverVersion = GeneratedColumn<int>(
+    'server_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
+  @override
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PENDING'),
+  );
+  static const VerificationMeta _localUpdatedAtMeta = const VerificationMeta(
+    'localUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> localUpdatedAt =
+      GeneratedColumn<DateTime>(
+        'local_updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        defaultValue: currentDateAndTime,
+      );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _orchardIdMeta = const VerificationMeta(
+    'orchardId',
+  );
+  @override
+  late final GeneratedColumn<String> orchardId = GeneratedColumn<String>(
+    'orchard_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _occurredOnMeta = const VerificationMeta(
+    'occurredOn',
+  );
+  @override
+  late final GeneratedColumn<String> occurredOn = GeneratedColumn<String>(
+    'occurred_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _subtitleMeta = const VerificationMeta(
+    'subtitle',
+  );
+  @override
+  late final GeneratedColumn<String> subtitle = GeneratedColumn<String>(
+    'subtitle',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _directionMeta = const VerificationMeta(
+    'direction',
+  );
+  @override
+  late final GeneratedColumn<String> direction = GeneratedColumn<String>(
+    'direction',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<String> amount = GeneratedColumn<String>(
+    'amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _quantityMeta = const VerificationMeta(
+    'quantity',
+  );
+  @override
+  late final GeneratedColumn<String> quantity = GeneratedColumn<String>(
+    'quantity',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _saleIdMeta = const VerificationMeta('saleId');
+  @override
+  late final GeneratedColumn<String> saleId = GeneratedColumn<String>(
+    'sale_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<String> data = GeneratedColumn<String>(
+    'data',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    serverVersion,
+    syncState,
+    localUpdatedAt,
+    kind,
+    orchardId,
+    occurredOn,
+    status,
+    title,
+    subtitle,
+    direction,
+    amount,
+    quantity,
+    saleId,
+    data,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'ledger_records';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LedgerRecord> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('server_version')) {
+      context.handle(
+        _serverVersionMeta,
+        serverVersion.isAcceptableOrUnknown(
+          data['server_version']!,
+          _serverVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
+    if (data.containsKey('local_updated_at')) {
+      context.handle(
+        _localUpdatedAtMeta,
+        localUpdatedAt.isAcceptableOrUnknown(
+          data['local_updated_at']!,
+          _localUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('orchard_id')) {
+      context.handle(
+        _orchardIdMeta,
+        orchardId.isAcceptableOrUnknown(data['orchard_id']!, _orchardIdMeta),
+      );
+    }
+    if (data.containsKey('occurred_on')) {
+      context.handle(
+        _occurredOnMeta,
+        occurredOn.isAcceptableOrUnknown(data['occurred_on']!, _occurredOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredOnMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('subtitle')) {
+      context.handle(
+        _subtitleMeta,
+        subtitle.isAcceptableOrUnknown(data['subtitle']!, _subtitleMeta),
+      );
+    }
+    if (data.containsKey('direction')) {
+      context.handle(
+        _directionMeta,
+        direction.isAcceptableOrUnknown(data['direction']!, _directionMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('quantity')) {
+      context.handle(
+        _quantityMeta,
+        quantity.isAcceptableOrUnknown(data['quantity']!, _quantityMeta),
+      );
+    }
+    if (data.containsKey('sale_id')) {
+      context.handle(
+        _saleIdMeta,
+        saleId.isAcceptableOrUnknown(data['sale_id']!, _saleIdMeta),
+      );
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LedgerRecord map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LedgerRecord(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      serverVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}server_version'],
+      ),
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
+      localUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}local_updated_at'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      orchardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}orchard_id'],
+      ),
+      occurredOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}occurred_on'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      subtitle: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}subtitle'],
+      )!,
+      direction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}direction'],
+      ),
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}amount'],
+      ),
+      quantity: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}quantity'],
+      ),
+      saleId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sale_id'],
+      ),
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}data'],
+      )!,
+    );
+  }
+
+  @override
+  $LedgerRecordsTable createAlias(String alias) {
+    return $LedgerRecordsTable(attachedDatabase, alias);
+  }
+}
+
+class LedgerRecord extends DataClass implements Insertable<LedgerRecord> {
+  final String id;
+  final String farmId;
+
+  /// Version do server cấp; null khi bản ghi chưa từng lên server.
+  final int? serverVersion;
+  final String syncState;
+  final DateTime localUpdatedAt;
+
+  /// harvest | sale | finance_txn
+  final String kind;
+  final String? orchardId;
+  final String occurredOn;
+  final String status;
+  final String title;
+  final String subtitle;
+
+  /// IN (khoản thu) | OUT (khoản chi); null với thu hoạch.
+  final String? direction;
+  final String? amount;
+
+  /// Tổng kg (thu hoạch, phiếu bán).
+  final String? quantity;
+  final String? saleId;
+  final String data;
+  const LedgerRecord({
+    required this.id,
+    required this.farmId,
+    this.serverVersion,
+    required this.syncState,
+    required this.localUpdatedAt,
+    required this.kind,
+    this.orchardId,
+    required this.occurredOn,
+    required this.status,
+    required this.title,
+    required this.subtitle,
+    this.direction,
+    this.amount,
+    this.quantity,
+    this.saleId,
+    required this.data,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    if (!nullToAbsent || serverVersion != null) {
+      map['server_version'] = Variable<int>(serverVersion);
+    }
+    map['sync_state'] = Variable<String>(syncState);
+    map['local_updated_at'] = Variable<DateTime>(localUpdatedAt);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || orchardId != null) {
+      map['orchard_id'] = Variable<String>(orchardId);
+    }
+    map['occurred_on'] = Variable<String>(occurredOn);
+    map['status'] = Variable<String>(status);
+    map['title'] = Variable<String>(title);
+    map['subtitle'] = Variable<String>(subtitle);
+    if (!nullToAbsent || direction != null) {
+      map['direction'] = Variable<String>(direction);
+    }
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<String>(amount);
+    }
+    if (!nullToAbsent || quantity != null) {
+      map['quantity'] = Variable<String>(quantity);
+    }
+    if (!nullToAbsent || saleId != null) {
+      map['sale_id'] = Variable<String>(saleId);
+    }
+    map['data'] = Variable<String>(data);
+    return map;
+  }
+
+  LedgerRecordsCompanion toCompanion(bool nullToAbsent) {
+    return LedgerRecordsCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      serverVersion: serverVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverVersion),
+      syncState: Value(syncState),
+      localUpdatedAt: Value(localUpdatedAt),
+      kind: Value(kind),
+      orchardId: orchardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(orchardId),
+      occurredOn: Value(occurredOn),
+      status: Value(status),
+      title: Value(title),
+      subtitle: Value(subtitle),
+      direction: direction == null && nullToAbsent
+          ? const Value.absent()
+          : Value(direction),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+      quantity: quantity == null && nullToAbsent
+          ? const Value.absent()
+          : Value(quantity),
+      saleId: saleId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(saleId),
+      data: Value(data),
+    );
+  }
+
+  factory LedgerRecord.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LedgerRecord(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      serverVersion: serializer.fromJson<int?>(json['serverVersion']),
+      syncState: serializer.fromJson<String>(json['syncState']),
+      localUpdatedAt: serializer.fromJson<DateTime>(json['localUpdatedAt']),
+      kind: serializer.fromJson<String>(json['kind']),
+      orchardId: serializer.fromJson<String?>(json['orchardId']),
+      occurredOn: serializer.fromJson<String>(json['occurredOn']),
+      status: serializer.fromJson<String>(json['status']),
+      title: serializer.fromJson<String>(json['title']),
+      subtitle: serializer.fromJson<String>(json['subtitle']),
+      direction: serializer.fromJson<String?>(json['direction']),
+      amount: serializer.fromJson<String?>(json['amount']),
+      quantity: serializer.fromJson<String?>(json['quantity']),
+      saleId: serializer.fromJson<String?>(json['saleId']),
+      data: serializer.fromJson<String>(json['data']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'serverVersion': serializer.toJson<int?>(serverVersion),
+      'syncState': serializer.toJson<String>(syncState),
+      'localUpdatedAt': serializer.toJson<DateTime>(localUpdatedAt),
+      'kind': serializer.toJson<String>(kind),
+      'orchardId': serializer.toJson<String?>(orchardId),
+      'occurredOn': serializer.toJson<String>(occurredOn),
+      'status': serializer.toJson<String>(status),
+      'title': serializer.toJson<String>(title),
+      'subtitle': serializer.toJson<String>(subtitle),
+      'direction': serializer.toJson<String?>(direction),
+      'amount': serializer.toJson<String?>(amount),
+      'quantity': serializer.toJson<String?>(quantity),
+      'saleId': serializer.toJson<String?>(saleId),
+      'data': serializer.toJson<String>(data),
+    };
+  }
+
+  LedgerRecord copyWith({
+    String? id,
+    String? farmId,
+    Value<int?> serverVersion = const Value.absent(),
+    String? syncState,
+    DateTime? localUpdatedAt,
+    String? kind,
+    Value<String?> orchardId = const Value.absent(),
+    String? occurredOn,
+    String? status,
+    String? title,
+    String? subtitle,
+    Value<String?> direction = const Value.absent(),
+    Value<String?> amount = const Value.absent(),
+    Value<String?> quantity = const Value.absent(),
+    Value<String?> saleId = const Value.absent(),
+    String? data,
+  }) => LedgerRecord(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    serverVersion: serverVersion.present
+        ? serverVersion.value
+        : this.serverVersion,
+    syncState: syncState ?? this.syncState,
+    localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+    kind: kind ?? this.kind,
+    orchardId: orchardId.present ? orchardId.value : this.orchardId,
+    occurredOn: occurredOn ?? this.occurredOn,
+    status: status ?? this.status,
+    title: title ?? this.title,
+    subtitle: subtitle ?? this.subtitle,
+    direction: direction.present ? direction.value : this.direction,
+    amount: amount.present ? amount.value : this.amount,
+    quantity: quantity.present ? quantity.value : this.quantity,
+    saleId: saleId.present ? saleId.value : this.saleId,
+    data: data ?? this.data,
+  );
+  LedgerRecord copyWithCompanion(LedgerRecordsCompanion data) {
+    return LedgerRecord(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      serverVersion: data.serverVersion.present
+          ? data.serverVersion.value
+          : this.serverVersion,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
+      localUpdatedAt: data.localUpdatedAt.present
+          ? data.localUpdatedAt.value
+          : this.localUpdatedAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      orchardId: data.orchardId.present ? data.orchardId.value : this.orchardId,
+      occurredOn: data.occurredOn.present
+          ? data.occurredOn.value
+          : this.occurredOn,
+      status: data.status.present ? data.status.value : this.status,
+      title: data.title.present ? data.title.value : this.title,
+      subtitle: data.subtitle.present ? data.subtitle.value : this.subtitle,
+      direction: data.direction.present ? data.direction.value : this.direction,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      quantity: data.quantity.present ? data.quantity.value : this.quantity,
+      saleId: data.saleId.present ? data.saleId.value : this.saleId,
+      data: data.data.present ? data.data.value : this.data,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LedgerRecord(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('syncState: $syncState, ')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('kind: $kind, ')
+          ..write('orchardId: $orchardId, ')
+          ..write('occurredOn: $occurredOn, ')
+          ..write('status: $status, ')
+          ..write('title: $title, ')
+          ..write('subtitle: $subtitle, ')
+          ..write('direction: $direction, ')
+          ..write('amount: $amount, ')
+          ..write('quantity: $quantity, ')
+          ..write('saleId: $saleId, ')
+          ..write('data: $data')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    serverVersion,
+    syncState,
+    localUpdatedAt,
+    kind,
+    orchardId,
+    occurredOn,
+    status,
+    title,
+    subtitle,
+    direction,
+    amount,
+    quantity,
+    saleId,
+    data,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LedgerRecord &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.serverVersion == this.serverVersion &&
+          other.syncState == this.syncState &&
+          other.localUpdatedAt == this.localUpdatedAt &&
+          other.kind == this.kind &&
+          other.orchardId == this.orchardId &&
+          other.occurredOn == this.occurredOn &&
+          other.status == this.status &&
+          other.title == this.title &&
+          other.subtitle == this.subtitle &&
+          other.direction == this.direction &&
+          other.amount == this.amount &&
+          other.quantity == this.quantity &&
+          other.saleId == this.saleId &&
+          other.data == this.data);
+}
+
+class LedgerRecordsCompanion extends UpdateCompanion<LedgerRecord> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<int?> serverVersion;
+  final Value<String> syncState;
+  final Value<DateTime> localUpdatedAt;
+  final Value<String> kind;
+  final Value<String?> orchardId;
+  final Value<String> occurredOn;
+  final Value<String> status;
+  final Value<String> title;
+  final Value<String> subtitle;
+  final Value<String?> direction;
+  final Value<String?> amount;
+  final Value<String?> quantity;
+  final Value<String?> saleId;
+  final Value<String> data;
+  final Value<int> rowid;
+  const LedgerRecordsCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.serverVersion = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.localUpdatedAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.orchardId = const Value.absent(),
+    this.occurredOn = const Value.absent(),
+    this.status = const Value.absent(),
+    this.title = const Value.absent(),
+    this.subtitle = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.saleId = const Value.absent(),
+    this.data = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LedgerRecordsCompanion.insert({
+    required String id,
+    required String farmId,
+    this.serverVersion = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.localUpdatedAt = const Value.absent(),
+    required String kind,
+    this.orchardId = const Value.absent(),
+    required String occurredOn,
+    required String status,
+    required String title,
+    this.subtitle = const Value.absent(),
+    this.direction = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.quantity = const Value.absent(),
+    this.saleId = const Value.absent(),
+    this.data = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       kind = Value(kind),
+       occurredOn = Value(occurredOn),
+       status = Value(status),
+       title = Value(title);
+  static Insertable<LedgerRecord> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<int>? serverVersion,
+    Expression<String>? syncState,
+    Expression<DateTime>? localUpdatedAt,
+    Expression<String>? kind,
+    Expression<String>? orchardId,
+    Expression<String>? occurredOn,
+    Expression<String>? status,
+    Expression<String>? title,
+    Expression<String>? subtitle,
+    Expression<String>? direction,
+    Expression<String>? amount,
+    Expression<String>? quantity,
+    Expression<String>? saleId,
+    Expression<String>? data,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (serverVersion != null) 'server_version': serverVersion,
+      if (syncState != null) 'sync_state': syncState,
+      if (localUpdatedAt != null) 'local_updated_at': localUpdatedAt,
+      if (kind != null) 'kind': kind,
+      if (orchardId != null) 'orchard_id': orchardId,
+      if (occurredOn != null) 'occurred_on': occurredOn,
+      if (status != null) 'status': status,
+      if (title != null) 'title': title,
+      if (subtitle != null) 'subtitle': subtitle,
+      if (direction != null) 'direction': direction,
+      if (amount != null) 'amount': amount,
+      if (quantity != null) 'quantity': quantity,
+      if (saleId != null) 'sale_id': saleId,
+      if (data != null) 'data': data,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LedgerRecordsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<int?>? serverVersion,
+    Value<String>? syncState,
+    Value<DateTime>? localUpdatedAt,
+    Value<String>? kind,
+    Value<String?>? orchardId,
+    Value<String>? occurredOn,
+    Value<String>? status,
+    Value<String>? title,
+    Value<String>? subtitle,
+    Value<String?>? direction,
+    Value<String?>? amount,
+    Value<String?>? quantity,
+    Value<String?>? saleId,
+    Value<String>? data,
+    Value<int>? rowid,
+  }) {
+    return LedgerRecordsCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      serverVersion: serverVersion ?? this.serverVersion,
+      syncState: syncState ?? this.syncState,
+      localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+      kind: kind ?? this.kind,
+      orchardId: orchardId ?? this.orchardId,
+      occurredOn: occurredOn ?? this.occurredOn,
+      status: status ?? this.status,
+      title: title ?? this.title,
+      subtitle: subtitle ?? this.subtitle,
+      direction: direction ?? this.direction,
+      amount: amount ?? this.amount,
+      quantity: quantity ?? this.quantity,
+      saleId: saleId ?? this.saleId,
+      data: data ?? this.data,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (serverVersion.present) {
+      map['server_version'] = Variable<int>(serverVersion.value);
+    }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
+    if (localUpdatedAt.present) {
+      map['local_updated_at'] = Variable<DateTime>(localUpdatedAt.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (orchardId.present) {
+      map['orchard_id'] = Variable<String>(orchardId.value);
+    }
+    if (occurredOn.present) {
+      map['occurred_on'] = Variable<String>(occurredOn.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (subtitle.present) {
+      map['subtitle'] = Variable<String>(subtitle.value);
+    }
+    if (direction.present) {
+      map['direction'] = Variable<String>(direction.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<String>(amount.value);
+    }
+    if (quantity.present) {
+      map['quantity'] = Variable<String>(quantity.value);
+    }
+    if (saleId.present) {
+      map['sale_id'] = Variable<String>(saleId.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<String>(data.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LedgerRecordsCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('syncState: $syncState, ')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('kind: $kind, ')
+          ..write('orchardId: $orchardId, ')
+          ..write('occurredOn: $occurredOn, ')
+          ..write('status: $status, ')
+          ..write('title: $title, ')
+          ..write('subtitle: $subtitle, ')
+          ..write('direction: $direction, ')
+          ..write('amount: $amount, ')
+          ..write('quantity: $quantity, ')
+          ..write('saleId: $saleId, ')
+          ..write('data: $data, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CachedResponsesTable extends CachedResponses
+    with TableInfo<$CachedResponsesTable, CachedResponse> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedResponsesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bodyMeta = const VerificationMeta('body');
+  @override
+  late final GeneratedColumn<String> body = GeneratedColumn<String>(
+    'body',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fetchedAtMeta = const VerificationMeta(
+    'fetchedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> fetchedAt = GeneratedColumn<DateTime>(
+    'fetched_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, body, fetchedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_responses';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedResponse> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('body')) {
+      context.handle(
+        _bodyMeta,
+        body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_bodyMeta);
+    }
+    if (data.containsKey('fetched_at')) {
+      context.handle(
+        _fetchedAtMeta,
+        fetchedAt.isAcceptableOrUnknown(data['fetched_at']!, _fetchedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fetchedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  CachedResponse map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedResponse(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      body: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body'],
+      )!,
+      fetchedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}fetched_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedResponsesTable createAlias(String alias) {
+    return $CachedResponsesTable(attachedDatabase, alias);
+  }
+}
+
+class CachedResponse extends DataClass implements Insertable<CachedResponse> {
+  final String key;
+  final String body;
+  final DateTime fetchedAt;
+  const CachedResponse({
+    required this.key,
+    required this.body,
+    required this.fetchedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['body'] = Variable<String>(body);
+    map['fetched_at'] = Variable<DateTime>(fetchedAt);
+    return map;
+  }
+
+  CachedResponsesCompanion toCompanion(bool nullToAbsent) {
+    return CachedResponsesCompanion(
+      key: Value(key),
+      body: Value(body),
+      fetchedAt: Value(fetchedAt),
+    );
+  }
+
+  factory CachedResponse.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedResponse(
+      key: serializer.fromJson<String>(json['key']),
+      body: serializer.fromJson<String>(json['body']),
+      fetchedAt: serializer.fromJson<DateTime>(json['fetchedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'body': serializer.toJson<String>(body),
+      'fetchedAt': serializer.toJson<DateTime>(fetchedAt),
+    };
+  }
+
+  CachedResponse copyWith({String? key, String? body, DateTime? fetchedAt}) =>
+      CachedResponse(
+        key: key ?? this.key,
+        body: body ?? this.body,
+        fetchedAt: fetchedAt ?? this.fetchedAt,
+      );
+  CachedResponse copyWithCompanion(CachedResponsesCompanion data) {
+    return CachedResponse(
+      key: data.key.present ? data.key.value : this.key,
+      body: data.body.present ? data.body.value : this.body,
+      fetchedAt: data.fetchedAt.present ? data.fetchedAt.value : this.fetchedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedResponse(')
+          ..write('key: $key, ')
+          ..write('body: $body, ')
+          ..write('fetchedAt: $fetchedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, body, fetchedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedResponse &&
+          other.key == this.key &&
+          other.body == this.body &&
+          other.fetchedAt == this.fetchedAt);
+}
+
+class CachedResponsesCompanion extends UpdateCompanion<CachedResponse> {
+  final Value<String> key;
+  final Value<String> body;
+  final Value<DateTime> fetchedAt;
+  final Value<int> rowid;
+  const CachedResponsesCompanion({
+    this.key = const Value.absent(),
+    this.body = const Value.absent(),
+    this.fetchedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedResponsesCompanion.insert({
+    required String key,
+    required String body,
+    required DateTime fetchedAt,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       body = Value(body),
+       fetchedAt = Value(fetchedAt);
+  static Insertable<CachedResponse> custom({
+    Expression<String>? key,
+    Expression<String>? body,
+    Expression<DateTime>? fetchedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (body != null) 'body': body,
+      if (fetchedAt != null) 'fetched_at': fetchedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedResponsesCompanion copyWith({
+    Value<String>? key,
+    Value<String>? body,
+    Value<DateTime>? fetchedAt,
+    Value<int>? rowid,
+  }) {
+    return CachedResponsesCompanion(
+      key: key ?? this.key,
+      body: body ?? this.body,
+      fetchedAt: fetchedAt ?? this.fetchedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (body.present) {
+      map['body'] = Variable<String>(body.value);
+    }
+    if (fetchedAt.present) {
+      map['fetched_at'] = Variable<DateTime>(fetchedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedResponsesCompanion(')
+          ..write('key: $key, ')
+          ..write('body: $body, ')
+          ..write('fetchedAt: $fetchedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SyncOutboxTable extends SyncOutbox
     with TableInfo<$SyncOutboxTable, SyncOutboxData> {
   @override
@@ -6037,6 +7202,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ProductsTable products = $ProductsTable(this);
   late final $CropCyclesTable cropCycles = $CropCyclesTable(this);
   late final $ActivitiesTable activities = $ActivitiesTable(this);
+  late final $LedgerRecordsTable ledgerRecords = $LedgerRecordsTable(this);
+  late final $CachedResponsesTable cachedResponses = $CachedResponsesTable(
+    this,
+  );
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -6051,6 +7220,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     products,
     cropCycles,
     activities,
+    ledgerRecords,
+    cachedResponses,
     syncOutbox,
   ];
 }
@@ -8658,6 +9829,607 @@ typedef $$ActivitiesTableProcessedTableManager =
       Activity,
       PrefetchHooks Function()
     >;
+typedef $$LedgerRecordsTableCreateCompanionBuilder =
+    LedgerRecordsCompanion Function({
+      required String id,
+      required String farmId,
+      Value<int?> serverVersion,
+      Value<String> syncState,
+      Value<DateTime> localUpdatedAt,
+      required String kind,
+      Value<String?> orchardId,
+      required String occurredOn,
+      required String status,
+      required String title,
+      Value<String> subtitle,
+      Value<String?> direction,
+      Value<String?> amount,
+      Value<String?> quantity,
+      Value<String?> saleId,
+      Value<String> data,
+      Value<int> rowid,
+    });
+typedef $$LedgerRecordsTableUpdateCompanionBuilder =
+    LedgerRecordsCompanion Function({
+      Value<String> id,
+      Value<String> farmId,
+      Value<int?> serverVersion,
+      Value<String> syncState,
+      Value<DateTime> localUpdatedAt,
+      Value<String> kind,
+      Value<String?> orchardId,
+      Value<String> occurredOn,
+      Value<String> status,
+      Value<String> title,
+      Value<String> subtitle,
+      Value<String?> direction,
+      Value<String?> amount,
+      Value<String?> quantity,
+      Value<String?> saleId,
+      Value<String> data,
+      Value<int> rowid,
+    });
+
+class $$LedgerRecordsTableFilterComposer
+    extends Composer<_$AppDatabase, $LedgerRecordsTable> {
+  $$LedgerRecordsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get farmId => $composableBuilder(
+    column: $table.farmId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get orchardId => $composableBuilder(
+    column: $table.orchardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get occurredOn => $composableBuilder(
+    column: $table.occurredOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subtitle => $composableBuilder(
+    column: $table.subtitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get saleId => $composableBuilder(
+    column: $table.saleId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LedgerRecordsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LedgerRecordsTable> {
+  $$LedgerRecordsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get farmId => $composableBuilder(
+    column: $table.farmId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get orchardId => $composableBuilder(
+    column: $table.orchardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get occurredOn => $composableBuilder(
+    column: $table.occurredOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subtitle => $composableBuilder(
+    column: $table.subtitle,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get direction => $composableBuilder(
+    column: $table.direction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get quantity => $composableBuilder(
+    column: $table.quantity,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get saleId => $composableBuilder(
+    column: $table.saleId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LedgerRecordsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LedgerRecordsTable> {
+  $$LedgerRecordsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get farmId =>
+      $composableBuilder(column: $table.farmId, builder: (column) => column);
+
+  GeneratedColumn<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get orchardId =>
+      $composableBuilder(column: $table.orchardId, builder: (column) => column);
+
+  GeneratedColumn<String> get occurredOn => $composableBuilder(
+    column: $table.occurredOn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get subtitle =>
+      $composableBuilder(column: $table.subtitle, builder: (column) => column);
+
+  GeneratedColumn<String> get direction =>
+      $composableBuilder(column: $table.direction, builder: (column) => column);
+
+  GeneratedColumn<String> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get quantity =>
+      $composableBuilder(column: $table.quantity, builder: (column) => column);
+
+  GeneratedColumn<String> get saleId =>
+      $composableBuilder(column: $table.saleId, builder: (column) => column);
+
+  GeneratedColumn<String> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+}
+
+class $$LedgerRecordsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LedgerRecordsTable,
+          LedgerRecord,
+          $$LedgerRecordsTableFilterComposer,
+          $$LedgerRecordsTableOrderingComposer,
+          $$LedgerRecordsTableAnnotationComposer,
+          $$LedgerRecordsTableCreateCompanionBuilder,
+          $$LedgerRecordsTableUpdateCompanionBuilder,
+          (
+            LedgerRecord,
+            BaseReferences<_$AppDatabase, $LedgerRecordsTable, LedgerRecord>,
+          ),
+          LedgerRecord,
+          PrefetchHooks Function()
+        > {
+  $$LedgerRecordsTableTableManager(_$AppDatabase db, $LedgerRecordsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LedgerRecordsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LedgerRecordsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LedgerRecordsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<int?> serverVersion = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<DateTime> localUpdatedAt = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> orchardId = const Value.absent(),
+                Value<String> occurredOn = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> subtitle = const Value.absent(),
+                Value<String?> direction = const Value.absent(),
+                Value<String?> amount = const Value.absent(),
+                Value<String?> quantity = const Value.absent(),
+                Value<String?> saleId = const Value.absent(),
+                Value<String> data = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LedgerRecordsCompanion(
+                id: id,
+                farmId: farmId,
+                serverVersion: serverVersion,
+                syncState: syncState,
+                localUpdatedAt: localUpdatedAt,
+                kind: kind,
+                orchardId: orchardId,
+                occurredOn: occurredOn,
+                status: status,
+                title: title,
+                subtitle: subtitle,
+                direction: direction,
+                amount: amount,
+                quantity: quantity,
+                saleId: saleId,
+                data: data,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                Value<int?> serverVersion = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<DateTime> localUpdatedAt = const Value.absent(),
+                required String kind,
+                Value<String?> orchardId = const Value.absent(),
+                required String occurredOn,
+                required String status,
+                required String title,
+                Value<String> subtitle = const Value.absent(),
+                Value<String?> direction = const Value.absent(),
+                Value<String?> amount = const Value.absent(),
+                Value<String?> quantity = const Value.absent(),
+                Value<String?> saleId = const Value.absent(),
+                Value<String> data = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LedgerRecordsCompanion.insert(
+                id: id,
+                farmId: farmId,
+                serverVersion: serverVersion,
+                syncState: syncState,
+                localUpdatedAt: localUpdatedAt,
+                kind: kind,
+                orchardId: orchardId,
+                occurredOn: occurredOn,
+                status: status,
+                title: title,
+                subtitle: subtitle,
+                direction: direction,
+                amount: amount,
+                quantity: quantity,
+                saleId: saleId,
+                data: data,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LedgerRecordsTable, LedgerRecord>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LedgerRecordsTable,
+                    LedgerRecord
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LedgerRecordsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LedgerRecordsTable,
+      LedgerRecord,
+      $$LedgerRecordsTableFilterComposer,
+      $$LedgerRecordsTableOrderingComposer,
+      $$LedgerRecordsTableAnnotationComposer,
+      $$LedgerRecordsTableCreateCompanionBuilder,
+      $$LedgerRecordsTableUpdateCompanionBuilder,
+      (
+        LedgerRecord,
+        BaseReferences<_$AppDatabase, $LedgerRecordsTable, LedgerRecord>,
+      ),
+      LedgerRecord,
+      PrefetchHooks Function()
+    >;
+typedef $$CachedResponsesTableCreateCompanionBuilder =
+    CachedResponsesCompanion Function({
+      required String key,
+      required String body,
+      required DateTime fetchedAt,
+      Value<int> rowid,
+    });
+typedef $$CachedResponsesTableUpdateCompanionBuilder =
+    CachedResponsesCompanion Function({
+      Value<String> key,
+      Value<String> body,
+      Value<DateTime> fetchedAt,
+      Value<int> rowid,
+    });
+
+class $$CachedResponsesTableFilterComposer
+    extends Composer<_$AppDatabase, $CachedResponsesTable> {
+  $$CachedResponsesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedResponsesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CachedResponsesTable> {
+  $$CachedResponsesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get body => $composableBuilder(
+    column: $table.body,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get fetchedAt => $composableBuilder(
+    column: $table.fetchedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedResponsesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CachedResponsesTable> {
+  $$CachedResponsesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get body =>
+      $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get fetchedAt =>
+      $composableBuilder(column: $table.fetchedAt, builder: (column) => column);
+}
+
+class $$CachedResponsesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CachedResponsesTable,
+          CachedResponse,
+          $$CachedResponsesTableFilterComposer,
+          $$CachedResponsesTableOrderingComposer,
+          $$CachedResponsesTableAnnotationComposer,
+          $$CachedResponsesTableCreateCompanionBuilder,
+          $$CachedResponsesTableUpdateCompanionBuilder,
+          (
+            CachedResponse,
+            BaseReferences<
+              _$AppDatabase,
+              $CachedResponsesTable,
+              CachedResponse
+            >,
+          ),
+          CachedResponse,
+          PrefetchHooks Function()
+        > {
+  $$CachedResponsesTableTableManager(
+    _$AppDatabase db,
+    $CachedResponsesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedResponsesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedResponsesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedResponsesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> body = const Value.absent(),
+                Value<DateTime> fetchedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedResponsesCompanion(
+                key: key,
+                body: body,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String body,
+                required DateTime fetchedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CachedResponsesCompanion.insert(
+                key: key,
+                body: body,
+                fetchedAt: fetchedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedResponsesTable, CachedResponse>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CachedResponsesTable,
+                    CachedResponse
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedResponsesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CachedResponsesTable,
+      CachedResponse,
+      $$CachedResponsesTableFilterComposer,
+      $$CachedResponsesTableOrderingComposer,
+      $$CachedResponsesTableAnnotationComposer,
+      $$CachedResponsesTableCreateCompanionBuilder,
+      $$CachedResponsesTableUpdateCompanionBuilder,
+      (
+        CachedResponse,
+        BaseReferences<_$AppDatabase, $CachedResponsesTable, CachedResponse>,
+      ),
+      CachedResponse,
+      PrefetchHooks Function()
+    >;
 typedef $$SyncOutboxTableCreateCompanionBuilder = SyncOutboxCompanion Function({
   Value<int> seq,
   required String farmId,
@@ -8997,6 +10769,10 @@ class $AppDatabaseManager {
       $$CropCyclesTableTableManager(_db, _db.cropCycles);
   $$ActivitiesTableTableManager get activities =>
       $$ActivitiesTableTableManager(_db, _db.activities);
+  $$LedgerRecordsTableTableManager get ledgerRecords =>
+      $$LedgerRecordsTableTableManager(_db, _db.ledgerRecords);
+  $$CachedResponsesTableTableManager get cachedResponses =>
+      $$CachedResponsesTableTableManager(_db, _db.cachedResponses);
   $$SyncOutboxTableTableManager get syncOutbox =>
       $$SyncOutboxTableTableManager(_db, _db.syncOutbox);
 }

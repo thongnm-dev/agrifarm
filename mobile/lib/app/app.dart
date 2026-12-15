@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/sync/sync_providers.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/auth_controller.dart';
+import '../features/finance/domain/finance.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -44,7 +45,7 @@ class _AgriFarmAppState extends ConsumerState<AgriFarmApp>
     final s = ref.read(authControllerProvider).value;
     if (s is! SignedIn || s.farm == null) return;
     try {
-      final r = await ref.read(syncServiceProvider).run(s.farm!.id);
+      final r = await ref.read(syncServiceProvider).run(s.farm!.id, withMoney: canSeeMoney(s.farm!.role));
       ref.read(offlineProvider.notifier).set(r.offline);
     } catch (_) {
       // Lỗi được ghi vào hàng đợi và hiển thị ở WF-18.

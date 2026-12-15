@@ -16,8 +16,9 @@ import (
 )
 
 var (
-	ErrIDTaken = httpx.Conflict("ID_TAKEN", "Mã định danh đã được dùng cho bản ghi khác")
-	ErrVersion = httpx.Conflict("VERSION_CONFLICT", "Dữ liệu đã được thay đổi ở nơi khác, vui lòng tải lại")
+	ErrIDTaken  = httpx.Conflict("ID_TAKEN", "Mã định danh đã được dùng cho bản ghi khác")
+	ErrVersion  = httpx.Conflict("VERSION_CONFLICT", "Dữ liệu đã được thay đổi ở nơi khác, vui lòng tải lại")
+	ErrNotDraft = httpx.Conflict("NOT_DRAFT", "Bản ghi đã xác nhận hoặc đã hủy, không sửa được. Hãy hủy và tạo bản mới")
 )
 
 // Queryer là phần chung của pool và transaction.
@@ -120,3 +121,28 @@ func ValidDate(s string) bool {
 
 // RoundVND làm tròn về VND nguyên (ADR-017 quy tắc 8: làm tròn từng dòng).
 func RoundVND(d decimal.Decimal) decimal.Decimal { return d.Round(0) }
+
+// ErrCycleClosed: bản ghi rơi vào mùa vụ đã chốt (ADR-017 quy tắc 9).
+var ErrCycleClosed = httpx.Conflict("CYCLE_CLOSED", "Ngày ghi nhận thuộc mùa vụ đã chốt. Hãy ghi bút toán điều chỉnh")
+
+// CycleAt trả mùa vụ của vườn chứa ngày on (nil nếu không có). Mùa vụ đã chốt trả ErrCycleClosed.
+func CycleAt(ctx context.Context, q Queryer, orchardID uuid.UUID, on string) (*uuid.UUID, error) {
+	var id uuid.UUID
+	var status string
+	err := q.QueryRow(ctx, `SELECT id, status FROM crop_cycles WHERE orchard_id=$1 AND deleted_at IS NULL
+		AND start_date <= $2::date AND (end_date IS NULL OR end_date >= $2::date)
+		ORDER BY (status='OPEN') DESC, start_date DESC LIMIT 1`, orchardID, on).Scan(&id, &status)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if status != "OPEN" {
+		return nil, ErrCycleClosed
+	}
+	return &id, nil
+}
+
+// Itoa đổi số nguyên thành chuỗi cho khóa lỗi kiểu "items.0.weight_kg".
+func Itoa(i int) string { return decimal.NewFromInt(int64(i)).String() }

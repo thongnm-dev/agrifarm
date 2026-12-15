@@ -14,8 +14,11 @@ import (
 	"github.com/thongnm-dev/agrifarm/backend/internal/config"
 	"github.com/thongnm-dev/agrifarm/backend/internal/cropcycle"
 	"github.com/thongnm-dev/agrifarm/backend/internal/farm"
+	"github.com/thongnm-dev/agrifarm/backend/internal/finance"
+	"github.com/thongnm-dev/agrifarm/backend/internal/harvest"
 	"github.com/thongnm-dev/agrifarm/backend/internal/inventory"
 	"github.com/thongnm-dev/agrifarm/backend/internal/orchard"
+	"github.com/thongnm-dev/agrifarm/backend/internal/sales"
 )
 
 func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
@@ -41,6 +44,9 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
 	cycleH := cropcycle.NewHandler(cropcycle.NewService(db))
 	inventoryH := inventory.NewHandler(inventory.NewService(db))
 	activityH := activity.NewHandler(activity.NewService(db))
+	financeH := finance.NewHandler(finance.NewService(db))
+	harvestH := harvest.NewHandler(harvest.NewService(db))
+	salesH := sales.NewHandler(sales.NewService(db))
 
 	v1 := r.Group("/api/v1")
 	// Phiên bản ứng dụng tối thiểu (ADR-010): app kiểm tra trước khi đồng bộ.
@@ -57,6 +63,9 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
 	cycleH.Register(farmScoped)
 	inventoryH.Register(farmScoped)
 	activityH.Register(farmScoped)
+	financeH.Register(farmScoped)
+	harvestH.Register(farmScoped)
+	salesH.Register(farmScoped)
 	return r
 }
 

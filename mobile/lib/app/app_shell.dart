@@ -1,12 +1,15 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/widgets/app_top_bar.dart';
 import '../features/activity/presentation/activity_list.dart';
+import '../features/auth/presentation/auth_controller.dart';
+import '../features/finance/domain/finance.dart';
 
 /// Khung các màn chính: thanh trên cùng và thanh điều hướng 5 mục (đã chốt 2026-12-14):
 /// Tổng quan / Vườn / Thu chi / IoT / Cài đặt.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
@@ -28,7 +31,8 @@ class AppShell extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final role = ref.watch(currentFarmProvider).role;
     // "+ Ghi nhận" ở Tổng quan, Vườn, Thu chi; ẩn ở IoT và Cài đặt (WF mục 2).
     final showFab = shell.currentIndex <= 2;
     return Scaffold(
@@ -36,7 +40,7 @@ class AppShell extends StatelessWidget {
       body: shell,
       floatingActionButton: showFab
           ? FloatingActionButton.extended(
-              onPressed: () => showQuickActions(context),
+              onPressed: () => showQuickActions(context, money: canSeeMoney(role)),
               icon: const Icon(Icons.add),
               label: const Text('Ghi nhận'),
             )
@@ -51,8 +55,9 @@ class AppShell extends StatelessWidget {
 }
 
 /// Lối tắt của nút "+ Ghi nhận".
-Future<void> showQuickActions(BuildContext context, {String? orchardId}) {
+Future<void> showQuickActions(BuildContext context, {String? orchardId, bool money = true}) {
   final suffix = orchardId == null ? '' : '&orchard=$orchardId';
+  final query = orchardId == null ? '' : '?orchard=$orchardId';
   Widget item(BuildContext ctx, IconData icon, String label, String route) => ListTile(
     leading: Icon(icon),
     title: Text(label),
@@ -72,6 +77,11 @@ Future<void> showQuickActions(BuildContext context, {String? orchardId}) {
         item(ctx, activityIcon('FERTILIZE'), 'Bón phân', '/activities/new?type=FERTILIZE$suffix'),
         item(ctx, activityIcon('ROOT_TREATMENT'), 'Xử lý gốc', '/activities/new?type=ROOT_TREATMENT$suffix'),
         item(ctx, activityIcon('OTHER'), 'Công việc khác', '/activities/new?type=OTHER$suffix'),
+        item(ctx, Icons.agriculture, 'Ghi thu hoạch', '/harvests/new$query'),
+        if (money) ...[
+          item(ctx, Icons.storefront, 'Phiếu bán', '/sales/new$query'),
+          item(ctx, Icons.receipt_long, 'Khoản thu/chi khác', '/finance/new$query'),
+        ],
         item(ctx, Icons.inventory_2_outlined, 'Nhập kho', '/purchases/new'),
         const SizedBox(height: 8),
       ],

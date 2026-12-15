@@ -1,0 +1,209 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme.dart';
+import '../../../core/util/formatters.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../../orchard/domain/orchard.dart';
+import '../../orchard/presentation/orchard_providers.dart';
+import '../../shared_providers.dart';
+import '../domain/finance.dart';
+
+/// Đọc số tiền người dùng gõ ("1.200.000", "1200000") về số nguyên VND.
+double? parseVndInput(String raw) {
+  final digits = raw.replaceAll(RegExp(r'[^0-9]'), '');
+  if (digits.isEmpty) return null;
+  final v = double.tryParse(digits);
+  return v == null || v <= 0 ? null : v;
+}
+
+/// WF-19 Ghi khoản thu/chi. Không có hạng mục phân bón/thuốc: vật tư đi qua Nhập kho.
+class TransactionFormScreen extends ConsumerStatefulWidget {
+  const TransactionFormScreen({super.key, this.orchardId, this.income = false});
+  final String? orchardId;
+  final bool income;
+
+  @override
+  ConsumerState<TransactionFormScreen> createState() => _TransactionFormScreenState();
+}
+
+class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
+  late String _kind = widget.income ? 'REVENUE' : 'EXPENSE';
+  String? _category;
+  late String? _orchardId = widget.orchardId;
+  DateTime _occurred = DateTime.now();
+  DateTime? _paid;
+  final _amount = TextEditingController();
+  final _note = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<DateTime?> _pick(DateTime initial) => showDatePicker(
+    context: context,
+    initialDate: initial,
+    firstDate: DateTime(2015),
+    lastDate: DateTime.now().add(const Duration(days: 365)),
+  );
+
+  Future<void> _save({required bool confirm}) async {
+    final amount = parseVndInput(_amount.text);
+    if (amount == null) return _snack('Vui lòng nhập số tiền');
+    if (_category == null) return _snack('Vui lòng chọn hạng mục');
+    final farm = ref.read(currentFarmProvider);
+    final orchards = ref.read(orchardsProvider).value ?? const <Orchard>[];
+    setState(() => _saving = true);
+    await ref
+        .read(financeRepositoryProvider)
+        .saveTransaction(
+          farm.id,
+          kind: _kind,
+          category: _category!,
+          amount: amount,
+          occurredOn: isoDate(_occurred),
+          paidOn: _paid == null ? null : isoDate(_paid!),
+          orchardId: _orchardId,
+          orchardName: orchards.where((o) => o.id == _orchardId).firstOrNull?.name,
+          description: _note.text.trim().isEmpty ? null : _note.text.trim(),
+          confirm: confirm,
+        );
+    if (!mounted) return;
+    _snack(confirm ? 'Đã lưu và xác nhận' : 'Đã lưu nháp');
+    context.pop();
+  }
+
+  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  @override
+  Widget build(BuildContext context) {
+    final farm = ref.watch(currentFarmProvider);
+    final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
+    final cats = financeCategories.where((c) => c.kind == _kind).toList();
+    final confirmAllowed = canConfirm(farm.role);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Ghi khoản thu/chi')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'EXPENSE', label: Text('CHI'), icon: Icon(Icons.north_east)),
+              ButtonSegment(value: 'REVENUE', label: Text('THU'), icon: Icon(Icons.south_west)),
+            ],
+            selected: {_kind},
+            onSelectionChanged: (v) => setState(() {
+              _kind = v.first;
+              _category = null;
+            }),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _amount,
+            keyboardType: TextInputType.number,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            decoration: const InputDecoration(labelText: 'Số tiền', suffixText: 'đ'),
+          ),
+          const SizedBox(height: 12),
+          DropdownButtonFormField<String>(
+            key: ValueKey(_kind),
+            initialValue: _category,
+            decoration: const InputDecoration(labelText: 'Hạng mục'),
+            items: [for (final c in cats) DropdownMenuItem(value: c.code, child: Text(c.name))],
+            onChanged: (v) => setState(() => _category = v),
+          ),
+          if (_category == 'DURIAN_SALE')
+            const Padding(
+              padding: EdgeInsets.only(top: 6),
+              child: Text(
+                'Nếu đã có phiếu bán cho lần bán này, đừng ghi thêm ở đây để tránh tính doanh thu hai lần.',
+                style: TextStyle(color: AppColors.warning, fontSize: 12),
+              ),
+            ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: InkWell(
+                  onTap: () async {
+                    final d = await _pick(_occurred);
+                    if (d != null) setState(() => _occurred = d);
+                  },
+                  child: InputDecorator(
+                    decoration: const InputDecoration(labelText: 'Ngày phát sinh'),
+                    child: Text(formatDate(isoDate(_occurred))),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: InkWell(
+                  onTap: () async {
+                    final d = await _pick(_paid ?? _occurred);
+                    if (d != null) setState(() => _paid = d);
+                  },
+                  child: InputDecorator(
+                    decoration: const InputDecoration(labelText: 'Ngày thanh toán'),
+                    child: Text(formatDate(isoDate(_paid ?? _occurred))),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const Text('Thuộc', style: TextStyle(fontWeight: FontWeight.w700)),
+          RadioGroup<String?>(
+            groupValue: _orchardId,
+            onChanged: (v) => setState(() => _orchardId = v),
+            child: Column(
+              children: [
+                const RadioListTile<String?>(
+                  value: null,
+                  title: Text('Chung trang trại'),
+                  subtitle: Text('Phân bổ cho các vườn từ Phase 1b'),
+                ),
+                for (final o in orchards) RadioListTile<String?>(value: o.id, title: Text(o.name)),
+              ],
+            ),
+          ),
+          if (_kind == 'EXPENSE')
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.inventory_2_outlined),
+              title: const Text('Mua phân, thuốc?'),
+              subtitle: const Text('Ghi qua Nhập kho để chi phí tính đúng theo lần sử dụng'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.pushReplacement('/purchases/new'),
+            ),
+          TextField(
+            controller: _note,
+            decoration: const InputDecoration(labelText: 'Ghi chú'),
+          ),
+          const SizedBox(height: 24),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _saving ? null : () => _save(confirm: false),
+                  child: const Text('Lưu nháp'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _saving || !confirmAllowed ? null : () => _save(confirm: true),
+                  child: const Text('Xác nhận'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

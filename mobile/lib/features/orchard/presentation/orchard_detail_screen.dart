@@ -7,7 +7,11 @@ import '../../../core/sync/sync_state.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../activity/presentation/activity_list.dart';
+import '../../../app/app_shell.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../crop_cycle/presentation/crop_cycle_card.dart';
+import '../../finance/domain/finance.dart';
+import '../../harvest/presentation/harvest_section.dart';
 import '../../shared_providers.dart';
 import '../domain/orchard.dart';
 import 'orchard_card.dart';
@@ -28,7 +32,11 @@ class OrchardDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: Text(orchard.value?.name ?? 'Chi tiết vườn')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/activities/new?orchard=$orchardId'),
+        onPressed: () => showQuickActions(
+          context,
+          orchardId: orchardId,
+          money: canSeeMoney(ref.read(currentFarmProvider).role),
+        ),
         icon: const Icon(Icons.add),
         label: const Text('Ghi nhận'),
       ),
@@ -61,6 +69,8 @@ class OrchardDetailScreen extends ConsumerWidget {
                   padding: EdgeInsets.only(bottom: 8),
                   child: Text('Chưa có hoạt động', style: TextStyle(color: AppColors.textSecondary)),
                 ),
+              const SizedBox(height: 12),
+              HarvestSection(orchardId: orchardId),
               const SizedBox(height: 12),
               _SectionHeader(
                 title: 'Khu vực',
