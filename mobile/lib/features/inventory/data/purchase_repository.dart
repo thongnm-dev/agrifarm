@@ -1,0 +1,85 @@
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/database/app_database.dart' as db;
+import '../../../core/sync/outbox.dart';
+
+class PurchaseLineDraft {
+  const PurchaseLineDraft({
+    required this.productId,
+    required this.productName,
+    required this.quantity,
+    required this.unitId,
+    required this.unitCode,
+    required this.unitPrice,
+    required this.baseQuantity,
+  });
+
+  final String productId;
+  final String productName;
+  final double quantity;
+  final String unitId;
+  final String unitCode;
+
+  /// Đơn giá theo đơn vị đã chọn.
+  final double unitPrice;
+  final double baseQuantity;
+
+  double get amount => (quantity * unitPrice).roundToDouble();
+}
+
+/// Phiếu nhập kho (WF-24). Ghi vào hàng đợi; tồn kho và giá bình quân lấy lại từ server sau đồng bộ.
+class PurchaseRepository {
+  PurchaseRepository(this._db);
+
+  final db.AppDatabase _db;
+
+  Future<String> save({
+    required String farmId,
+    required String purchasedOn,
+    required bool openingBalance,
+    required List<PurchaseLineDraft> lines,
+    String? supplierName,
+    required bool confirm,
+  }) async {
+    final id = const Uuid().v4();
+    await _db.transaction(() async {
+      if (confirm) {
+        // Cộng tạm vào tồn trên máy cho tới khi đồng bộ.
+        for (final l in lines) {
+          await _db.customUpdate(
+            'UPDATE products SET stock_qty = CAST(CAST(stock_qty AS REAL) + ? AS TEXT) WHERE id = ?',
+            variables: [Variable.withReal(l.baseQuantity), Variable.withString(l.productId)],
+            updates: {_db.products},
+          );
+        }
+      }
+      await _db.enqueue(
+        farmId: farmId,
+        entityType: 'purchase',
+        entityId: id,
+        operation: OutboxOps.create,
+        path: '/farms/$farmId/purchases',
+        body: {
+          'id': id,
+          'name': lines.map((l) => l.productName).join(', '),
+          'purchased_on': purchasedOn,
+          'is_opening_balance': openingBalance,
+          'supplier_name': supplierName,
+          'paid_on': openingBalance ? null : purchasedOn,
+          'confirm': confirm,
+          'items': [
+            for (final l in lines)
+              {
+                'product_id': l.productId,
+                'quantity': l.quantity.toString(),
+                'unit_id': l.unitId,
+                'unit_price': l.unitPrice.toStringAsFixed(0),
+              },
+          ],
+        },
+      );
+    });
+    return id;
+  }
+}

@@ -1,0 +1,149 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/database/app_database.dart' as db;
+import '../../../core/network/api_client.dart';
+import '../../../core/sync/outbox.dart';
+import '../../../core/sync/sync_state.dart';
+import '../domain/activity.dart';
+
+/// Hoạt động canh tác offline-first (WF-07, WF-25).
+class ActivityRepository {
+  ActivityRepository(this._api, this._db);
+
+  final ApiClient _api;
+  final db.AppDatabase _db;
+
+  Stream<List<ActivityEntry>> watch(String farmId, {String? orchardId, int limit = 100}) {
+    final q = _db.select(_db.activities)
+      ..where((t) => t.farmId.equals(farmId) & t.status.isNotValue('CANCELLED'))
+      ..orderBy([(t) => OrderingTerm.desc(t.performedOn), (t) => OrderingTerm.desc(t.localUpdatedAt)])
+      ..limit(limit);
+    if (orchardId != null) {
+      q.where((t) => t.orchardIds.like('%"$orchardId"%'));
+    }
+    return q.watch().map((rows) => rows.map(_toEntry).toList());
+  }
+
+  /// Lưu hoạt động trên máy và đưa vào hàng đợi. confirm=true là "Lưu & xác nhận".
+  Future<String> save(String farmId, ActivityDraft d, {required bool confirm}) async {
+    final id = const Uuid().v4();
+    final body = d.toJson(id, confirm: confirm);
+    await _db.transaction(() async {
+      await _db
+          .into(_db.activities)
+          .insert(
+            db.ActivitiesCompanion.insert(
+              id: id,
+              farmId: farmId,
+              typeCode: d.activityTypeCode,
+              typeName: d.activityTypeName,
+              performedOn: d.performedOn,
+              status: confirm ? 'CONFIRMED' : 'DRAFT',
+              orchardIds: jsonEncode(d.orchardIds),
+              orchardNames: d.orchardNames.join(', '),
+              summary: Value(_summary(d)),
+              provisionalCost: Value(d.provisionalCost.toStringAsFixed(0)),
+              payload: Value(jsonEncode(body)),
+              syncState: Value(SyncState.pending.code),
+            ),
+          );
+      // Trừ tạm tồn kho trên máy để form sau hiển thị đúng "Tồn sau".
+      if (confirm) {
+        for (final p in d.products) {
+          await _db.customUpdate(
+            'UPDATE products SET stock_qty = CAST(CAST(stock_qty AS REAL) - ? AS TEXT) WHERE id = ?',
+            variables: [Variable.withReal(p.baseQuantity), Variable.withString(p.productId)],
+            updates: {_db.products},
+          );
+        }
+      }
+      await _db.enqueue(
+        farmId: farmId,
+        entityType: 'activity',
+        entityId: id,
+        operation: OutboxOps.create,
+        path: '/farms/$farmId/activities',
+        body: body,
+      );
+    });
+    return id;
+  }
+
+  /// Bản gần nhất cùng loại để "Lặp lại lần trước".
+  Future<Map<String, dynamic>?> lastPayload(String farmId, String typeCode) async {
+    final row =
+        await (_db.select(_db.activities)
+              ..where((t) => t.farmId.equals(farmId) & t.typeCode.equals(typeCode))
+              ..orderBy([(t) => OrderingTerm.desc(t.localUpdatedAt)])
+              ..limit(1))
+            .getSingleOrNull();
+    if (row == null) return null;
+    final p = jsonDecode(row.payload) as Map<String, dynamic>;
+    return p.isEmpty ? null : p;
+  }
+
+  Future<void> pull(String farmId) async {
+    final res = await _api.get('/farms/$farmId/activities', query: {'limit': '100'});
+    final items = (res['items'] as List? ?? []).cast<Map<String, dynamic>>();
+    await _db.transaction(() async {
+      for (final a in items) {
+        await saveServerActivity(a);
+      }
+    });
+  }
+
+  Future<void> saveServerActivity(Map<String, dynamic> a) async {
+    final local = await (_db.select(_db.activities)..where((t) => t.id.equals(a['id'] as String))).getSingleOrNull();
+    if (local != null && local.syncState != SyncState.synced.code) return;
+    final targets = (a['targets'] as List? ?? []).cast<Map<String, dynamic>>();
+    final products = (a['products'] as List? ?? []).cast<Map<String, dynamic>>();
+    final summary = products.map((p) => '${p['product_name']} ${_trim(p['quantity'])} ${p['unit_code']}').join(' · ');
+    await _db
+        .into(_db.activities)
+        .insertOnConflictUpdate(
+          db.ActivitiesCompanion.insert(
+            id: a['id'] as String,
+            farmId: a['farm_id'] as String,
+            typeCode: a['activity_type_code'] as String,
+            typeName: a['activity_type_name'] as String,
+            performedOn: a['performed_on'] as String,
+            status: a['status'] as String,
+            orchardIds: jsonEncode(targets.map((t) => t['orchard_id']).toList()),
+            orchardNames: targets.map((t) => t['orchard_name']).join(', '),
+            summary: Value(summary.isEmpty ? (a['notes'] as String? ?? '') : summary),
+            totalCost: Value(a['total_cost_vnd'] as String?),
+            payload: Value(local?.payload ?? '{}'),
+            serverVersion: Value((a['version'] as num?)?.toInt()),
+            syncState: Value(SyncState.synced.code),
+          ),
+        );
+  }
+
+  static String _trim(Object? v) {
+    final n = num.tryParse('$v');
+    if (n == null) return '$v';
+    return n == n.roundToDouble() ? n.toInt().toString() : '$n';
+  }
+
+  String _summary(ActivityDraft d) {
+    final parts = d.products.map((p) => '${p.productName} ${_trim(p.quantity)} ${p.unitCode}').toList();
+    if (parts.isEmpty && d.notes != null) parts.add(d.notes!);
+    return parts.join(' · ');
+  }
+
+  ActivityEntry _toEntry(db.Activity r) => ActivityEntry(
+    id: r.id,
+    typeCode: r.typeCode,
+    typeName: r.typeName,
+    performedOn: r.performedOn,
+    status: r.status,
+    orchardNames: r.orchardNames,
+    summary: r.summary,
+    syncState: SyncState.fromCode(r.syncState),
+    totalCost: r.totalCost == null ? null : double.tryParse(r.totalCost!),
+    provisionalCost: r.provisionalCost == null ? null : double.tryParse(r.provisionalCost!),
+  );
+}

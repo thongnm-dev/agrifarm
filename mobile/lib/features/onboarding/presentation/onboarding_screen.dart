@@ -7,9 +7,10 @@ import '../../../core/util/formatters.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
+import '../../catalog/domain/catalog.dart';
+import '../../shared_providers.dart';
 
-/// WF-21 Onboarding: tạo trang trại và vườn đầu tiên.
-/// Bước "Mùa vụ hiện tại" được thêm cùng module mùa vụ.
+/// WF-21 Onboarding: trang trại, vườn đầu tiên, mùa vụ hiện tại.
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
 
@@ -18,11 +19,15 @@ class OnboardingScreen extends ConsumerStatefulWidget {
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  static const _steps = 2;
+  static const _steps = 3;
   int _step = 0;
   bool _busy = false;
   String? _error;
   String? _farmId;
+  String? _orchardId;
+  bool _inSeason = true;
+  String? _stageId;
+  DateTime _seasonStart = DateTime(DateTime.now().year, DateTime.now().month);
 
   final _farmForm = GlobalKey<FormState>();
   final _orchardForm = GlobalKey<FormState>();
@@ -47,6 +52,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         // Tạm giữ trang trại; chỉ chuyển vào app sau khi xong bước vườn.
         final farm = await ref.read(farmRepositoryProvider).create(_farmName.text);
         _farmId = farm.id;
+        // Nạp danh mục mặc định (giai đoạn sinh trưởng) cho bước 3.
+        await ref.read(catalogRepositoryProvider).pull(farm.id);
         setState(() => _step = 1);
       } catch (e) {
         setState(() => _error = e.toString());
@@ -55,14 +62,29 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       }
       return;
     }
-    if (!_orchardForm.currentState!.validate()) return;
-    await ref.read(orchardRepositoryProvider).createOrchard(
-          _farmId!,
-          OrchardDraft(
-            name: _orchardName.text.trim(),
-            areaHa: parseDecimalInput(_area.text),
-          ),
-        );
+    if (_step == 1) {
+      if (!_orchardForm.currentState!.validate()) return;
+      _orchardId = await ref
+          .read(orchardRepositoryProvider)
+          .createOrchard(_farmId!, OrchardDraft(name: _orchardName.text.trim(), areaHa: parseDecimalInput(_area.text)));
+      setState(() => _step = 2);
+      return;
+    }
+    if (_inSeason) {
+      final stages = ref.read(catalogKindProvider('growth_stage')).value ?? const <CatalogEntry>[];
+      final stage = stages.where((s) => s.id == _stageId).firstOrNull;
+      await ref
+          .read(cropCycleRepositoryProvider)
+          .createCycle(
+            farmId: _farmId!,
+            orchardId: _orchardId!,
+            name: 'Vụ ${_seasonStart.year}-${_seasonStart.year + 1}',
+            startDate: isoDate(_seasonStart),
+            initialStageId: stage?.id,
+            initialStageName: stage?.name,
+            initialStageCode: stage?.code,
+          );
+    }
     await _finish();
   }
 
@@ -78,98 +100,152 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text('Bước ${_step + 1}/$_steps',
-                style: const TextStyle(color: AppColors.textSecondary)),
-            const SizedBox(height: 8),
-            LinearProgressIndicator(
-              value: (_step + 1) / _steps,
-              color: AppColors.primary,
-              backgroundColor: AppColors.outline,
-            ),
-            const SizedBox(height: 24),
-            Expanded(child: _step == 0 ? _farmStep() : _orchardStep()),
-            if (_error != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: Text(_error!, style: const TextStyle(color: AppColors.error)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Bước ${_step + 1}/$_steps', style: const TextStyle(color: AppColors.textSecondary)),
+              const SizedBox(height: 8),
+              LinearProgressIndicator(
+                value: (_step + 1) / _steps,
+                color: AppColors.primary,
+                backgroundColor: AppColors.outline,
               ),
-            Row(children: [
-              if (_step == 1)
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: _busy ? null : _finish,
-                    child: const Text('Bỏ qua, nhập sau'),
-                  ),
-                ),
-              if (_step == 1) const SizedBox(width: 12),
+              const SizedBox(height: 24),
               Expanded(
-                child: FilledButton(
-                  onPressed: _busy ? null : _next,
-                  child: Text(_step == _steps - 1 ? 'HOÀN TẤT' : 'TIẾP TỤC'),
-                ),
+                child: switch (_step) {
+                  0 => _farmStep(),
+                  1 => _orchardStep(),
+                  _ => _seasonStep(),
+                },
               ),
-            ]),
-          ]),
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Text(_error!, style: const TextStyle(color: AppColors.error)),
+                ),
+              Row(
+                children: [
+                  if (_step >= 1)
+                    Expanded(
+                      child: OutlinedButton(onPressed: _busy ? null : _finish, child: const Text('Bỏ qua, nhập sau')),
+                    ),
+                  if (_step >= 1) const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _busy ? null : _next,
+                      child: Text(_step == _steps - 1 ? 'HOÀN TẤT' : 'TIẾP TỤC'),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _farmStep() => Form(
-        key: _farmForm,
-        child: ListView(children: [
-          Text('Trang trại của bạn',
-              style: Theme.of(context)
-                  .textTheme
-                  .headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          const Text(
-            'Giai đoạn sinh trưởng, loại công việc, đơn vị và phân loại thu hoạch '
-            'mặc định sẽ được tạo sẵn. Bạn có thể đổi trong Cài đặt.',
-            style: TextStyle(color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 24),
-          TextFormField(
-            controller: _farmName,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: const InputDecoration(
-                labelText: 'Tên trang trại', hintText: 'Ví dụ: Trang trại Phú Hữu'),
-            validator: (v) => (v == null || v.trim().isEmpty)
-                ? 'Vui lòng nhập tên trang trại'
-                : null,
-          ),
-        ]),
-      );
+    key: _farmForm,
+    child: ListView(
+      children: [
+        Text(
+          'Trang trại của bạn',
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Giai đoạn sinh trưởng, loại công việc, đơn vị và phân loại thu hoạch '
+          'mặc định sẽ được tạo sẵn. Bạn có thể đổi trong Cài đặt.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 24),
+        TextFormField(
+          controller: _farmName,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(labelText: 'Tên trang trại', hintText: 'Ví dụ: Trang trại Phú Hữu'),
+          validator: (v) => (v == null || v.trim().isEmpty) ? 'Vui lòng nhập tên trang trại' : null,
+        ),
+      ],
+    ),
+  );
 
-  Widget _orchardStep() => Form(
-        key: _orchardForm,
-        child: ListView(children: [
-          Text('Vườn đầu tiên',
-              style: Theme.of(context)
-                  .textTheme
-                  .headlineSmall
-                  ?.copyWith(fontWeight: FontWeight.w700)),
+  Widget _seasonStep() {
+    final stages = ref.watch(catalogKindProvider('growth_stage')).value ?? const <CatalogEntry>[];
+    return ListView(
+      children: [
+        Text(
+          'Mùa vụ hiện tại',
+          style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'Giai đoạn chỉ là nhãn ghi chép; bạn tự xác nhận khi vườn chuyển giai đoạn.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 16),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          value: _inSeason,
+          onChanged: (v) => setState(() => _inSeason = v),
+          title: const Text('Vườn đang trong vụ'),
+          subtitle: const Text('Tắt nếu vườn đang chuẩn bị vào vụ mới'),
+        ),
+        if (_inSeason) ...[
           const SizedBox(height: 8),
-          const Text('Giống và số cây nhập theo khu vực ở màn chi tiết vườn.',
-              style: TextStyle(color: AppColors.textSecondary)),
-          const SizedBox(height: 24),
-          TextFormField(
-            controller: _orchardName,
-            decoration: const InputDecoration(labelText: 'Tên vườn'),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Vui lòng nhập tên vườn' : null,
+          DropdownButtonFormField<String>(
+            initialValue: _stageId,
+            decoration: const InputDecoration(labelText: 'Giai đoạn hiện tại'),
+            items: [for (final s in stages) DropdownMenuItem(value: s.id, child: Text(s.name))],
+            onChanged: (v) => setState(() => _stageId = v),
           ),
           const SizedBox(height: 16),
-          TextFormField(
-            controller: _area,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Diện tích', suffixText: 'ha'),
-            validator: (v) => (v != null && v.trim().isNotEmpty && parseDecimalInput(v) == null)
-                ? 'Diện tích không hợp lệ'
-                : null,
+          InkWell(
+            onTap: () async {
+              final d = await showDatePicker(
+                context: context,
+                initialDate: _seasonStart,
+                firstDate: DateTime(2015),
+                lastDate: DateTime.now(),
+                locale: const Locale('vi'),
+              );
+              if (d != null) setState(() => _seasonStart = d);
+            },
+            child: InputDecorator(
+              decoration: const InputDecoration(labelText: 'Ngày bắt đầu vụ'),
+              child: Text(formatDate(isoDate(_seasonStart))),
+            ),
           ),
-        ]),
-      );
+        ],
+      ],
+    );
+  }
+
+  Widget _orchardStep() => Form(
+    key: _orchardForm,
+    child: ListView(
+      children: [
+        Text('Vườn đầu tiên', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 8),
+        const Text(
+          'Giống và số cây nhập theo khu vực ở màn chi tiết vườn.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 24),
+        TextFormField(
+          controller: _orchardName,
+          decoration: const InputDecoration(labelText: 'Tên vườn'),
+          validator: (v) => (v == null || v.trim().isEmpty) ? 'Vui lòng nhập tên vườn' : null,
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _area,
+          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+          decoration: const InputDecoration(labelText: 'Diện tích', suffixText: 'ha'),
+          validator: (v) =>
+              (v != null && v.trim().isNotEmpty && parseDecimalInput(v) == null) ? 'Diện tích không hợp lệ' : null,
+        ),
+      ],
+    ),
+  );
 }

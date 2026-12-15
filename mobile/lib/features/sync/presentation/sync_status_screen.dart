@@ -12,7 +12,15 @@ import '../../../core/widgets/empty_state.dart';
 
 final _outboxProvider = StreamProvider((ref) => ref.watch(databaseProvider).watchOpenOutbox());
 
-const _entityLabels = {'orchard': 'Vườn', 'orchard_block': 'Khu vực'};
+const _entityLabels = {
+  'orchard': 'Vườn',
+  'orchard_block': 'Khu vực',
+  'product': 'Sản phẩm',
+  'crop_cycle': 'Mùa vụ',
+  'growth_stage': 'Chuyển giai đoạn',
+  'activity': 'Hoạt động',
+  'purchase': 'Nhập kho',
+};
 
 /// WF-18 Trạng thái đồng bộ: bản ghi đang chờ, lỗi và xung đột.
 class SyncStatusScreen extends ConsumerWidget {
@@ -22,13 +30,12 @@ class SyncStatusScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ops = ref.watch(_outboxProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Trạng thái đồng bộ'), actions: [
-        IconButton(
-          tooltip: 'Đồng bộ ngay',
-          onPressed: () => syncNow(ref, context),
-          icon: const Icon(Icons.sync),
-        ),
-      ]),
+      appBar: AppBar(
+        title: const Text('Trạng thái đồng bộ'),
+        actions: [
+          IconButton(tooltip: 'Đồng bộ ngay', onPressed: () => syncNow(ref, context), icon: const Icon(Icons.sync)),
+        ],
+      ),
       body: ops.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
@@ -36,7 +43,8 @@ class SyncStatusScreen extends ConsumerWidget {
             ? const EmptyState(
                 icon: Icons.cloud_done_outlined,
                 title: 'Đã đồng bộ',
-                message: 'Mọi dữ liệu trên máy đã được lưu lên máy chủ.')
+                message: 'Mọi dữ liệu trên máy đã được lưu lên máy chủ.',
+              )
             : ListView.separated(
                 itemCount: items.length,
                 separatorBuilder: (_, _) => const Divider(height: 1),
@@ -50,13 +58,19 @@ class SyncStatusScreen extends ConsumerWidget {
                     _ => 'Đang chờ',
                   };
                   return ListTile(
-                    title: Text('${_entityLabels[op.entityType] ?? op.entityType}: ${body['name'] ?? ''}'),
-                    subtitle: Text([
-                      'Tạo lúc ${DateFormat('HH:mm dd/MM').format(op.createdAt)}',
-                      if (op.lastError != null) op.lastError!,
-                    ].join('\n')),
-                    trailing: Text(stateLabel,
-                        style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+                    title: Text(
+                      '${_entityLabels[op.entityType] ?? op.entityType}: ${body['name'] ?? body['performed_on'] ?? body['started_on'] ?? ''}',
+                    ),
+                    subtitle: Text(
+                      [
+                        'Tạo lúc ${DateFormat('HH:mm dd/MM').format(op.createdAt)}',
+                        if (op.lastError != null) op.lastError!,
+                      ].join('\n'),
+                    ),
+                    trailing: Text(
+                      stateLabel,
+                      style: TextStyle(color: color, fontWeight: FontWeight.w700),
+                    ),
                   );
                 },
               ),

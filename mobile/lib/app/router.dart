@@ -2,7 +2,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/activity/presentation/activity_form_screen.dart';
+import '../features/activity/presentation/activity_list.dart';
 import '../features/auth/domain/auth_state.dart';
+import '../features/inventory/presentation/purchase_form_screen.dart';
+import '../features/inventory/presentation/stock_screen.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
@@ -23,8 +27,7 @@ class SplashScreen extends StatelessWidget {
   const SplashScreen({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: CircularProgressIndicator()));
+  Widget build(BuildContext context) => const Scaffold(body: Center(child: CircularProgressIndicator()));
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -63,6 +66,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/orchards/new', builder: (_, _) => const OrchardFormScreen()),
       GoRoute(
+        path: '/activities/new',
+        builder: (_, s) =>
+            ActivityFormScreen(typeCode: s.uri.queryParameters['type'], orchardId: s.uri.queryParameters['orchard']),
+      ),
+      GoRoute(path: '/activities', builder: (_, _) => const ActivityLogScreen()),
+      GoRoute(
+        path: '/orchards/:id/activities',
+        builder: (_, s) => ActivityLogScreen(orchardId: s.pathParameters['id'], title: 'Nhật ký vườn'),
+      ),
+      GoRoute(path: '/stock', builder: (_, _) => const StockScreen()),
+      GoRoute(
+        path: '/purchases/new',
+        builder: (_, s) => PurchaseFormScreen(openingBalance: s.uri.queryParameters['opening'] == '1'),
+      ),
+      GoRoute(
         path: '/orchards/:id',
         builder: (_, s) => OrchardDetailScreen(orchardId: s.pathParameters['id']!),
       ),
@@ -73,21 +91,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell: shell),
         branches: [
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/', builder: (_, _) => const DashboardScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/orchards', builder: (_, _) => const OrchardListScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/finance', builder: (_, _) => const FinanceScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/iot', builder: (_, _) => const IotScreen()),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen()),
-          ]),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/', builder: (_, _) => const DashboardScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/orchards', builder: (_, _) => const OrchardListScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/finance', builder: (_, _) => const FinanceScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/iot', builder: (_, _) => const IotScreen())],
+          ),
+          StatefulShellBranch(
+            routes: [GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen())],
+          ),
         ],
       ),
     ],

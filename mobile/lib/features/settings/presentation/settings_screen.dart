@@ -18,9 +18,11 @@ class SettingsScreen extends ConsumerWidget {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Đăng xuất?'),
-        content: Text(unsynced > 0
-            ? 'Còn $unsynced bản ghi chưa đồng bộ. Nếu đăng xuất bây giờ, các bản ghi này sẽ bị mất.'
-            : 'Dữ liệu trên máy sẽ được xóa. Dữ liệu đã đồng bộ vẫn còn trên máy chủ.'),
+        content: Text(
+          unsynced > 0
+              ? 'Còn $unsynced bản ghi chưa đồng bộ. Nếu đăng xuất bây giờ, các bản ghi này sẽ bị mất.'
+              : 'Dữ liệu trên máy sẽ được xóa. Dữ liệu đã đồng bộ vẫn còn trên máy chủ.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Đăng xuất')),
@@ -34,29 +36,48 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider).value;
     final user = auth is SignedIn ? auth : null;
-    return ListView(padding: const EdgeInsets.symmetric(vertical: 8), children: [
-      const _Header('Ứng dụng'),
-      ListTile(
-        leading: const Icon(Icons.person_outline),
-        title: Text(user?.fullName ?? ''),
-        subtitle: Text(user?.phone ?? ''),
-      ),
-      ListTile(
-        leading: const Icon(Icons.sync),
-        title: const Text('Trạng thái đồng bộ'),
-        trailing: const Icon(Icons.chevron_right),
-        onTap: () => context.push('/sync'),
-      ),
-      ListTile(
-        leading: const Icon(Icons.logout),
-        title: const Text('Đăng xuất'),
-        onTap: () => _logout(context, ref),
-      ),
-      const Padding(
-        padding: EdgeInsets.all(16),
-        child: Text('AgriFarm ${Env.appVersion}', textAlign: TextAlign.center),
-      ),
-    ]);
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      children: [
+        const _Header('Kho và danh mục'),
+        ListTile(
+          leading: const Icon(Icons.inventory_2_outlined),
+          title: const Text('Kho vật tư'),
+          subtitle: const Text('Tồn kho, giá bình quân, sản phẩm'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/stock'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.add_shopping_cart),
+          title: const Text('Nhập kho'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/purchases/new'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.playlist_add),
+          title: const Text('Vật tư đang có (tồn đầu kỳ)'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/purchases/new?opening=1'),
+        ),
+        const _Header('Ứng dụng'),
+        ListTile(
+          leading: const Icon(Icons.person_outline),
+          title: Text(user?.fullName ?? ''),
+          subtitle: Text(user?.phone ?? ''),
+        ),
+        ListTile(
+          leading: const Icon(Icons.sync),
+          title: const Text('Trạng thái đồng bộ'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/sync'),
+        ),
+        ListTile(leading: const Icon(Icons.logout), title: const Text('Đăng xuất'), onTap: () => _logout(context, ref)),
+        const Padding(
+          padding: EdgeInsets.all(16),
+          child: Text('AgriFarm ${Env.appVersion}', textAlign: TextAlign.center),
+        ),
+      ],
+    );
   }
 }
 
@@ -66,11 +87,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-        child: Text(text,
-            style: Theme.of(context)
-                .textTheme
-                .labelLarge
-                ?.copyWith(fontWeight: FontWeight.w700)),
-      );
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+    child: Text(text, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+  );
 }

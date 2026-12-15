@@ -19,3 +19,22 @@ String? parseDecimalInput(String raw) {
   final normalized = t.contains(',') ? t.replaceAll('.', '').replaceAll(',', '.') : t;
   return num.tryParse(normalized) == null ? null : normalized;
 }
+
+final _vnd = NumberFormat.decimalPattern('vi');
+
+/// Tiền VND: 1.250.000đ
+String formatVnd(num v) => '${_vnd.format(v.round())}đ';
+
+/// Số lượng gọn: 2,5 / 125
+String formatQty(num v) {
+  final r = (v * 1000).round() / 1000;
+  return formatNumber(r);
+}
+
+/// "2026-12-09" → "09/12/2026"
+String formatDate(String isoDate) {
+  final d = DateTime.tryParse(isoDate);
+  return d == null ? isoDate : DateFormat('dd/MM/yyyy').format(d);
+}
+
+String isoDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);

@@ -6,6 +6,9 @@ import '../../../app/theme.dart';
 import '../../../core/sync/sync_state.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../activity/presentation/activity_list.dart';
+import '../../crop_cycle/presentation/crop_cycle_card.dart';
+import '../../shared_providers.dart';
 import '../domain/orchard.dart';
 import 'orchard_card.dart';
 import 'orchard_providers.dart';
@@ -21,12 +24,13 @@ class OrchardDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final orchard = ref.watch(orchardProvider(orchardId));
     final blocks = ref.watch(blocksProvider(orchardId));
+    final recent = ref.watch(activitiesProvider(orchardId)).value ?? const [];
     return Scaffold(
       appBar: AppBar(title: Text(orchard.value?.name ?? 'Chi tiết vườn')),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/orchards/$orchardId/blocks/new'),
+        onPressed: () => context.push('/activities/new?orchard=$orchardId'),
         icon: const Icon(Icons.add),
-        label: const Text('Thêm khu vực'),
+        label: const Text('Ghi nhận'),
       ),
       body: orchard.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -34,21 +38,35 @@ class OrchardDetailScreen extends ConsumerWidget {
         data: (o) {
           if (o == null) {
             return const EmptyState(
-                icon: Icons.search_off,
-                title: 'Không tìm thấy vườn',
-                message: 'Vườn có thể đã bị lưu trữ.');
+              icon: Icons.search_off,
+              title: 'Không tìm thấy vườn',
+              message: 'Vườn có thể đã bị lưu trữ.',
+            );
           }
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             children: [
               _HeroCard(orchard: o),
+              const SizedBox(height: 16),
+              CropCycleCard(orchardId: orchardId),
               const SizedBox(height: 20),
-              Text('Khu vực',
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleMedium
-                      ?.copyWith(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 8),
+              _SectionHeader(
+                title: 'Hoạt động gần đây',
+                action: 'Xem tất cả',
+                onTap: () => context.push('/orchards/$orchardId/activities'),
+              ),
+              ...recent.take(3).map((e) => ActivityTile(entry: e)),
+              if (recent.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 8),
+                  child: Text('Chưa có hoạt động', style: TextStyle(color: AppColors.textSecondary)),
+                ),
+              const SizedBox(height: 12),
+              _SectionHeader(
+                title: 'Khu vực',
+                action: 'Thêm khu vực',
+                onTap: () => context.push('/orchards/$orchardId/blocks/new'),
+              ),
               ...blocks.when(
                 loading: () => [const LinearProgressIndicator()],
                 error: (e, _) => [Text('$e')],
@@ -57,16 +75,12 @@ class OrchardDetailScreen extends ConsumerWidget {
                         const Card(
                           child: Padding(
                             padding: EdgeInsets.all(16),
-                            child: Text(
-                                'Chưa có khu vực. Thêm khu vực để ghi giống, số cây và năm trồng.'),
+                            child: Text('Chưa có khu vực. Thêm khu vực để ghi giống, số cây và năm trồng.'),
                           ),
-                        )
+                        ),
                       ]
                     : [
-                        for (final b in items) ...[
-                          _BlockTile(block: b),
-                          const SizedBox(height: 8),
-                        ]
+                        for (final b in items) ...[_BlockTile(block: b), const SizedBox(height: 8)],
                       ],
               ),
             ],
@@ -77,6 +91,23 @@ class OrchardDetailScreen extends ConsumerWidget {
   }
 }
 
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.action, required this.onTap});
+  final String title;
+  final String action;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Expanded(
+        child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+      ),
+      TextButton(onPressed: onTap, child: Text(action)),
+    ],
+  );
+}
+
 class _HeroCard extends StatelessWidget {
   const _HeroCard({required this.orchard});
   final Orchard orchard;
@@ -85,65 +116,77 @@ class _HeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = orchard;
     const label = TextStyle(color: Colors.white70, fontSize: 12);
-    const value =
-        TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800);
+    const value = TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800);
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(
-            child: Text(o.name,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 22,
-                    fontWeight: FontWeight.w800)),
+      decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(24)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  o.name,
+                  style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  o.displayStatus.label,
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ],
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.18),
-              borderRadius: BorderRadius.circular(20),
+          if (o.address != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(o.address!, style: const TextStyle(color: Colors.white70)),
             ),
-            child: Text(o.displayStatus.label,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Diện tích', style: label),
+                    Text(formatHectare(o.areaHa), style: value),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Số cây', style: label),
+                    Text(formatNumber(o.treeCount), style: value),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Đang cho trái', style: label),
+                    Text(formatNumber(o.bearingCount), style: value),
+                  ],
+                ),
+              ),
+            ],
           ),
-        ]),
-        if (o.address != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(o.address!, style: const TextStyle(color: Colors.white70)),
-          ),
-        const SizedBox(height: 16),
-        Row(children: [
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Diện tích', style: label),
-              Text(formatHectare(o.areaHa), style: value),
-            ]),
-          ),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Số cây', style: label),
-              Text(formatNumber(o.treeCount), style: value),
-            ]),
-          ),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              const Text('Đang cho trái', style: label),
-              Text(formatNumber(o.bearingCount), style: value),
-            ]),
-          ),
-        ]),
-        if (o.plantingAreaCode != null) ...[
-          const SizedBox(height: 12),
-          Text('Mã số vùng trồng: ${o.plantingAreaCode}',
-              style: const TextStyle(color: Colors.white70)),
+          if (o.plantingAreaCode != null) ...[
+            const SizedBox(height: 12),
+            Text('Mã số vùng trồng: ${o.plantingAreaCode}', style: const TextStyle(color: Colors.white70)),
+          ],
         ],
-      ]),
+      ),
     );
   }
 }
@@ -164,11 +207,14 @@ class _BlockTile extends StatelessWidget {
       child: ListTile(
         minVerticalPadding: 12,
         title: Text(b.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(line1),
-          Text('${formatHectare(b.areaHa)} · ${formatNumber(b.bearingCount)} cây cho trái'),
-          if (b.syncState != SyncState.synced) PendingSyncLabel(state: b.syncState),
-        ]),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(line1),
+            Text('${formatHectare(b.areaHa)} · ${formatNumber(b.bearingCount)} cây cho trái'),
+            if (b.syncState != SyncState.synced) PendingSyncLabel(state: b.syncState),
+          ],
+        ),
       ),
     );
   }
