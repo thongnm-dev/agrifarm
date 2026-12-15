@@ -1,0 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/auth/presentation/auth_controller.dart';
+import 'sync_providers.dart';
+
+/// Chạy một lượt đồng bộ và báo kết quả ngắn gọn.
+Future<void> syncNow(WidgetRef ref, BuildContext context) async {
+  final farm = ref.read(currentFarmProvider);
+  try {
+    final r = await ref.read(syncServiceProvider).run(farm.id);
+    ref.read(offlineProvider.notifier).set(r.offline);
+  } catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Đồng bộ chưa xong: $e')));
+    }
+  }
+}

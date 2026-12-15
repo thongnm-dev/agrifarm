@@ -1,3 +1,53 @@
 # AgriFarm
 
-Ứng dụng quản lý vườn sầu riêng thông minh.
+Ứng dụng quản lý vườn sầu riêng thông minh: ghi nhật ký chăm sóc ngoài vườn kể cả khi
+mất sóng, theo dõi kho vật tư, chi phí theo từng vườn và mùa vụ, thu hoạch, bán hàng,
+và (Phase 1c) giám sát cảm biến, điều khiển tưới.
+
+Tài liệu thiết kế (nguồn chuẩn, ADR-018):
+
+- [docs/ADR.md](docs/ADR.md): hồ sơ quyết định kiến trúc, mô hình dữ liệu, phân kỳ
+- [docs/UI_UX_WIREFRAMES.md](docs/UI_UX_WIREFRAMES.md): wireframe các màn hình
+
+## Cấu trúc
+
+| Thư mục | Nội dung |
+| --- | --- |
+| `backend/` | API Go (Gin), modular monolith, PostgreSQL, REST `/api/v1` |
+| `mobile/` | App Flutter (Riverpod, Drift, go_router), offline-first |
+| `deploy/` | Docker Compose cho môi trường phát triển: PostgreSQL, MinIO (S3), EMQX (MQTT) |
+| `docs/` | ADR và wireframe |
+
+## Chạy nhanh
+
+```bash
+cp deploy/.env.example deploy/.env       # rồi đặt JWT_SECRET (>= 32 ký tự)
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+curl http://localhost:8080/healthz
+
+cd mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1
+```
+
+EMQX chỉ bật khi cần thử IoT: thêm `--profile iot`.
+
+## Phát triển backend
+
+```bash
+cd backend
+make run        # cần PostgreSQL ở localhost:5432
+make test       # unit + integration test (TEST_DATABASE_URL, schema sẽ bị xóa)
+make lint
+```
+
+Migration nằm ở `backend/migrations/` (goose, nhúng vào binary) và chạy tự động khi API khởi động.
+
+## Tiến độ Phase 1a
+
+- [x] Khung monorepo, Docker Compose, CI
+- [x] Schema CSDL lõi Phase 1a (vườn, khu vực, mùa vụ, hoạt động, sản phẩm, đơn vị, kho, thu chi, thu hoạch, bán hàng, kiểm toán)
+- [x] Đăng nhập SĐT + mật khẩu, JWT, refresh token xoay vòng, giới hạn đăng nhập sai
+- [x] Trang trại (onboarding, danh mục mặc định), vườn, khu vực, lịch sử số cây
+- [x] App: đăng nhập, đăng ký, onboarding, 5 tab điều hướng, vườn và khu vực offline, chỉ báo và màn trạng thái đồng bộ
+- [ ] Mùa vụ, giai đoạn sinh trưởng, sản phẩm và quy đổi đơn vị, kho, form hoạt động
+- [ ] Thu chi, thu hoạch, phiếu bán, Dashboard
+- [ ] Giao thức đồng bộ `/sync/push` `/sync/pull` (ADR-016), mã hóa CSDL trên máy

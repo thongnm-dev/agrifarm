@@ -1,0 +1,89 @@
+import 'package:material_ui/material_ui.dart';
+
+/// Token hình ảnh theo UI_UX_WIREFRAMES.md mục 6.
+abstract final class AppColors {
+  /// Xanh nông nghiệp đậm (màu chính).
+  static const primary = Color(0xFF1F5130);
+  /// Xanh lá (màu phụ, kết quả tích cực: doanh thu, lợi nhuận, đã đồng bộ).
+  static const secondary = Color(0xFF3F9142);
+  /// Nền trắng ngà ấm.
+  static const background = Color(0xFFF8F6EF);
+  static const surface = Colors.white;
+  /// Cảnh báo: vàng hổ phách.
+  static const warning = Color(0xFFD99A06);
+  static const error = Color(0xFFC62828);
+  /// Chi phí trên biểu đồ: cam, khác rõ màu hổ phách cảnh báo.
+  static const chartCost = Color(0xFFE0641B);
+  static const chartRevenue = secondary;
+  static const textPrimary = Color(0xFF1A1F1A);
+  static const textSecondary = Color(0xFF5B635B);
+  static const outline = Color(0xFFDAD7CC);
+}
+
+ThemeData buildTheme() {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: AppColors.primary,
+    primary: AppColors.primary,
+    secondary: AppColors.secondary,
+    surface: AppColors.surface,
+    error: AppColors.error,
+  );
+  final base = ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    scaffoldBackgroundColor: AppColors.background,
+  );
+  final text = base.textTheme.apply(
+    bodyColor: AppColors.textPrimary,
+    displayColor: AppColors.textPrimary,
+  );
+  return base.copyWith(
+    textTheme: text,
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppColors.background,
+      foregroundColor: AppColors.textPrimary,
+      elevation: 0,
+      centerTitle: false,
+    ),
+    cardTheme: CardThemeData(
+      color: AppColors.surface,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: AppColors.outline),
+      ),
+    ),
+    // Vùng chạm tối thiểu ~48 logical pixel (mục 6).
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.surface,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: const BorderSide(color: AppColors.outline),
+      ),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: AppColors.surface,
+      indicatorColor: AppColors.primary.withValues(alpha: 0.12),
+      labelTextStyle: WidgetStateProperty.all(
+        const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      ),
+    ),
+  );
+}
