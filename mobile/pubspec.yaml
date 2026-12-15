@@ -45,6 +45,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0
   uuid: ^4.7.0
   intl: ^0.20.3
+  sqlite3: ^3.9.3
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -99,3 +100,9 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# Mã hóa CSDL trên máy: dùng bản SQLite3MultipleCiphers do package sqlite3 cung cấp.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlite3mc

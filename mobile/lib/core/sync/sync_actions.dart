@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../features/auth/presentation/auth_controller.dart';
 import '../../features/finance/domain/finance.dart';
+import '../network/api_exception.dart';
 import 'sync_providers.dart';
 
 /// Chạy một lượt đồng bộ và báo kết quả ngắn gọn.
@@ -13,8 +14,9 @@ Future<void> syncNow(WidgetRef ref, BuildContext context) async {
     ref.read(offlineProvider.notifier).set(r.offline);
   } catch (e) {
     if (context.mounted) {
+      final msg = e is ApiException ? e.message : '$e';
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Đồng bộ chưa xong: $e')));
+          .showSnackBar(SnackBar(content: Text('Đồng bộ chưa xong: $msg')));
     }
   }
 }

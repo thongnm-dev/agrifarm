@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
-import 'package:drift_flutter/drift_flutter.dart';
+
+import 'encrypted_connection.dart';
 
 part 'app_database.g.dart';
 
@@ -194,7 +195,7 @@ class SyncOutbox extends Table {
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'agrifarm'));
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? openEncryptedDatabase());
 
   @override
   int get schemaVersion => 3;
