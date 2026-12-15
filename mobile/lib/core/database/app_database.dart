@@ -7,11 +7,11 @@ part 'app_database.g.dart';
 mixin SyncColumns on Table {
   TextColumn get id => text()();
   TextColumn get farmId => text()();
+
   /// Version do server cấp; null khi bản ghi chưa từng lên server.
   IntColumn get serverVersion => integer().nullable()();
   TextColumn get syncState => text().withDefault(const Constant('PENDING'))();
-  DateTimeColumn get localUpdatedAt =>
-      dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get localUpdatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -31,12 +31,14 @@ class Orchards extends Table with SyncColumns {
   TextColumn get code => text().nullable()();
   TextColumn get name => text()();
   TextColumn get plantingAreaCode => text().nullable()();
+
   /// Số thập phân lưu dạng chuỗi để không mất độ chính xác.
   TextColumn get areaHa => text().nullable()();
   TextColumn get plantedOn => text().nullable()();
   TextColumn get address => text().nullable()();
   TextColumn get notes => text().nullable()();
   TextColumn get status => text().withDefault(const Constant('ACTIVE'))();
+
   /// Trạng thái hiển thị do server tính; null khi chưa đồng bộ.
   TextColumn get displayStatus => text().nullable()();
   IntColumn get blockCount => integer().withDefault(const Constant(0))();
@@ -54,6 +56,81 @@ class OrchardBlocks extends Table with SyncColumns {
   IntColumn get bearingCount => integer().withDefault(const Constant(0))();
 }
 
+/// Danh mục cấu hình của trang trại: loại hoạt động, mẫu giai đoạn, nhóm sản phẩm, phân loại thu hoạch.
+class CatalogItems extends Table {
+  TextColumn get id => text()();
+  TextColumn get farmId => text()();
+
+  /// activity_type | growth_stage | product_category | harvest_grade
+  TextColumn get kind => text()();
+  TextColumn get code => text().nullable()();
+  TextColumn get name => text()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Units extends Table {
+  TextColumn get id => text()();
+  TextColumn get code => text()();
+  TextColumn get name => text()();
+  TextColumn get dimension => text()();
+  TextColumn get toCanonical => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class Products extends Table with SyncColumns {
+  TextColumn get categoryId => text()();
+  TextColumn get categoryCode => text().nullable()();
+  TextColumn get name => text()();
+  TextColumn get baseUnitId => text().nullable()();
+  TextColumn get baseUnitCode => text().nullable()();
+
+  /// Tồn và giá bình quân theo lần đồng bộ gần nhất (chuỗi thập phân).
+  TextColumn get stockQty => text().withDefault(const Constant('0'))();
+  TextColumn get avgCost => text().withDefault(const Constant('0'))();
+
+  /// JSON: [{"unit_id","unit_code","factor_to_base"}]
+  TextColumn get conversionsJson => text().withDefault(const Constant('[]'))();
+  TextColumn get formulation => text().nullable()();
+  TextColumn get activeIngredient => text().nullable()();
+  IntColumn get phiDays => integer().nullable()();
+}
+
+class CropCycles extends Table with SyncColumns {
+  TextColumn get orchardId => text()();
+  TextColumn get name => text()();
+  TextColumn get startDate => text()();
+  TextColumn get endDate => text().nullable()();
+  TextColumn get status => text().withDefault(const Constant('OPEN'))();
+  TextColumn get currentStageCode => text().nullable()();
+  TextColumn get currentStageName => text().nullable()();
+  TextColumn get currentStageExpectedEnd => text().nullable()();
+}
+
+/// Hoạt động canh tác trên máy (WF-07, WF-25). `payload` là dữ liệu form đã gửi.
+class Activities extends Table with SyncColumns {
+  TextColumn get typeCode => text()();
+  TextColumn get typeName => text()();
+  TextColumn get performedOn => text()();
+  TextColumn get status => text()();
+
+  /// JSON: danh sách id vườn, để lọc theo vườn.
+  TextColumn get orchardIds => text()();
+  TextColumn get orchardNames => text()();
+  TextColumn get summary => text().withDefault(const Constant(''))();
+
+  /// Chi phí do server tính sau khi xác nhận; null nếu chưa có.
+  TextColumn get totalCost => text().nullable()();
+
+  /// Chi phí tạm tính trên máy theo giá bình quân đã đồng bộ.
+  TextColumn get provisionalCost => text().nullable()();
+  TextColumn get payload => text().withDefault(const Constant('{}'))();
+}
+
 /// Hàng đợi thao tác chờ đẩy lên server (ADR-016: push bằng hàng đợi thao tác).
 class SyncOutbox extends Table {
   IntColumn get seq => integer().autoIncrement()();
@@ -69,18 +146,33 @@ class SyncOutbox extends Table {
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
 }
 
-@DriftDatabase(tables: [Farms, Orchards, OrchardBlocks, SyncOutbox])
+@DriftDatabase(
+  tables: [Farms, Orchards, OrchardBlocks, CatalogItems, Units, Products, CropCycles, Activities, SyncOutbox],
+)
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor])
-      : super(executor ?? driftDatabase(name: 'agrifarm'));
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? driftDatabase(name: 'agrifarm'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await m.createTable(catalogItems);
+        await m.createTable(units);
+        await m.createTable(products);
+        await m.createTable(cropCycles);
+        await m.createTable(activities);
+      }
+    },
+  );
 
   /// Xóa toàn bộ dữ liệu trên máy khi đăng xuất.
   Future<void> clearAll() => transaction(() async {
-        for (final table in allTables) {
-          await delete(table).go();
-        }
-      });
+    for (final table in allTables) {
+      await delete(table).go();
+    }
+  });
 }

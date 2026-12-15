@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/widgets/app_top_bar.dart';
+import '../features/activity/presentation/activity_list.dart';
 
 /// Khung các màn chính: thanh trên cùng và thanh điều hướng 5 mục (đã chốt 2026-12-14):
 /// Tổng quan / Vườn / Thu chi / IoT / Cài đặt.
@@ -12,38 +13,68 @@ class AppShell extends StatelessWidget {
 
   static const destinations = [
     NavigationDestination(
-        icon: Icon(Icons.dashboard_outlined),
-        selectedIcon: Icon(Icons.dashboard),
-        label: 'Tổng quan'),
+      icon: Icon(Icons.dashboard_outlined),
+      selectedIcon: Icon(Icons.dashboard),
+      label: 'Tổng quan',
+    ),
+    NavigationDestination(icon: Icon(Icons.park_outlined), selectedIcon: Icon(Icons.park), label: 'Vườn'),
     NavigationDestination(
-        icon: Icon(Icons.park_outlined),
-        selectedIcon: Icon(Icons.park),
-        label: 'Vườn'),
-    NavigationDestination(
-        icon: Icon(Icons.account_balance_wallet_outlined),
-        selectedIcon: Icon(Icons.account_balance_wallet),
-        label: 'Thu chi'),
-    NavigationDestination(
-        icon: Icon(Icons.sensors_outlined),
-        selectedIcon: Icon(Icons.sensors),
-        label: 'IoT'),
-    NavigationDestination(
-        icon: Icon(Icons.settings_outlined),
-        selectedIcon: Icon(Icons.settings),
-        label: 'Cài đặt'),
+      icon: Icon(Icons.account_balance_wallet_outlined),
+      selectedIcon: Icon(Icons.account_balance_wallet),
+      label: 'Thu chi',
+    ),
+    NavigationDestination(icon: Icon(Icons.sensors_outlined), selectedIcon: Icon(Icons.sensors), label: 'IoT'),
+    NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'Cài đặt'),
   ];
 
   @override
   Widget build(BuildContext context) {
+    // "+ Ghi nhận" ở Tổng quan, Vườn, Thu chi; ẩn ở IoT và Cài đặt (WF mục 2).
+    final showFab = shell.currentIndex <= 2;
     return Scaffold(
       appBar: const AppTopBar(),
       body: shell,
+      floatingActionButton: showFab
+          ? FloatingActionButton.extended(
+              onPressed: () => showQuickActions(context),
+              icon: const Icon(Icons.add),
+              label: const Text('Ghi nhận'),
+            )
+          : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: shell.currentIndex,
         destinations: destinations,
-        onDestinationSelected: (i) =>
-            shell.goBranch(i, initialLocation: i == shell.currentIndex),
+        onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
       ),
     );
   }
+}
+
+/// Lối tắt của nút "+ Ghi nhận".
+Future<void> showQuickActions(BuildContext context, {String? orchardId}) {
+  final suffix = orchardId == null ? '' : '&orchard=$orchardId';
+  Widget item(BuildContext ctx, IconData icon, String label, String route) => ListTile(
+    leading: Icon(icon),
+    title: Text(label),
+    onTap: () {
+      Navigator.pop(ctx);
+      context.push(route);
+    },
+  );
+  return showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    builder: (ctx) => Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox(height: 8),
+        item(ctx, activityIcon('SPRAY'), 'Phun thuốc', '/activities/new?type=SPRAY$suffix'),
+        item(ctx, activityIcon('FERTILIZE'), 'Bón phân', '/activities/new?type=FERTILIZE$suffix'),
+        item(ctx, activityIcon('ROOT_TREATMENT'), 'Xử lý gốc', '/activities/new?type=ROOT_TREATMENT$suffix'),
+        item(ctx, activityIcon('OTHER'), 'Công việc khác', '/activities/new?type=OTHER$suffix'),
+        item(ctx, Icons.inventory_2_outlined, 'Nhập kho', '/purchases/new'),
+        const SizedBox(height: 8),
+      ],
+    ),
+  );
 }

@@ -1,0 +1,360 @@
+package inventory
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/shopspring/decimal"
+
+	"github.com/thongnm-dev/agrifarm/backend/internal/platform/database"
+	"github.com/thongnm-dev/agrifarm/backend/internal/platform/dbutil"
+	"github.com/thongnm-dev/agrifarm/backend/internal/platform/httpx"
+)
+
+var ErrNotDraft = httpx.Conflict("NOT_DRAFT", "Bản ghi đã xác nhận hoặc đã hủy, không sửa được. Hãy hủy và tạo bản mới")
+
+type PurchaseItem struct {
+	ID           uuid.UUID       `json:"id"`
+	ProductID    uuid.UUID       `json:"product_id"`
+	ProductName  string          `json:"product_name"`
+	Quantity     decimal.Decimal `json:"quantity"`
+	UnitID       uuid.UUID       `json:"unit_id"`
+	UnitCode     string          `json:"unit_code"`
+	BaseQuantity decimal.Decimal `json:"base_quantity"`
+	UnitPrice    decimal.Decimal `json:"unit_price"`
+	AmountVND    decimal.Decimal `json:"amount_vnd"`
+}
+
+type Purchase struct {
+	ID               uuid.UUID       `json:"id"`
+	FarmID           uuid.UUID       `json:"farm_id"`
+	PurchasedOn      string          `json:"purchased_on"`
+	SupplierName     *string         `json:"supplier_name"`
+	IsOpeningBalance bool            `json:"is_opening_balance"`
+	Status           string          `json:"status"`
+	TotalVND         decimal.Decimal `json:"total_vnd"`
+	PaidOn           *string         `json:"paid_on"`
+	Notes            *string         `json:"notes"`
+	Items            []PurchaseItem  `json:"items"`
+	Version          int64           `json:"version"`
+	CreatedAt        time.Time       `json:"created_at"`
+}
+
+type PurchaseItemInput struct {
+	ProductID uuid.UUID `json:"product_id"`
+	Quantity  string    `json:"quantity"`
+	UnitID    uuid.UUID `json:"unit_id"`
+	// Đơn giá theo đơn vị đã chọn (ví dụ 1.250.000 đ/bao).
+	UnitPrice string `json:"unit_price"`
+}
+
+type PurchaseInput struct {
+	ID               *uuid.UUID          `json:"id"`
+	PurchasedOn      string              `json:"purchased_on"`
+	IsOpeningBalance bool                `json:"is_opening_balance"`
+	SupplierName     *string             `json:"supplier_name"`
+	PaidOn           *string             `json:"paid_on"`
+	Notes            *string             `json:"notes"`
+	Items            []PurchaseItemInput `json:"items"`
+	Confirm          bool                `json:"confirm"`
+	Version          int64               `json:"version"`
+}
+
+func (in *PurchaseInput) validate() error {
+	d := map[string]string{}
+	if !dbutil.ValidDate(in.PurchasedOn) {
+		d["purchased_on"] = "invalid_date"
+	}
+	if p := dbutil.NZ(in.PaidOn); p != nil && !dbutil.ValidDate(*p) {
+		d["paid_on"] = "invalid_date"
+	}
+	if len(in.Items) == 0 {
+		d["items"] = "required"
+	}
+	for i, it := range in.Items {
+		if _, ok := dbutil.ParsePositive(it.Quantity); !ok {
+			d["items."+itoa(i)+".quantity"] = "invalid_number"
+		}
+		if p, err := decimal.NewFromString(it.UnitPrice); err != nil || p.IsNegative() {
+			d["items."+itoa(i)+".unit_price"] = "invalid_number"
+		}
+	}
+	if len(d) > 0 {
+		return httpx.Validation("Phiếu nhập chưa hợp lệ", d)
+	}
+	return nil
+}
+
+// SavePurchase tạo phiếu nhập kho (WF-24). confirm=true thì nhập kho và ghi tiền mua ngay.
+func (s *Service) SavePurchase(ctx context.Context, farmID, userID uuid.UUID, in PurchaseInput) (*Purchase, error) {
+	if err := in.validate(); err != nil {
+		return nil, err
+	}
+	id := uuid.New()
+	if in.ID != nil {
+		id = *in.ID
+	}
+	err := database.WithTx(ctx, s.db, func(tx pgx.Tx) error {
+		existed, err := dbutil.ClaimID(ctx, tx, "purchases", farmID, id)
+		if err != nil || existed {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO purchases (id, farm_id, purchased_on, supplier_name, is_opening_balance, paid_on, notes, created_by)
+			VALUES ($1,$2,$3::date,$4,$5,$6::date,$7,$8)`, id, farmID, in.PurchasedOn, dbutil.NZ(in.SupplierName),
+			in.IsOpeningBalance, dbutil.NZ(in.PaidOn), dbutil.NZ(in.Notes), userID); err != nil {
+			return err
+		}
+		if err := s.writePurchaseItems(ctx, tx, farmID, id, in.Items); err != nil {
+			return err
+		}
+		if in.Confirm {
+			return s.confirmPurchase(ctx, tx, farmID, id)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return s.GetPurchase(ctx, farmID, id)
+}
+
+// UpdatePurchase sửa phiếu nhập còn nháp.
+func (s *Service) UpdatePurchase(ctx context.Context, farmID, id uuid.UUID, in PurchaseInput) (*Purchase, error) {
+	if err := in.validate(); err != nil {
+		return nil, err
+	}
+	err := database.WithTx(ctx, s.db, func(tx pgx.Tx) error {
+		if err := lockDraft(ctx, tx, "purchases", farmID, id, in.Version); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE purchases SET purchased_on=$3::date, supplier_name=$4, is_opening_balance=$5, paid_on=$6::date, notes=$7
+			WHERE id=$1 AND farm_id=$2`, id, farmID, in.PurchasedOn, dbutil.NZ(in.SupplierName), in.IsOpeningBalance,
+			dbutil.NZ(in.PaidOn), dbutil.NZ(in.Notes)); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE purchase_items SET deleted_at=now() WHERE purchase_id=$1 AND deleted_at IS NULL`, id); err != nil {
+			return err
+		}
+		if err := s.writePurchaseItems(ctx, tx, farmID, id, in.Items); err != nil {
+			return err
+		}
+		if in.Confirm {
+			return s.confirmPurchase(ctx, tx, farmID, id)
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return s.GetPurchase(ctx, farmID, id)
+}
+
+// lockDraft khóa dòng và kiểm tra còn ở trạng thái nháp, đúng version.
+func lockDraft(ctx context.Context, tx pgx.Tx, table string, farmID, id uuid.UUID, version int64) error {
+	var status string
+	var v int64
+	err := tx.QueryRow(ctx, `SELECT status, version FROM `+pgx.Identifier{table}.Sanitize()+
+		` WHERE id=$1 AND farm_id=$2 AND deleted_at IS NULL FOR UPDATE`, id, farmID).Scan(&status, &v)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return httpx.ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if status != "DRAFT" {
+		return ErrNotDraft
+	}
+	if v != version {
+		return dbutil.ErrVersion
+	}
+	return nil
+}
+
+func (s *Service) writePurchaseItems(ctx context.Context, tx pgx.Tx, farmID, purchaseID uuid.UUID, items []PurchaseItemInput) error {
+	total := decimal.Zero
+	for i, it := range items {
+		qty, _ := dbutil.ParsePositive(it.Quantity)
+		price, _ := decimal.NewFromString(it.UnitPrice)
+		base, err := ToBase(ctx, tx, farmID, it.ProductID, it.UnitID, qty)
+		if err != nil {
+			return err
+		}
+		amount := dbutil.RoundVND(qty.Mul(price))
+		// Lưu đơn giá theo đơn vị gốc để tính giá bình quân.
+		basePrice := amount.Div(base).Round(costPlaces)
+		// Dòng phiếu luôn có id mới: sửa nháp = thay toàn bộ dòng, dòng cũ chỉ đánh dấu xóa.
+		itemID := uuid.New()
+		if _, err := tx.Exec(ctx, `INSERT INTO purchase_items (id, farm_id, purchase_id, product_id, quantity, unit_id, base_quantity, unit_price, amount_vnd, position)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, itemID, farmID, purchaseID, it.ProductID, qty, it.UnitID, base, basePrice, amount, i); err != nil {
+			return httpx.Validation("Dòng sản phẩm "+itoa(i+1)+" không hợp lệ", err.Error())
+		}
+		total = total.Add(amount)
+	}
+	_, err := tx.Exec(ctx, `UPDATE purchases SET total_vnd=$2 WHERE id=$1`, purchaseID, total)
+	return err
+}
+
+// confirmPurchase nhập kho từng dòng và ghi khoản chi tiền mua vật tư (không phải chi phí canh tác, ADR-017).
+func (s *Service) confirmPurchase(ctx context.Context, tx pgx.Tx, farmID, id uuid.UUID) error {
+	var on string
+	var opening bool
+	var total decimal.Decimal
+	var paidOn *string
+	if err := tx.QueryRow(ctx, `UPDATE purchases SET status='CONFIRMED' WHERE id=$1 AND farm_id=$2 AND status='DRAFT'
+		RETURNING purchased_on::text, is_opening_balance, total_vnd, paid_on::text`, id, farmID).Scan(&on, &opening, &total, &paidOn); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotDraft
+		}
+		return err
+	}
+	txnType := "RECEIPT"
+	if opening {
+		txnType = "OPENING"
+	}
+	rows, err := tx.Query(ctx, `SELECT id, product_id, base_quantity, unit_price, amount_vnd FROM purchase_items
+		WHERE purchase_id=$1 AND deleted_at IS NULL`, id)
+	if err != nil {
+		return err
+	}
+	type line struct {
+		id, product uuid.UUID
+		base, price decimal.Decimal
+		amount      decimal.Decimal
+	}
+	var lines []line
+	for rows.Next() {
+		var l line
+		if err := rows.Scan(&l.id, &l.product, &l.base, &l.price, &l.amount); err != nil {
+			rows.Close()
+			return err
+		}
+		lines = append(lines, l)
+	}
+	rows.Close()
+	products := map[uuid.UUID]bool{}
+	for _, l := range lines {
+		if _, err := tx.Exec(ctx, `INSERT INTO inventory_transactions (id, farm_id, product_id, txn_type, occurred_on, base_quantity,
+			unit_cost, amount_vnd, source_type, source_id) VALUES ($1,$2,$3,$4,$5::date,$6,$7,$8,'purchase_item',$9)`,
+			uuid.New(), farmID, l.product, txnType, on, l.base, l.price, l.amount, l.id); err != nil {
+			return err
+		}
+		products[l.product] = true
+	}
+	// Tồn đầu kỳ không phải khoản chi trong kỳ dùng ứng dụng.
+	if !opening && total.IsPositive() {
+		if _, err := tx.Exec(ctx, `INSERT INTO financial_transactions (id, farm_id, kind, category, occurred_on, paid_on, amount_vnd,
+			status, description, source_type, source_id) VALUES ($1,$2,'STOCK_PURCHASE','STOCK_PURCHASE',$3::date,$4::date,$5,'CONFIRMED',
+			'Mua vật tư nhập kho','purchase',$6)`, uuid.New(), farmID, on, paidOn, total, id); err != nil {
+			return err
+		}
+	}
+	for p := range products {
+		if _, err := RecostProduct(ctx, tx, farmID, p); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Service) ConfirmPurchase(ctx context.Context, farmID, id uuid.UUID) (*Purchase, error) {
+	if err := database.WithTx(ctx, s.db, func(tx pgx.Tx) error { return s.confirmPurchase(ctx, tx, farmID, id) }); err != nil {
+		return nil, err
+	}
+	return s.GetPurchase(ctx, farmID, id)
+}
+
+// CancelPurchase hủy phiếu nhập; nếu đã xác nhận thì gỡ biến động kho, khoản chi và tính lại giá.
+func (s *Service) CancelPurchase(ctx context.Context, farmID, id uuid.UUID) (*Purchase, error) {
+	err := database.WithTx(ctx, s.db, func(tx pgx.Tx) error {
+		var status string
+		err := tx.QueryRow(ctx, `SELECT status FROM purchases WHERE id=$1 AND farm_id=$2 AND deleted_at IS NULL FOR UPDATE`, id, farmID).Scan(&status)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return httpx.ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if status == "CANCELLED" {
+			return nil
+		}
+		if _, err := tx.Exec(ctx, `UPDATE purchases SET status='CANCELLED' WHERE id=$1`, id); err != nil {
+			return err
+		}
+		if status != "CONFIRMED" {
+			return nil
+		}
+		rows, err := tx.Query(ctx, `UPDATE inventory_transactions SET deleted_at=now()
+			WHERE source_type='purchase_item' AND source_id IN (SELECT id FROM purchase_items WHERE purchase_id=$1)
+			AND deleted_at IS NULL RETURNING product_id`, id)
+		if err != nil {
+			return err
+		}
+		products, err := pgx.CollectRows(rows, pgx.RowTo[uuid.UUID])
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE financial_transactions SET status='CANCELLED' WHERE source_type='purchase' AND source_id=$1`, id); err != nil {
+			return err
+		}
+		seen := map[uuid.UUID]bool{}
+		for _, p := range products {
+			if !seen[p] {
+				seen[p] = true
+				if _, err := RecostProduct(ctx, tx, farmID, p); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return s.GetPurchase(ctx, farmID, id)
+}
+
+const purchaseCols = `id, farm_id, purchased_on::text, supplier_name, is_opening_balance, status, total_vnd, paid_on::text, notes, version, created_at`
+
+func scanPurchase(r pgx.Row) (Purchase, error) {
+	var p Purchase
+	err := r.Scan(&p.ID, &p.FarmID, &p.PurchasedOn, &p.SupplierName, &p.IsOpeningBalance, &p.Status, &p.TotalVND, &p.PaidOn,
+		&p.Notes, &p.Version, &p.CreatedAt)
+	p.Items = []PurchaseItem{}
+	return p, err
+}
+
+func (s *Service) GetPurchase(ctx context.Context, farmID, id uuid.UUID) (*Purchase, error) {
+	p, err := scanPurchase(s.db.QueryRow(ctx, `SELECT `+purchaseCols+` FROM purchases WHERE id=$1 AND farm_id=$2 AND deleted_at IS NULL`, id, farmID))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, httpx.ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.db.Query(ctx, `SELECT pi.id, pi.product_id, p.name, pi.quantity, pi.unit_id, u.code, pi.base_quantity, pi.unit_price, pi.amount_vnd
+		FROM purchase_items pi JOIN products p ON p.id = pi.product_id JOIN units u ON u.id = pi.unit_id
+		WHERE pi.purchase_id=$1 AND pi.deleted_at IS NULL ORDER BY pi.position`, id)
+	if err != nil {
+		return nil, err
+	}
+	p.Items, err = pgx.CollectRows(rows, pgx.RowToStructByPos[PurchaseItem])
+	if err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
+func (s *Service) ListPurchases(ctx context.Context, farmID uuid.UUID, limit int) ([]Purchase, error) {
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+	rows, err := s.db.Query(ctx, `SELECT `+purchaseCols+` FROM purchases WHERE farm_id=$1 AND deleted_at IS NULL
+		ORDER BY purchased_on DESC, created_at DESC LIMIT $2`, farmID, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Purchase, error) { return scanPurchase(r) })
+}

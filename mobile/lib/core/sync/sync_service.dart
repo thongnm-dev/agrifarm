@@ -2,6 +2,9 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart';
 
+import '../../features/activity/data/activity_repository.dart';
+import '../../features/catalog/data/catalog_repository.dart';
+import '../../features/crop_cycle/data/crop_cycle_repository.dart';
 import '../../features/orchard/data/orchard_repository.dart';
 import '../database/app_database.dart';
 import '../network/api_client.dart';
@@ -17,14 +20,17 @@ class SyncRunResult {
 
 /// Đẩy hàng đợi thao tác theo thứ tự rồi kéo dữ liệu mới (ADR-016).
 ///
-/// Bản Phase 1a đầu tiên dùng các endpoint REST của từng module; endpoint
+/// Bản Phase 1a hiện dùng các endpoint REST của từng module; endpoint
 /// /sync/push và /sync/pull theo con trỏ version sẽ thay thế ở PR đồng bộ.
 class SyncService {
-  SyncService(this._api, this._db, this._orchards);
+  SyncService(this._api, this._db, this._orchards, this._catalog, this._cycles, this._activities);
 
   final ApiClient _api;
   final AppDatabase _db;
   final OrchardRepository _orchards;
+  final CatalogRepository _catalog;
+  final CropCycleRepository _cycles;
+  final ActivityRepository _activities;
   bool _running = false;
 
   Future<SyncRunResult> run(String farmId) async {
@@ -34,6 +40,15 @@ class SyncService {
       final pushed = await _push(farmId);
       if (pushed < 0) return const SyncRunResult(pushed: 0, offline: true);
       await _orchards.pull(farmId);
+      await _catalog.pull(farmId);
+      final orchardIds =
+          await (_db.selectOnly(_db.orchards)
+                ..addColumns([_db.orchards.id])
+                ..where(_db.orchards.farmId.equals(farmId)))
+              .map((r) => r.read(_db.orchards.id)!)
+              .get();
+      await _cycles.pull(farmId, orchardIds);
+      await _activities.pull(farmId);
       return SyncRunResult(pushed: pushed, offline: false);
     } on ApiException catch (e) {
       if (e.isNetwork) return const SyncRunResult(pushed: 0, offline: true);
@@ -45,10 +60,11 @@ class SyncService {
 
   /// Trả về số thao tác đã đẩy, hoặc -1 nếu mất mạng giữa chừng.
   Future<int> _push(String farmId) async {
-    final ops = await (_db.select(_db.syncOutbox)
-          ..where((t) => t.farmId.equals(farmId) & t.state.equals('PENDING'))
-          ..orderBy([(t) => OrderingTerm.asc(t.seq)]))
-        .get();
+    final ops =
+        await (_db.select(_db.syncOutbox)
+              ..where((t) => t.farmId.equals(farmId) & t.state.equals('PENDING'))
+              ..orderBy([(t) => OrderingTerm.asc(t.seq)]))
+            .get();
     var pushed = 0;
     for (final op in ops) {
       final payload = jsonDecode(op.payload) as Map<String, dynamic>;
@@ -61,8 +77,9 @@ class SyncService {
         await _db.transaction(() async {
           await _setEntityState(op.entityType, op.entityId, SyncState.synced);
           await _applyServerRow(op.entityType, res);
-          await (_db.update(_db.syncOutbox)..where((t) => t.seq.equals(op.seq)))
-              .write(const SyncOutboxCompanion(state: Value('DONE')));
+          await (_db.update(
+            _db.syncOutbox,
+          )..where((t) => t.seq.equals(op.seq))).write(const SyncOutboxCompanion(state: Value('DONE')));
         });
         pushed++;
       } on ApiException catch (e) {
@@ -71,12 +88,13 @@ class SyncService {
         final state = e.isConflict ? SyncState.conflict : SyncState.failed;
         await _db.transaction(() async {
           await _setEntityState(op.entityType, op.entityId, state);
-          await (_db.update(_db.syncOutbox)..where((t) => t.seq.equals(op.seq)))
-              .write(SyncOutboxCompanion(
-            state: Value(state.code),
-            attempts: Value(op.attempts + 1),
-            lastError: Value(e.message),
-          ));
+          await (_db.update(_db.syncOutbox)..where((t) => t.seq.equals(op.seq))).write(
+            SyncOutboxCompanion(
+              state: Value(state.code),
+              attempts: Value(op.attempts + 1),
+              lastError: Value(e.message),
+            ),
+          );
         });
       }
     }
@@ -84,14 +102,20 @@ class SyncService {
   }
 
   Future<void> _setEntityState(String type, String id, SyncState s) async {
-    switch (type) {
-      case 'orchard':
-        await (_db.update(_db.orchards)..where((t) => t.id.equals(id)))
-            .write(OrchardsCompanion(syncState: Value(s.code)));
-      case 'orchard_block':
-        await (_db.update(_db.orchardBlocks)..where((t) => t.id.equals(id)))
-            .write(OrchardBlocksCompanion(syncState: Value(s.code)));
-    }
+    final table = switch (type) {
+      'orchard' => 'orchards',
+      'orchard_block' => 'orchard_blocks',
+      'product' => 'products',
+      'crop_cycle' => 'crop_cycles',
+      'activity' => 'activities',
+      _ => null,
+    };
+    if (table == null) return;
+    await _db.customUpdate(
+      'UPDATE $table SET sync_state = ? WHERE id = ?',
+      variables: [Variable.withString(s.code), Variable.withString(id)],
+      updates: {_db.orchards, _db.orchardBlocks, _db.products, _db.cropCycles, _db.activities},
+    );
   }
 
   Future<void> _applyServerRow(String type, Map<String, dynamic> row) async {
@@ -100,6 +124,12 @@ class SyncService {
         await _orchards.saveServerOrchard(row);
       case 'orchard_block':
         await _orchards.saveServerBlock(row);
+      case 'product':
+        await _catalog.saveServerProduct(row);
+      case 'crop_cycle':
+        await _cycles.saveServerCycle(row);
+      case 'activity':
+        await _activities.saveServerActivity(row);
     }
   }
 }

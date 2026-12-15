@@ -48,6 +48,6 @@ Migration nằm ở `backend/migrations/` (goose, nhúng vào binary) và chạy
 - [x] Đăng nhập SĐT + mật khẩu, JWT, refresh token xoay vòng, giới hạn đăng nhập sai
 - [x] Trang trại (onboarding, danh mục mặc định), vườn, khu vực, lịch sử số cây
 - [x] App: đăng nhập, đăng ký, onboarding, 5 tab điều hướng, vườn và khu vực offline, chỉ báo và màn trạng thái đồng bộ
-- [ ] Mùa vụ, giai đoạn sinh trưởng, sản phẩm và quy đổi đơn vị, kho, form hoạt động
+- [x] Mùa vụ, giai đoạn sinh trưởng, sản phẩm và quy đổi đơn vị, kho (bình quân gia quyền, kiểm kê), phiếu nhập, form hoạt động (nháp, xác nhận, hủy) và phân bổ chi phí theo vườn
 - [ ] Thu chi, thu hoạch, phiếu bán, Dashboard
 - [ ] Giao thức đồng bộ `/sync/push` `/sync/pull` (ADR-016), mã hóa CSDL trên máy

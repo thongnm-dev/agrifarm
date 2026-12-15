@@ -1,0 +1,505 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme.dart';
+import '../../../core/util/formatters.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../../catalog/domain/catalog.dart';
+import '../../orchard/domain/orchard.dart';
+import '../../orchard/presentation/orchard_providers.dart';
+import '../../shared_providers.dart';
+import '../domain/activity.dart';
+import 'product_picker.dart';
+
+/// Ba loại hiển thị thành tab trên form (WF-07 v1.3); các loại còn lại ở "Khác".
+const _tabTypes = ['SPRAY', 'FERTILIZE', 'ROOT_TREATMENT'];
+
+/// WF-07 Ghi nhận hoạt động. Lưu trên máy, đồng bộ sau; chỉ bản xác nhận mới xuất kho.
+class ActivityFormScreen extends ConsumerStatefulWidget {
+  const ActivityFormScreen({super.key, this.typeCode, this.orchardId});
+
+  final String? typeCode;
+  final String? orchardId;
+
+  @override
+  ConsumerState<ActivityFormScreen> createState() => _ActivityFormScreenState();
+}
+
+class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
+  late String _typeCode = widget.typeCode ?? 'SPRAY';
+  late final Set<String> _orchardIds = {?widget.orchardId};
+  DateTime _date = DateTime.now();
+  final List<ActivityProductDraft> _products = [];
+  final _targetNote = TextEditingController();
+  final _notes = TextEditingController();
+  final _workdays = TextEditingController();
+  final _rate = TextEditingController();
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    for (final c in [_targetNote, _notes, _workdays, _rate]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  List<LaborDraft> get _labors {
+    final d = double.tryParse(_workdays.text.replaceAll(',', '.'));
+    final r = double.tryParse(_rate.text.replaceAll('.', '').replaceAll(',', ''));
+    if (d == null || d <= 0 || r == null) return const [];
+    return [LaborDraft(workdays: d, rateVnd: r)];
+  }
+
+  Future<void> _addProduct() async {
+    final prefer = switch (_typeCode) {
+      'SPRAY' => 'PESTICIDE',
+      'FERTILIZE' => 'FERTILIZER',
+      _ => null,
+    };
+    final p = await pickProduct(context, preferCategory: prefer);
+    if (p == null || !mounted) return;
+    final line = await _editLine(p);
+    if (line != null) setState(() => _products.add(line));
+  }
+
+  Future<ActivityProductDraft?> _editLine(ProductInfo p) async {
+    final units = unitsForProduct(p, ref.read(unitsProvider).value ?? const []);
+    if (units.isEmpty) return null;
+    var unit = units.firstWhere((u) => u.id == p.baseUnitId, orElse: () => units.first);
+    final qty = TextEditingController();
+    final water = TextEditingController();
+    final dosage = TextEditingController();
+    final isSpray = _typeCode == 'SPRAY';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(p.name),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: qty,
+                        autofocus: true,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        decoration: const InputDecoration(labelText: 'Số lượng'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 110,
+                      child: DropdownButtonFormField<String>(
+                        initialValue: unit.id,
+                        items: [for (final u in units) DropdownMenuItem(value: u.id, child: Text(u.code))],
+                        onChanged: (v) => setLocal(() => unit = units.firstWhere((u) => u.id == v)),
+                      ),
+                    ),
+                  ],
+                ),
+                if (isSpray) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: dosage,
+                    decoration: const InputDecoration(labelText: 'Nồng độ', hintText: 'Ví dụ 5 g/16 L'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: water,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: const InputDecoration(labelText: 'Lượng nước', suffixText: 'L'),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Text(
+                  'Tồn kho: ${formatQty(p.stockQty)} ${p.baseUnitCode ?? ''}',
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Thêm'),
+            ),
+          ],
+        ),
+      ),
+    );
+    final q = parseDecimalInput(qty.text);
+    if (ok != true || q == null || double.parse(q) <= 0) return null;
+    final quantity = double.parse(q);
+    final factor = p.factorFor(unit.id, ref.read(unitsProvider).value ?? const [])!;
+    final w = parseDecimalInput(water.text);
+    return ActivityProductDraft(
+      productId: p.id,
+      productName: p.name,
+      quantity: quantity,
+      unitId: unit.id,
+      unitCode: unit.code,
+      baseQuantity: quantity * factor,
+      baseUnitCode: p.baseUnitCode ?? unit.code,
+      avgCost: p.avgCost,
+      stockQty: p.stockQty,
+      waterLiters: w == null ? null : double.parse(w),
+      dosageNote: dosage.text.trim().isEmpty ? null : dosage.text.trim(),
+      phiDays: p.phiDays,
+    );
+  }
+
+  Future<void> _repeatLast() async {
+    final farm = ref.read(currentFarmProvider);
+    final last = await ref.read(activityRepositoryProvider).lastPayload(farm.id, _typeCode);
+    if (last == null || !mounted) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chưa có lần ghi trước cùng loại')));
+      }
+      return;
+    }
+    final products = ref.read(productsProvider).value ?? const <ProductInfo>[];
+    final units = ref.read(unitsProvider).value ?? const <UnitInfo>[];
+    setState(() {
+      _orchardIds
+        ..clear()
+        ..addAll((last['targets'] as List).map((t) => (t as Map)['orchard_id'] as String));
+      _products.clear();
+      for (final raw in (last['products'] as List).cast<Map>()) {
+        final p = products.where((x) => x.id == raw['product_id']).firstOrNull;
+        final u = units.where((x) => x.id == raw['unit_id']).firstOrNull;
+        if (p == null || u == null) continue;
+        final qty = double.parse(raw['quantity'] as String);
+        _products.add(
+          ActivityProductDraft(
+            productId: p.id,
+            productName: p.name,
+            quantity: qty,
+            unitId: u.id,
+            unitCode: u.code,
+            baseQuantity: qty * (p.factorFor(u.id, units) ?? 1),
+            baseUnitCode: p.baseUnitCode ?? u.code,
+            avgCost: p.avgCost,
+            stockQty: p.stockQty,
+            waterLiters: raw['water_liters'] == null ? null : double.tryParse('${raw['water_liters']}'),
+            dosageNote: raw['dosage_note'] as String?,
+            phiDays: p.phiDays,
+          ),
+        );
+      }
+      final labors = (last['labors'] as List).cast<Map>();
+      if (labors.isNotEmpty) {
+        _workdays.text = '${labors.first['workdays']}';
+        _rate.text = '${labors.first['rate_vnd']}';
+      }
+      _targetNote.text = last['target_note'] as String? ?? '';
+    });
+  }
+
+  Future<void> _save({required bool confirm}) async {
+    final types = ref.read(catalogKindProvider('activity_type')).value ?? const <CatalogEntry>[];
+    final type = types.where((t) => t.code == _typeCode).firstOrNull;
+    final orchards = ref.read(orchardsProvider).value ?? const <Orchard>[];
+    if (type == null) {
+      _snack('Chưa tải được danh mục loại hoạt động. Hãy kéo để đồng bộ khi có mạng.');
+      return;
+    }
+    if (_orchardIds.isEmpty) {
+      _snack('Vui lòng chọn ít nhất một vườn');
+      return;
+    }
+    final stages = ref.read(catalogKindProvider('growth_stage')).value ?? const <CatalogEntry>[];
+    final cycle = ref.read(openCyclesProvider).value?[_orchardIds.first];
+    final stage = stages.where((s) => s.code == cycle?.currentStageCode).firstOrNull;
+    setState(() => _saving = true);
+    final farm = ref.read(currentFarmProvider);
+    await ref
+        .read(activityRepositoryProvider)
+        .save(
+          farm.id,
+          ActivityDraft(
+            activityTypeId: type.id,
+            activityTypeCode: type.code!,
+            activityTypeName: type.name,
+            performedOn: isoDate(_date),
+            orchardIds: _orchardIds.toList(),
+            orchardNames: [for (final id in _orchardIds) orchards.where((o) => o.id == id).firstOrNull?.name ?? ''],
+            products: List.of(_products),
+            labors: _labors,
+            targetNote: _targetNote.text.trim().isEmpty ? null : _targetNote.text.trim(),
+            notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
+            growthStageId: stage?.id,
+          ),
+          confirm: confirm,
+        );
+    if (!mounted) return;
+    _snack(confirm ? 'Đã lưu và xác nhận' : 'Đã lưu nháp');
+    context.pop();
+  }
+
+  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  @override
+  Widget build(BuildContext context) {
+    final types = ref.watch(catalogKindProvider('activity_type')).value ?? const <CatalogEntry>[];
+    final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
+    final cycles = ref.watch(openCyclesProvider).value ?? const {};
+    final others = types.where((t) => !_tabTypes.contains(t.code)).toList();
+    final firstCycle = _orchardIds.isEmpty ? null : cycles[_orchardIds.first];
+    final draft = ActivityDraft(
+      activityTypeId: '',
+      activityTypeCode: _typeCode,
+      activityTypeName: '',
+      performedOn: '',
+      orchardIds: const [],
+      orchardNames: const [],
+      products: _products,
+      labors: _labors,
+    );
+    final showTarget = _typeCode == 'SPRAY' || _typeCode == 'ROOT_TREATMENT';
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Ghi nhận hoạt động'),
+        actions: [
+          TextButton.icon(onPressed: _repeatLast, icon: const Icon(Icons.replay), label: const Text('Lặp lại')),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final t in types.where((t) => _tabTypes.contains(t.code)))
+                ChoiceChip(
+                  label: Text(t.name),
+                  selected: _typeCode == t.code,
+                  onSelected: (_) => setState(() => _typeCode = t.code!),
+                ),
+              PopupMenuButton<String>(
+                onSelected: (c) => setState(() => _typeCode = c),
+                itemBuilder: (_) => [for (final t in others) PopupMenuItem(value: t.code, child: Text(t.name))],
+                child: Chip(
+                  label: Text(others.where((t) => t.code == _typeCode).firstOrNull?.name ?? 'Khác'),
+                  avatar: const Icon(Icons.arrow_drop_down),
+                  backgroundColor: others.any((t) => t.code == _typeCode)
+                      ? AppColors.primary.withValues(alpha: 0.12)
+                      : null,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          const _Label('Vườn'),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final o in orchards)
+                FilterChip(
+                  label: Text(o.name),
+                  selected: _orchardIds.contains(o.id),
+                  onSelected: (v) => setState(() => v ? _orchardIds.add(o.id) : _orchardIds.remove(o.id)),
+                ),
+            ],
+          ),
+          if (_orchardIds.length > 1)
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text(
+                'Số lượng và chi phí được chia theo diện tích các vườn.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              ),
+            ),
+          const SizedBox(height: 12),
+          InkWell(
+            onTap: () async {
+              final d = await showDatePicker(
+                context: context,
+                initialDate: _date,
+                firstDate: DateTime(2015),
+                lastDate: DateTime.now(),
+                locale: const Locale('vi'),
+              );
+              if (d != null) setState(() => _date = d);
+            },
+            child: InputDecorator(
+              decoration: const InputDecoration(labelText: 'Ngày thực hiện', suffixIcon: Icon(Icons.calendar_today)),
+              child: Text(DateFormat('dd/MM/yyyy').format(_date)),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            firstCycle == null
+                ? 'Vườn chưa có mùa vụ đang mở (đang chuẩn bị)'
+                : '${firstCycle.name} · Giai đoạn: ${firstCycle.currentStageName ?? 'chưa ghi'}',
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              const Expanded(child: _Label('Sản phẩm sử dụng')),
+              TextButton.icon(onPressed: _addProduct, icon: const Icon(Icons.add), label: const Text('Thêm sản phẩm')),
+            ],
+          ),
+          for (var i = 0; i < _products.length; i++)
+            _ProductLineTile(line: _products[i], onRemove: () => setState(() => _products.removeAt(i))),
+          if (_products.isEmpty) const Text('Chưa có sản phẩm', style: TextStyle(color: AppColors.textSecondary)),
+          const SizedBox(height: 16),
+          if (showTarget) ...[
+            TextField(
+              controller: _targetNote,
+              decoration: const InputDecoration(labelText: 'Đối tượng / bệnh'),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (draft.phiDays != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: Text('Thời gian cách ly: ${draft.phiDays} ngày (theo thông tin thuốc)'),
+            ),
+          const _Label('Nhân công'),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _workdays,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Số công'),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+              const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('×')),
+              Expanded(
+                flex: 2,
+                child: TextField(
+                  controller: _rate,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Đơn giá công', suffixText: 'đ'),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _notes,
+            maxLines: 3,
+            decoration: const InputDecoration(labelText: 'Ghi chú'),
+          ),
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.outline),
+            ),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text('Tổng chi phí', style: TextStyle(fontWeight: FontWeight.w600)),
+                ),
+                Text(
+                  '${formatVnd(draft.provisionalCost)} (tạm tính)',
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: _saving ? null : () => _save(confirm: false),
+                  child: const Text('Lưu nháp'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: FilledButton(
+                  onPressed: _saving ? null : () => _save(confirm: true),
+                  child: const Text('LƯU & XÁC NHẬN'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Text(text, style: const TextStyle(fontWeight: FontWeight.w700)),
+  );
+}
+
+class _ProductLineTile extends StatelessWidget {
+  const _ProductLineTile({required this.line, required this.onRemove});
+  final ActivityProductDraft line;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = line;
+    final negative = l.stockAfter < 0;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l.productName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text(
+                    [
+                      '${formatQty(l.quantity)} ${l.unitCode}',
+                      if (l.unitCode != l.baseUnitCode) '= ${formatQty(l.baseQuantity)} ${l.baseUnitCode}',
+                      if (l.avgCost > 0) '${formatVnd(l.avgCost)}/${l.baseUnitCode} (BQ kho)',
+                    ].join(' · '),
+                  ),
+                  if (l.dosageNote != null || l.waterLiters != null)
+                    Text(
+                      [
+                        if (l.dosageNote != null) 'Nồng độ ${l.dosageNote}',
+                        if (l.waterLiters != null) '${formatQty(l.waterLiters!)} L nước',
+                      ].join(' · '),
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                  Text(
+                    negative
+                        ? 'Kho chỉ còn ${formatQty(l.stockQty)} ${l.baseUnitCode}: tồn sẽ âm'
+                        : 'Tồn sau: ${formatQty(l.stockAfter)} ${l.baseUnitCode}',
+                    style: TextStyle(color: negative ? AppColors.warning : AppColors.textSecondary, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            Text(formatVnd(l.provisionalCost), style: const TextStyle(fontWeight: FontWeight.w600)),
+            IconButton(tooltip: 'Xóa', onPressed: onRemove, icon: const Icon(Icons.delete_outline)),
+          ],
+        ),
+      ),
+    );
+  }
+}

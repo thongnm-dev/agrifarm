@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thongnm-dev/agrifarm/backend/internal/platform/database"
+	"github.com/thongnm-dev/agrifarm/backend/internal/platform/dbutil"
 	"github.com/thongnm-dev/agrifarm/backend/internal/platform/httpx"
 )
 
@@ -22,8 +23,11 @@ type Service struct {
 func NewService(db *pgxpool.Pool) *Service { return &Service{db: db, now: time.Now} }
 
 var (
-	errIDTaken = httpx.Conflict("ID_TAKEN", "Mã định danh đã được dùng cho bản ghi khác")
-	errVersion = httpx.Conflict("VERSION_CONFLICT", "Dữ liệu đã được thay đổi ở nơi khác, vui lòng tải lại")
+	errVersion   = dbutil.ErrVersion
+	claimID      = dbutil.ClaimID
+	ensureInFarm = dbutil.EnsureInFarm
+	nz           = dbutil.NZ
+	validDecimal = dbutil.ValidDecimal
 )
 
 const orchardSelect = `
@@ -76,15 +80,7 @@ func displayStatus(s Status, hasOpenCycle bool) DisplayStatus {
 	return DisplayActive
 }
 
-func (s *Service) today() string { return s.now().In(vnLocation).Format(time.DateOnly) }
-
-var vnLocation = func() *time.Location {
-	loc, err := time.LoadLocation("Asia/Ho_Chi_Minh")
-	if err != nil {
-		return time.FixedZone("ICT", 7*3600)
-	}
-	return loc
-}()
+func (s *Service) today() string { return dbutil.Today(s.now()) }
 
 func (s *Service) List(ctx context.Context, farmID uuid.UUID, includeArchived bool) ([]Orchard, error) {
 	q := orchardSelect + ` WHERE o.farm_id = $1 AND o.deleted_at IS NULL`
@@ -226,70 +222,4 @@ func (s *Service) Archive(ctx context.Context, farmID, id uuid.UUID) (*Orchard, 
 		return nil, httpx.ErrNotFound
 	}
 	return s.Get(ctx, farmID, id)
-}
-
-// claimID kiểm tra UUID do client sinh (ADR-016). Trả về existed=true nếu bản ghi đã có
-// trong cùng trang trại (thao tác tạo được gửi lại sau khi mất phản hồi: trả bản hiện có,
-// không ghi đè). UUID đã tồn tại ở trang trại khác bị từ chối.
-func claimID(ctx context.Context, tx pgx.Tx, table string, farmID, id uuid.UUID) (existed bool, err error) {
-	var owner uuid.UUID
-	err = tx.QueryRow(ctx, `SELECT farm_id FROM `+pgx.Identifier{table}.Sanitize()+` WHERE id=$1`, id).Scan(&owner)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return false, nil
-	}
-	if err != nil {
-		return false, err
-	}
-	if owner != farmID {
-		return false, errIDTaken
-	}
-	return true, nil
-}
-
-// ensureInFarm kiểm tra khóa ngoại do client gửi thuộc cùng trang trại (chống IDOR, ADR-016).
-func ensureInFarm(ctx context.Context, q interface {
-	QueryRow(context.Context, string, ...any) pgx.Row
-}, table string, farmID, id uuid.UUID, field string) error {
-	var ok bool
-	if err := q.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM `+pgx.Identifier{table}.Sanitize()+
-		` WHERE id=$1 AND farm_id=$2 AND deleted_at IS NULL)`, id, farmID).Scan(&ok); err != nil {
-		return err
-	}
-	if !ok {
-		return httpx.Validation("Tham chiếu không hợp lệ", map[string]string{field: "not_found"})
-	}
-	return nil
-}
-
-func nz(p *string) *string {
-	if p == nil || strings.TrimSpace(*p) == "" {
-		return nil
-	}
-	v := strings.TrimSpace(*p)
-	return &v
-}
-
-func validDecimal(p *string, allowNegative bool) bool {
-	v := nz(p)
-	if v == nil {
-		return true
-	}
-	str := *v
-	if allowNegative {
-		str = strings.TrimPrefix(str, "-")
-	}
-	dot := false
-	if str == "" {
-		return false
-	}
-	for _, r := range str {
-		switch {
-		case r >= '0' && r <= '9':
-		case r == '.' && !dot:
-			dot = true
-		default:
-			return false
-		}
-	}
-	return true
 }

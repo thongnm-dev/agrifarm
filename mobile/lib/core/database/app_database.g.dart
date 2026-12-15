@@ -2005,6 +2005,3380 @@ class OrchardBlocksCompanion extends UpdateCompanion<OrchardBlock> {
   }
 }
 
+class $CatalogItemsTable extends CatalogItems
+    with TableInfo<$CatalogItemsTable, CatalogItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CatalogItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  @override
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    kind,
+    code,
+    name,
+    sortOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'catalog_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CatalogItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CatalogItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CatalogItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $CatalogItemsTable createAlias(String alias) {
+    return $CatalogItemsTable(attachedDatabase, alias);
+  }
+}
+
+class CatalogItem extends DataClass implements Insertable<CatalogItem> {
+  final String id;
+  final String farmId;
+
+  /// activity_type | growth_stage | product_category | harvest_grade
+  final String kind;
+  final String? code;
+  final String name;
+  final int sortOrder;
+  const CatalogItem({
+    required this.id,
+    required this.farmId,
+    required this.kind,
+    this.code,
+    required this.name,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || code != null) {
+      map['code'] = Variable<String>(code);
+    }
+    map['name'] = Variable<String>(name);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  CatalogItemsCompanion toCompanion(bool nullToAbsent) {
+    return CatalogItemsCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      kind: Value(kind),
+      code: code == null && nullToAbsent ? const Value.absent() : Value(code),
+      name: Value(name),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory CatalogItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CatalogItem(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      kind: serializer.fromJson<String>(json['kind']),
+      code: serializer.fromJson<String?>(json['code']),
+      name: serializer.fromJson<String>(json['name']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'kind': serializer.toJson<String>(kind),
+      'code': serializer.toJson<String?>(code),
+      'name': serializer.toJson<String>(name),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  CatalogItem copyWith({
+    String? id,
+    String? farmId,
+    String? kind,
+    Value<String?> code = const Value.absent(),
+    String? name,
+    int? sortOrder,
+  }) => CatalogItem(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    kind: kind ?? this.kind,
+    code: code.present ? code.value : this.code,
+    name: name ?? this.name,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  CatalogItem copyWithCompanion(CatalogItemsCompanion data) {
+    return CatalogItem(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      code: data.code.present ? data.code.value : this.code,
+      name: data.name.present ? data.name.value : this.name,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CatalogItem(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('kind: $kind, ')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, farmId, kind, code, name, sortOrder);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CatalogItem &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.kind == this.kind &&
+          other.code == this.code &&
+          other.name == this.name &&
+          other.sortOrder == this.sortOrder);
+}
+
+class CatalogItemsCompanion extends UpdateCompanion<CatalogItem> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<String> kind;
+  final Value<String?> code;
+  final Value<String> name;
+  final Value<int> sortOrder;
+  final Value<int> rowid;
+  const CatalogItemsCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.code = const Value.absent(),
+    this.name = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CatalogItemsCompanion.insert({
+    required String id,
+    required String farmId,
+    required String kind,
+    this.code = const Value.absent(),
+    required String name,
+    this.sortOrder = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       kind = Value(kind),
+       name = Value(name);
+  static Insertable<CatalogItem> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<String>? kind,
+    Expression<String>? code,
+    Expression<String>? name,
+    Expression<int>? sortOrder,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (kind != null) 'kind': kind,
+      if (code != null) 'code': code,
+      if (name != null) 'name': name,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CatalogItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<String>? kind,
+    Value<String?>? code,
+    Value<String>? name,
+    Value<int>? sortOrder,
+    Value<int>? rowid,
+  }) {
+    return CatalogItemsCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      kind: kind ?? this.kind,
+      code: code ?? this.code,
+      name: name ?? this.name,
+      sortOrder: sortOrder ?? this.sortOrder,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CatalogItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('kind: $kind, ')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $UnitsTable extends Units with TableInfo<$UnitsTable, Unit> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $UnitsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _codeMeta = const VerificationMeta('code');
+  @override
+  late final GeneratedColumn<String> code = GeneratedColumn<String>(
+    'code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dimensionMeta = const VerificationMeta(
+    'dimension',
+  );
+  @override
+  late final GeneratedColumn<String> dimension = GeneratedColumn<String>(
+    'dimension',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _toCanonicalMeta = const VerificationMeta(
+    'toCanonical',
+  );
+  @override
+  late final GeneratedColumn<String> toCanonical = GeneratedColumn<String>(
+    'to_canonical',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    code,
+    name,
+    dimension,
+    toCanonical,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'units';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Unit> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('code')) {
+      context.handle(
+        _codeMeta,
+        code.isAcceptableOrUnknown(data['code']!, _codeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_codeMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('dimension')) {
+      context.handle(
+        _dimensionMeta,
+        dimension.isAcceptableOrUnknown(data['dimension']!, _dimensionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dimensionMeta);
+    }
+    if (data.containsKey('to_canonical')) {
+      context.handle(
+        _toCanonicalMeta,
+        toCanonical.isAcceptableOrUnknown(
+          data['to_canonical']!,
+          _toCanonicalMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Unit map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Unit(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      code: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}code'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      dimension: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dimension'],
+      )!,
+      toCanonical: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}to_canonical'],
+      ),
+    );
+  }
+
+  @override
+  $UnitsTable createAlias(String alias) {
+    return $UnitsTable(attachedDatabase, alias);
+  }
+}
+
+class Unit extends DataClass implements Insertable<Unit> {
+  final String id;
+  final String code;
+  final String name;
+  final String dimension;
+  final String? toCanonical;
+  const Unit({
+    required this.id,
+    required this.code,
+    required this.name,
+    required this.dimension,
+    this.toCanonical,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['code'] = Variable<String>(code);
+    map['name'] = Variable<String>(name);
+    map['dimension'] = Variable<String>(dimension);
+    if (!nullToAbsent || toCanonical != null) {
+      map['to_canonical'] = Variable<String>(toCanonical);
+    }
+    return map;
+  }
+
+  UnitsCompanion toCompanion(bool nullToAbsent) {
+    return UnitsCompanion(
+      id: Value(id),
+      code: Value(code),
+      name: Value(name),
+      dimension: Value(dimension),
+      toCanonical: toCanonical == null && nullToAbsent
+          ? const Value.absent()
+          : Value(toCanonical),
+    );
+  }
+
+  factory Unit.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Unit(
+      id: serializer.fromJson<String>(json['id']),
+      code: serializer.fromJson<String>(json['code']),
+      name: serializer.fromJson<String>(json['name']),
+      dimension: serializer.fromJson<String>(json['dimension']),
+      toCanonical: serializer.fromJson<String?>(json['toCanonical']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'code': serializer.toJson<String>(code),
+      'name': serializer.toJson<String>(name),
+      'dimension': serializer.toJson<String>(dimension),
+      'toCanonical': serializer.toJson<String?>(toCanonical),
+    };
+  }
+
+  Unit copyWith({
+    String? id,
+    String? code,
+    String? name,
+    String? dimension,
+    Value<String?> toCanonical = const Value.absent(),
+  }) => Unit(
+    id: id ?? this.id,
+    code: code ?? this.code,
+    name: name ?? this.name,
+    dimension: dimension ?? this.dimension,
+    toCanonical: toCanonical.present ? toCanonical.value : this.toCanonical,
+  );
+  Unit copyWithCompanion(UnitsCompanion data) {
+    return Unit(
+      id: data.id.present ? data.id.value : this.id,
+      code: data.code.present ? data.code.value : this.code,
+      name: data.name.present ? data.name.value : this.name,
+      dimension: data.dimension.present ? data.dimension.value : this.dimension,
+      toCanonical: data.toCanonical.present
+          ? data.toCanonical.value
+          : this.toCanonical,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Unit(')
+          ..write('id: $id, ')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('dimension: $dimension, ')
+          ..write('toCanonical: $toCanonical')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, code, name, dimension, toCanonical);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Unit &&
+          other.id == this.id &&
+          other.code == this.code &&
+          other.name == this.name &&
+          other.dimension == this.dimension &&
+          other.toCanonical == this.toCanonical);
+}
+
+class UnitsCompanion extends UpdateCompanion<Unit> {
+  final Value<String> id;
+  final Value<String> code;
+  final Value<String> name;
+  final Value<String> dimension;
+  final Value<String?> toCanonical;
+  final Value<int> rowid;
+  const UnitsCompanion({
+    this.id = const Value.absent(),
+    this.code = const Value.absent(),
+    this.name = const Value.absent(),
+    this.dimension = const Value.absent(),
+    this.toCanonical = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  UnitsCompanion.insert({
+    required String id,
+    required String code,
+    required String name,
+    required String dimension,
+    this.toCanonical = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       code = Value(code),
+       name = Value(name),
+       dimension = Value(dimension);
+  static Insertable<Unit> custom({
+    Expression<String>? id,
+    Expression<String>? code,
+    Expression<String>? name,
+    Expression<String>? dimension,
+    Expression<String>? toCanonical,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (code != null) 'code': code,
+      if (name != null) 'name': name,
+      if (dimension != null) 'dimension': dimension,
+      if (toCanonical != null) 'to_canonical': toCanonical,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  UnitsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? code,
+    Value<String>? name,
+    Value<String>? dimension,
+    Value<String?>? toCanonical,
+    Value<int>? rowid,
+  }) {
+    return UnitsCompanion(
+      id: id ?? this.id,
+      code: code ?? this.code,
+      name: name ?? this.name,
+      dimension: dimension ?? this.dimension,
+      toCanonical: toCanonical ?? this.toCanonical,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (code.present) {
+      map['code'] = Variable<String>(code.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (dimension.present) {
+      map['dimension'] = Variable<String>(dimension.value);
+    }
+    if (toCanonical.present) {
+      map['to_canonical'] = Variable<String>(toCanonical.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('UnitsCompanion(')
+          ..write('id: $id, ')
+          ..write('code: $code, ')
+          ..write('name: $name, ')
+          ..write('dimension: $dimension, ')
+          ..write('toCanonical: $toCanonical, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ProductsTable extends Products with TableInfo<$ProductsTable, Product> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProductsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverVersionMeta = const VerificationMeta(
+    'serverVersion',
+  );
+  @override
+  late final GeneratedColumn<int> serverVersion = GeneratedColumn<int>(
+    'server_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
+  @override
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PENDING'),
+  );
+  static const VerificationMeta _localUpdatedAtMeta = const VerificationMeta(
+    'localUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> localUpdatedAt =
+      GeneratedColumn<DateTime>(
+        'local_updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        defaultValue: currentDateAndTime,
+      );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<String> categoryId = GeneratedColumn<String>(
+    'category_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _categoryCodeMeta = const VerificationMeta(
+    'categoryCode',
+  );
+  @override
+  late final GeneratedColumn<String> categoryCode = GeneratedColumn<String>(
+    'category_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _baseUnitIdMeta = const VerificationMeta(
+    'baseUnitId',
+  );
+  @override
+  late final GeneratedColumn<String> baseUnitId = GeneratedColumn<String>(
+    'base_unit_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _baseUnitCodeMeta = const VerificationMeta(
+    'baseUnitCode',
+  );
+  @override
+  late final GeneratedColumn<String> baseUnitCode = GeneratedColumn<String>(
+    'base_unit_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _stockQtyMeta = const VerificationMeta(
+    'stockQty',
+  );
+  @override
+  late final GeneratedColumn<String> stockQty = GeneratedColumn<String>(
+    'stock_qty',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('0'),
+  );
+  static const VerificationMeta _avgCostMeta = const VerificationMeta(
+    'avgCost',
+  );
+  @override
+  late final GeneratedColumn<String> avgCost = GeneratedColumn<String>(
+    'avg_cost',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('0'),
+  );
+  static const VerificationMeta _conversionsJsonMeta = const VerificationMeta(
+    'conversionsJson',
+  );
+  @override
+  late final GeneratedColumn<String> conversionsJson = GeneratedColumn<String>(
+    'conversions_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _formulationMeta = const VerificationMeta(
+    'formulation',
+  );
+  @override
+  late final GeneratedColumn<String> formulation = GeneratedColumn<String>(
+    'formulation',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _activeIngredientMeta = const VerificationMeta(
+    'activeIngredient',
+  );
+  @override
+  late final GeneratedColumn<String> activeIngredient = GeneratedColumn<String>(
+    'active_ingredient',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _phiDaysMeta = const VerificationMeta(
+    'phiDays',
+  );
+  @override
+  late final GeneratedColumn<int> phiDays = GeneratedColumn<int>(
+    'phi_days',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    serverVersion,
+    syncState,
+    localUpdatedAt,
+    categoryId,
+    categoryCode,
+    name,
+    baseUnitId,
+    baseUnitCode,
+    stockQty,
+    avgCost,
+    conversionsJson,
+    formulation,
+    activeIngredient,
+    phiDays,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'products';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Product> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('server_version')) {
+      context.handle(
+        _serverVersionMeta,
+        serverVersion.isAcceptableOrUnknown(
+          data['server_version']!,
+          _serverVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
+    if (data.containsKey('local_updated_at')) {
+      context.handle(
+        _localUpdatedAtMeta,
+        localUpdatedAt.isAcceptableOrUnknown(
+          data['local_updated_at']!,
+          _localUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_categoryIdMeta);
+    }
+    if (data.containsKey('category_code')) {
+      context.handle(
+        _categoryCodeMeta,
+        categoryCode.isAcceptableOrUnknown(
+          data['category_code']!,
+          _categoryCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('base_unit_id')) {
+      context.handle(
+        _baseUnitIdMeta,
+        baseUnitId.isAcceptableOrUnknown(
+          data['base_unit_id']!,
+          _baseUnitIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('base_unit_code')) {
+      context.handle(
+        _baseUnitCodeMeta,
+        baseUnitCode.isAcceptableOrUnknown(
+          data['base_unit_code']!,
+          _baseUnitCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('stock_qty')) {
+      context.handle(
+        _stockQtyMeta,
+        stockQty.isAcceptableOrUnknown(data['stock_qty']!, _stockQtyMeta),
+      );
+    }
+    if (data.containsKey('avg_cost')) {
+      context.handle(
+        _avgCostMeta,
+        avgCost.isAcceptableOrUnknown(data['avg_cost']!, _avgCostMeta),
+      );
+    }
+    if (data.containsKey('conversions_json')) {
+      context.handle(
+        _conversionsJsonMeta,
+        conversionsJson.isAcceptableOrUnknown(
+          data['conversions_json']!,
+          _conversionsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('formulation')) {
+      context.handle(
+        _formulationMeta,
+        formulation.isAcceptableOrUnknown(
+          data['formulation']!,
+          _formulationMeta,
+        ),
+      );
+    }
+    if (data.containsKey('active_ingredient')) {
+      context.handle(
+        _activeIngredientMeta,
+        activeIngredient.isAcceptableOrUnknown(
+          data['active_ingredient']!,
+          _activeIngredientMeta,
+        ),
+      );
+    }
+    if (data.containsKey('phi_days')) {
+      context.handle(
+        _phiDaysMeta,
+        phiDays.isAcceptableOrUnknown(data['phi_days']!, _phiDaysMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Product map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Product(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      serverVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}server_version'],
+      ),
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
+      localUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}local_updated_at'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_id'],
+      )!,
+      categoryCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_code'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      baseUnitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base_unit_id'],
+      ),
+      baseUnitCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}base_unit_code'],
+      ),
+      stockQty: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stock_qty'],
+      )!,
+      avgCost: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}avg_cost'],
+      )!,
+      conversionsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}conversions_json'],
+      )!,
+      formulation: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}formulation'],
+      ),
+      activeIngredient: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}active_ingredient'],
+      ),
+      phiDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}phi_days'],
+      ),
+    );
+  }
+
+  @override
+  $ProductsTable createAlias(String alias) {
+    return $ProductsTable(attachedDatabase, alias);
+  }
+}
+
+class Product extends DataClass implements Insertable<Product> {
+  final String id;
+  final String farmId;
+
+  /// Version do server cấp; null khi bản ghi chưa từng lên server.
+  final int? serverVersion;
+  final String syncState;
+  final DateTime localUpdatedAt;
+  final String categoryId;
+  final String? categoryCode;
+  final String name;
+  final String? baseUnitId;
+  final String? baseUnitCode;
+
+  /// Tồn và giá bình quân theo lần đồng bộ gần nhất (chuỗi thập phân).
+  final String stockQty;
+  final String avgCost;
+
+  /// JSON: [{"unit_id","unit_code","factor_to_base"}]
+  final String conversionsJson;
+  final String? formulation;
+  final String? activeIngredient;
+  final int? phiDays;
+  const Product({
+    required this.id,
+    required this.farmId,
+    this.serverVersion,
+    required this.syncState,
+    required this.localUpdatedAt,
+    required this.categoryId,
+    this.categoryCode,
+    required this.name,
+    this.baseUnitId,
+    this.baseUnitCode,
+    required this.stockQty,
+    required this.avgCost,
+    required this.conversionsJson,
+    this.formulation,
+    this.activeIngredient,
+    this.phiDays,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    if (!nullToAbsent || serverVersion != null) {
+      map['server_version'] = Variable<int>(serverVersion);
+    }
+    map['sync_state'] = Variable<String>(syncState);
+    map['local_updated_at'] = Variable<DateTime>(localUpdatedAt);
+    map['category_id'] = Variable<String>(categoryId);
+    if (!nullToAbsent || categoryCode != null) {
+      map['category_code'] = Variable<String>(categoryCode);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || baseUnitId != null) {
+      map['base_unit_id'] = Variable<String>(baseUnitId);
+    }
+    if (!nullToAbsent || baseUnitCode != null) {
+      map['base_unit_code'] = Variable<String>(baseUnitCode);
+    }
+    map['stock_qty'] = Variable<String>(stockQty);
+    map['avg_cost'] = Variable<String>(avgCost);
+    map['conversions_json'] = Variable<String>(conversionsJson);
+    if (!nullToAbsent || formulation != null) {
+      map['formulation'] = Variable<String>(formulation);
+    }
+    if (!nullToAbsent || activeIngredient != null) {
+      map['active_ingredient'] = Variable<String>(activeIngredient);
+    }
+    if (!nullToAbsent || phiDays != null) {
+      map['phi_days'] = Variable<int>(phiDays);
+    }
+    return map;
+  }
+
+  ProductsCompanion toCompanion(bool nullToAbsent) {
+    return ProductsCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      serverVersion: serverVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverVersion),
+      syncState: Value(syncState),
+      localUpdatedAt: Value(localUpdatedAt),
+      categoryId: Value(categoryId),
+      categoryCode: categoryCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryCode),
+      name: Value(name),
+      baseUnitId: baseUnitId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(baseUnitId),
+      baseUnitCode: baseUnitCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(baseUnitCode),
+      stockQty: Value(stockQty),
+      avgCost: Value(avgCost),
+      conversionsJson: Value(conversionsJson),
+      formulation: formulation == null && nullToAbsent
+          ? const Value.absent()
+          : Value(formulation),
+      activeIngredient: activeIngredient == null && nullToAbsent
+          ? const Value.absent()
+          : Value(activeIngredient),
+      phiDays: phiDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(phiDays),
+    );
+  }
+
+  factory Product.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Product(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      serverVersion: serializer.fromJson<int?>(json['serverVersion']),
+      syncState: serializer.fromJson<String>(json['syncState']),
+      localUpdatedAt: serializer.fromJson<DateTime>(json['localUpdatedAt']),
+      categoryId: serializer.fromJson<String>(json['categoryId']),
+      categoryCode: serializer.fromJson<String?>(json['categoryCode']),
+      name: serializer.fromJson<String>(json['name']),
+      baseUnitId: serializer.fromJson<String?>(json['baseUnitId']),
+      baseUnitCode: serializer.fromJson<String?>(json['baseUnitCode']),
+      stockQty: serializer.fromJson<String>(json['stockQty']),
+      avgCost: serializer.fromJson<String>(json['avgCost']),
+      conversionsJson: serializer.fromJson<String>(json['conversionsJson']),
+      formulation: serializer.fromJson<String?>(json['formulation']),
+      activeIngredient: serializer.fromJson<String?>(json['activeIngredient']),
+      phiDays: serializer.fromJson<int?>(json['phiDays']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'serverVersion': serializer.toJson<int?>(serverVersion),
+      'syncState': serializer.toJson<String>(syncState),
+      'localUpdatedAt': serializer.toJson<DateTime>(localUpdatedAt),
+      'categoryId': serializer.toJson<String>(categoryId),
+      'categoryCode': serializer.toJson<String?>(categoryCode),
+      'name': serializer.toJson<String>(name),
+      'baseUnitId': serializer.toJson<String?>(baseUnitId),
+      'baseUnitCode': serializer.toJson<String?>(baseUnitCode),
+      'stockQty': serializer.toJson<String>(stockQty),
+      'avgCost': serializer.toJson<String>(avgCost),
+      'conversionsJson': serializer.toJson<String>(conversionsJson),
+      'formulation': serializer.toJson<String?>(formulation),
+      'activeIngredient': serializer.toJson<String?>(activeIngredient),
+      'phiDays': serializer.toJson<int?>(phiDays),
+    };
+  }
+
+  Product copyWith({
+    String? id,
+    String? farmId,
+    Value<int?> serverVersion = const Value.absent(),
+    String? syncState,
+    DateTime? localUpdatedAt,
+    String? categoryId,
+    Value<String?> categoryCode = const Value.absent(),
+    String? name,
+    Value<String?> baseUnitId = const Value.absent(),
+    Value<String?> baseUnitCode = const Value.absent(),
+    String? stockQty,
+    String? avgCost,
+    String? conversionsJson,
+    Value<String?> formulation = const Value.absent(),
+    Value<String?> activeIngredient = const Value.absent(),
+    Value<int?> phiDays = const Value.absent(),
+  }) => Product(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    serverVersion: serverVersion.present
+        ? serverVersion.value
+        : this.serverVersion,
+    syncState: syncState ?? this.syncState,
+    localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+    categoryId: categoryId ?? this.categoryId,
+    categoryCode: categoryCode.present ? categoryCode.value : this.categoryCode,
+    name: name ?? this.name,
+    baseUnitId: baseUnitId.present ? baseUnitId.value : this.baseUnitId,
+    baseUnitCode: baseUnitCode.present ? baseUnitCode.value : this.baseUnitCode,
+    stockQty: stockQty ?? this.stockQty,
+    avgCost: avgCost ?? this.avgCost,
+    conversionsJson: conversionsJson ?? this.conversionsJson,
+    formulation: formulation.present ? formulation.value : this.formulation,
+    activeIngredient: activeIngredient.present
+        ? activeIngredient.value
+        : this.activeIngredient,
+    phiDays: phiDays.present ? phiDays.value : this.phiDays,
+  );
+  Product copyWithCompanion(ProductsCompanion data) {
+    return Product(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      serverVersion: data.serverVersion.present
+          ? data.serverVersion.value
+          : this.serverVersion,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
+      localUpdatedAt: data.localUpdatedAt.present
+          ? data.localUpdatedAt.value
+          : this.localUpdatedAt,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      categoryCode: data.categoryCode.present
+          ? data.categoryCode.value
+          : this.categoryCode,
+      name: data.name.present ? data.name.value : this.name,
+      baseUnitId: data.baseUnitId.present
+          ? data.baseUnitId.value
+          : this.baseUnitId,
+      baseUnitCode: data.baseUnitCode.present
+          ? data.baseUnitCode.value
+          : this.baseUnitCode,
+      stockQty: data.stockQty.present ? data.stockQty.value : this.stockQty,
+      avgCost: data.avgCost.present ? data.avgCost.value : this.avgCost,
+      conversionsJson: data.conversionsJson.present
+          ? data.conversionsJson.value
+          : this.conversionsJson,
+      formulation: data.formulation.present
+          ? data.formulation.value
+          : this.formulation,
+      activeIngredient: data.activeIngredient.present
+          ? data.activeIngredient.value
+          : this.activeIngredient,
+      phiDays: data.phiDays.present ? data.phiDays.value : this.phiDays,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Product(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('syncState: $syncState, ')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('categoryCode: $categoryCode, ')
+          ..write('name: $name, ')
+          ..write('baseUnitId: $baseUnitId, ')
+          ..write('baseUnitCode: $baseUnitCode, ')
+          ..write('stockQty: $stockQty, ')
+          ..write('avgCost: $avgCost, ')
+          ..write('conversionsJson: $conversionsJson, ')
+          ..write('formulation: $formulation, ')
+          ..write('activeIngredient: $activeIngredient, ')
+          ..write('phiDays: $phiDays')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    serverVersion,
+    syncState,
+    localUpdatedAt,
+    categoryId,
+    categoryCode,
+    name,
+    baseUnitId,
+    baseUnitCode,
+    stockQty,
+    avgCost,
+    conversionsJson,
+    formulation,
+    activeIngredient,
+    phiDays,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Product &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.serverVersion == this.serverVersion &&
+          other.syncState == this.syncState &&
+          other.localUpdatedAt == this.localUpdatedAt &&
+          other.categoryId == this.categoryId &&
+          other.categoryCode == this.categoryCode &&
+          other.name == this.name &&
+          other.baseUnitId == this.baseUnitId &&
+          other.baseUnitCode == this.baseUnitCode &&
+          other.stockQty == this.stockQty &&
+          other.avgCost == this.avgCost &&
+          other.conversionsJson == this.conversionsJson &&
+          other.formulation == this.formulation &&
+          other.activeIngredient == this.activeIngredient &&
+          other.phiDays == this.phiDays);
+}
+
+class ProductsCompanion extends UpdateCompanion<Product> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<int?> serverVersion;
+  final Value<String> syncState;
+  final Value<DateTime> localUpdatedAt;
+  final Value<String> categoryId;
+  final Value<String?> categoryCode;
+  final Value<String> name;
+  final Value<String?> baseUnitId;
+  final Value<String?> baseUnitCode;
+  final Value<String> stockQty;
+  final Value<String> avgCost;
+  final Value<String> conversionsJson;
+  final Value<String?> formulation;
+  final Value<String?> activeIngredient;
+  final Value<int?> phiDays;
+  final Value<int> rowid;
+  const ProductsCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.serverVersion = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.localUpdatedAt = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.categoryCode = const Value.absent(),
+    this.name = const Value.absent(),
+    this.baseUnitId = const Value.absent(),
+    this.baseUnitCode = const Value.absent(),
+    this.stockQty = const Value.absent(),
+    this.avgCost = const Value.absent(),
+    this.conversionsJson = const Value.absent(),
+    this.formulation = const Value.absent(),
+    this.activeIngredient = const Value.absent(),
+    this.phiDays = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProductsCompanion.insert({
+    required String id,
+    required String farmId,
+    this.serverVersion = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.localUpdatedAt = const Value.absent(),
+    required String categoryId,
+    this.categoryCode = const Value.absent(),
+    required String name,
+    this.baseUnitId = const Value.absent(),
+    this.baseUnitCode = const Value.absent(),
+    this.stockQty = const Value.absent(),
+    this.avgCost = const Value.absent(),
+    this.conversionsJson = const Value.absent(),
+    this.formulation = const Value.absent(),
+    this.activeIngredient = const Value.absent(),
+    this.phiDays = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       categoryId = Value(categoryId),
+       name = Value(name);
+  static Insertable<Product> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<int>? serverVersion,
+    Expression<String>? syncState,
+    Expression<DateTime>? localUpdatedAt,
+    Expression<String>? categoryId,
+    Expression<String>? categoryCode,
+    Expression<String>? name,
+    Expression<String>? baseUnitId,
+    Expression<String>? baseUnitCode,
+    Expression<String>? stockQty,
+    Expression<String>? avgCost,
+    Expression<String>? conversionsJson,
+    Expression<String>? formulation,
+    Expression<String>? activeIngredient,
+    Expression<int>? phiDays,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (serverVersion != null) 'server_version': serverVersion,
+      if (syncState != null) 'sync_state': syncState,
+      if (localUpdatedAt != null) 'local_updated_at': localUpdatedAt,
+      if (categoryId != null) 'category_id': categoryId,
+      if (categoryCode != null) 'category_code': categoryCode,
+      if (name != null) 'name': name,
+      if (baseUnitId != null) 'base_unit_id': baseUnitId,
+      if (baseUnitCode != null) 'base_unit_code': baseUnitCode,
+      if (stockQty != null) 'stock_qty': stockQty,
+      if (avgCost != null) 'avg_cost': avgCost,
+      if (conversionsJson != null) 'conversions_json': conversionsJson,
+      if (formulation != null) 'formulation': formulation,
+      if (activeIngredient != null) 'active_ingredient': activeIngredient,
+      if (phiDays != null) 'phi_days': phiDays,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProductsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<int?>? serverVersion,
+    Value<String>? syncState,
+    Value<DateTime>? localUpdatedAt,
+    Value<String>? categoryId,
+    Value<String?>? categoryCode,
+    Value<String>? name,
+    Value<String?>? baseUnitId,
+    Value<String?>? baseUnitCode,
+    Value<String>? stockQty,
+    Value<String>? avgCost,
+    Value<String>? conversionsJson,
+    Value<String?>? formulation,
+    Value<String?>? activeIngredient,
+    Value<int?>? phiDays,
+    Value<int>? rowid,
+  }) {
+    return ProductsCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      serverVersion: serverVersion ?? this.serverVersion,
+      syncState: syncState ?? this.syncState,
+      localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+      categoryId: categoryId ?? this.categoryId,
+      categoryCode: categoryCode ?? this.categoryCode,
+      name: name ?? this.name,
+      baseUnitId: baseUnitId ?? this.baseUnitId,
+      baseUnitCode: baseUnitCode ?? this.baseUnitCode,
+      stockQty: stockQty ?? this.stockQty,
+      avgCost: avgCost ?? this.avgCost,
+      conversionsJson: conversionsJson ?? this.conversionsJson,
+      formulation: formulation ?? this.formulation,
+      activeIngredient: activeIngredient ?? this.activeIngredient,
+      phiDays: phiDays ?? this.phiDays,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (serverVersion.present) {
+      map['server_version'] = Variable<int>(serverVersion.value);
+    }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
+    if (localUpdatedAt.present) {
+      map['local_updated_at'] = Variable<DateTime>(localUpdatedAt.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<String>(categoryId.value);
+    }
+    if (categoryCode.present) {
+      map['category_code'] = Variable<String>(categoryCode.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (baseUnitId.present) {
+      map['base_unit_id'] = Variable<String>(baseUnitId.value);
+    }
+    if (baseUnitCode.present) {
+      map['base_unit_code'] = Variable<String>(baseUnitCode.value);
+    }
+    if (stockQty.present) {
+      map['stock_qty'] = Variable<String>(stockQty.value);
+    }
+    if (avgCost.present) {
+      map['avg_cost'] = Variable<String>(avgCost.value);
+    }
+    if (conversionsJson.present) {
+      map['conversions_json'] = Variable<String>(conversionsJson.value);
+    }
+    if (formulation.present) {
+      map['formulation'] = Variable<String>(formulation.value);
+    }
+    if (activeIngredient.present) {
+      map['active_ingredient'] = Variable<String>(activeIngredient.value);
+    }
+    if (phiDays.present) {
+      map['phi_days'] = Variable<int>(phiDays.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProductsCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('syncState: $syncState, ')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('categoryCode: $categoryCode, ')
+          ..write('name: $name, ')
+          ..write('baseUnitId: $baseUnitId, ')
+          ..write('baseUnitCode: $baseUnitCode, ')
+          ..write('stockQty: $stockQty, ')
+          ..write('avgCost: $avgCost, ')
+          ..write('conversionsJson: $conversionsJson, ')
+          ..write('formulation: $formulation, ')
+          ..write('activeIngredient: $activeIngredient, ')
+          ..write('phiDays: $phiDays, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CropCyclesTable extends CropCycles
+    with TableInfo<$CropCyclesTable, CropCycle> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CropCyclesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverVersionMeta = const VerificationMeta(
+    'serverVersion',
+  );
+  @override
+  late final GeneratedColumn<int> serverVersion = GeneratedColumn<int>(
+    'server_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
+  @override
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PENDING'),
+  );
+  static const VerificationMeta _localUpdatedAtMeta = const VerificationMeta(
+    'localUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> localUpdatedAt =
+      GeneratedColumn<DateTime>(
+        'local_updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        defaultValue: currentDateAndTime,
+      );
+  static const VerificationMeta _orchardIdMeta = const VerificationMeta(
+    'orchardId',
+  );
+  @override
+  late final GeneratedColumn<String> orchardId = GeneratedColumn<String>(
+    'orchard_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startDateMeta = const VerificationMeta(
+    'startDate',
+  );
+  @override
+  late final GeneratedColumn<String> startDate = GeneratedColumn<String>(
+    'start_date',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endDateMeta = const VerificationMeta(
+    'endDate',
+  );
+  @override
+  late final GeneratedColumn<String> endDate = GeneratedColumn<String>(
+    'end_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('OPEN'),
+  );
+  static const VerificationMeta _currentStageCodeMeta = const VerificationMeta(
+    'currentStageCode',
+  );
+  @override
+  late final GeneratedColumn<String> currentStageCode = GeneratedColumn<String>(
+    'current_stage_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currentStageNameMeta = const VerificationMeta(
+    'currentStageName',
+  );
+  @override
+  late final GeneratedColumn<String> currentStageName = GeneratedColumn<String>(
+    'current_stage_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _currentStageExpectedEndMeta =
+      const VerificationMeta('currentStageExpectedEnd');
+  @override
+  late final GeneratedColumn<String> currentStageExpectedEnd =
+      GeneratedColumn<String>(
+        'current_stage_expected_end',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    serverVersion,
+    syncState,
+    localUpdatedAt,
+    orchardId,
+    name,
+    startDate,
+    endDate,
+    status,
+    currentStageCode,
+    currentStageName,
+    currentStageExpectedEnd,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'crop_cycles';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CropCycle> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('server_version')) {
+      context.handle(
+        _serverVersionMeta,
+        serverVersion.isAcceptableOrUnknown(
+          data['server_version']!,
+          _serverVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
+    if (data.containsKey('local_updated_at')) {
+      context.handle(
+        _localUpdatedAtMeta,
+        localUpdatedAt.isAcceptableOrUnknown(
+          data['local_updated_at']!,
+          _localUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('orchard_id')) {
+      context.handle(
+        _orchardIdMeta,
+        orchardId.isAcceptableOrUnknown(data['orchard_id']!, _orchardIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_orchardIdMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('start_date')) {
+      context.handle(
+        _startDateMeta,
+        startDate.isAcceptableOrUnknown(data['start_date']!, _startDateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startDateMeta);
+    }
+    if (data.containsKey('end_date')) {
+      context.handle(
+        _endDateMeta,
+        endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('current_stage_code')) {
+      context.handle(
+        _currentStageCodeMeta,
+        currentStageCode.isAcceptableOrUnknown(
+          data['current_stage_code']!,
+          _currentStageCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('current_stage_name')) {
+      context.handle(
+        _currentStageNameMeta,
+        currentStageName.isAcceptableOrUnknown(
+          data['current_stage_name']!,
+          _currentStageNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('current_stage_expected_end')) {
+      context.handle(
+        _currentStageExpectedEndMeta,
+        currentStageExpectedEnd.isAcceptableOrUnknown(
+          data['current_stage_expected_end']!,
+          _currentStageExpectedEndMeta,
+        ),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CropCycle map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CropCycle(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      serverVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}server_version'],
+      ),
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
+      localUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}local_updated_at'],
+      )!,
+      orchardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}orchard_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      startDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}start_date'],
+      )!,
+      endDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}end_date'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      currentStageCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}current_stage_code'],
+      ),
+      currentStageName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}current_stage_name'],
+      ),
+      currentStageExpectedEnd: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}current_stage_expected_end'],
+      ),
+    );
+  }
+
+  @override
+  $CropCyclesTable createAlias(String alias) {
+    return $CropCyclesTable(attachedDatabase, alias);
+  }
+}
+
+class CropCycle extends DataClass implements Insertable<CropCycle> {
+  final String id;
+  final String farmId;
+
+  /// Version do server cấp; null khi bản ghi chưa từng lên server.
+  final int? serverVersion;
+  final String syncState;
+  final DateTime localUpdatedAt;
+  final String orchardId;
+  final String name;
+  final String startDate;
+  final String? endDate;
+  final String status;
+  final String? currentStageCode;
+  final String? currentStageName;
+  final String? currentStageExpectedEnd;
+  const CropCycle({
+    required this.id,
+    required this.farmId,
+    this.serverVersion,
+    required this.syncState,
+    required this.localUpdatedAt,
+    required this.orchardId,
+    required this.name,
+    required this.startDate,
+    this.endDate,
+    required this.status,
+    this.currentStageCode,
+    this.currentStageName,
+    this.currentStageExpectedEnd,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    if (!nullToAbsent || serverVersion != null) {
+      map['server_version'] = Variable<int>(serverVersion);
+    }
+    map['sync_state'] = Variable<String>(syncState);
+    map['local_updated_at'] = Variable<DateTime>(localUpdatedAt);
+    map['orchard_id'] = Variable<String>(orchardId);
+    map['name'] = Variable<String>(name);
+    map['start_date'] = Variable<String>(startDate);
+    if (!nullToAbsent || endDate != null) {
+      map['end_date'] = Variable<String>(endDate);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || currentStageCode != null) {
+      map['current_stage_code'] = Variable<String>(currentStageCode);
+    }
+    if (!nullToAbsent || currentStageName != null) {
+      map['current_stage_name'] = Variable<String>(currentStageName);
+    }
+    if (!nullToAbsent || currentStageExpectedEnd != null) {
+      map['current_stage_expected_end'] = Variable<String>(
+        currentStageExpectedEnd,
+      );
+    }
+    return map;
+  }
+
+  CropCyclesCompanion toCompanion(bool nullToAbsent) {
+    return CropCyclesCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      serverVersion: serverVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverVersion),
+      syncState: Value(syncState),
+      localUpdatedAt: Value(localUpdatedAt),
+      orchardId: Value(orchardId),
+      name: Value(name),
+      startDate: Value(startDate),
+      endDate: endDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(endDate),
+      status: Value(status),
+      currentStageCode: currentStageCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currentStageCode),
+      currentStageName: currentStageName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currentStageName),
+      currentStageExpectedEnd: currentStageExpectedEnd == null && nullToAbsent
+          ? const Value.absent()
+          : Value(currentStageExpectedEnd),
+    );
+  }
+
+  factory CropCycle.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CropCycle(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      serverVersion: serializer.fromJson<int?>(json['serverVersion']),
+      syncState: serializer.fromJson<String>(json['syncState']),
+      localUpdatedAt: serializer.fromJson<DateTime>(json['localUpdatedAt']),
+      orchardId: serializer.fromJson<String>(json['orchardId']),
+      name: serializer.fromJson<String>(json['name']),
+      startDate: serializer.fromJson<String>(json['startDate']),
+      endDate: serializer.fromJson<String?>(json['endDate']),
+      status: serializer.fromJson<String>(json['status']),
+      currentStageCode: serializer.fromJson<String?>(json['currentStageCode']),
+      currentStageName: serializer.fromJson<String?>(json['currentStageName']),
+      currentStageExpectedEnd: serializer.fromJson<String?>(
+        json['currentStageExpectedEnd'],
+      ),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'serverVersion': serializer.toJson<int?>(serverVersion),
+      'syncState': serializer.toJson<String>(syncState),
+      'localUpdatedAt': serializer.toJson<DateTime>(localUpdatedAt),
+      'orchardId': serializer.toJson<String>(orchardId),
+      'name': serializer.toJson<String>(name),
+      'startDate': serializer.toJson<String>(startDate),
+      'endDate': serializer.toJson<String?>(endDate),
+      'status': serializer.toJson<String>(status),
+      'currentStageCode': serializer.toJson<String?>(currentStageCode),
+      'currentStageName': serializer.toJson<String?>(currentStageName),
+      'currentStageExpectedEnd': serializer.toJson<String?>(
+        currentStageExpectedEnd,
+      ),
+    };
+  }
+
+  CropCycle copyWith({
+    String? id,
+    String? farmId,
+    Value<int?> serverVersion = const Value.absent(),
+    String? syncState,
+    DateTime? localUpdatedAt,
+    String? orchardId,
+    String? name,
+    String? startDate,
+    Value<String?> endDate = const Value.absent(),
+    String? status,
+    Value<String?> currentStageCode = const Value.absent(),
+    Value<String?> currentStageName = const Value.absent(),
+    Value<String?> currentStageExpectedEnd = const Value.absent(),
+  }) => CropCycle(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    serverVersion: serverVersion.present
+        ? serverVersion.value
+        : this.serverVersion,
+    syncState: syncState ?? this.syncState,
+    localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+    orchardId: orchardId ?? this.orchardId,
+    name: name ?? this.name,
+    startDate: startDate ?? this.startDate,
+    endDate: endDate.present ? endDate.value : this.endDate,
+    status: status ?? this.status,
+    currentStageCode: currentStageCode.present
+        ? currentStageCode.value
+        : this.currentStageCode,
+    currentStageName: currentStageName.present
+        ? currentStageName.value
+        : this.currentStageName,
+    currentStageExpectedEnd: currentStageExpectedEnd.present
+        ? currentStageExpectedEnd.value
+        : this.currentStageExpectedEnd,
+  );
+  CropCycle copyWithCompanion(CropCyclesCompanion data) {
+    return CropCycle(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      serverVersion: data.serverVersion.present
+          ? data.serverVersion.value
+          : this.serverVersion,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
+      localUpdatedAt: data.localUpdatedAt.present
+          ? data.localUpdatedAt.value
+          : this.localUpdatedAt,
+      orchardId: data.orchardId.present ? data.orchardId.value : this.orchardId,
+      name: data.name.present ? data.name.value : this.name,
+      startDate: data.startDate.present ? data.startDate.value : this.startDate,
+      endDate: data.endDate.present ? data.endDate.value : this.endDate,
+      status: data.status.present ? data.status.value : this.status,
+      currentStageCode: data.currentStageCode.present
+          ? data.currentStageCode.value
+          : this.currentStageCode,
+      currentStageName: data.currentStageName.present
+          ? data.currentStageName.value
+          : this.currentStageName,
+      currentStageExpectedEnd: data.currentStageExpectedEnd.present
+          ? data.currentStageExpectedEnd.value
+          : this.currentStageExpectedEnd,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CropCycle(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('syncState: $syncState, ')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('orchardId: $orchardId, ')
+          ..write('name: $name, ')
+          ..write('startDate: $startDate, ')
+          ..write('endDate: $endDate, ')
+          ..write('status: $status, ')
+          ..write('currentStageCode: $currentStageCode, ')
+          ..write('currentStageName: $currentStageName, ')
+          ..write('currentStageExpectedEnd: $currentStageExpectedEnd')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    serverVersion,
+    syncState,
+    localUpdatedAt,
+    orchardId,
+    name,
+    startDate,
+    endDate,
+    status,
+    currentStageCode,
+    currentStageName,
+    currentStageExpectedEnd,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CropCycle &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.serverVersion == this.serverVersion &&
+          other.syncState == this.syncState &&
+          other.localUpdatedAt == this.localUpdatedAt &&
+          other.orchardId == this.orchardId &&
+          other.name == this.name &&
+          other.startDate == this.startDate &&
+          other.endDate == this.endDate &&
+          other.status == this.status &&
+          other.currentStageCode == this.currentStageCode &&
+          other.currentStageName == this.currentStageName &&
+          other.currentStageExpectedEnd == this.currentStageExpectedEnd);
+}
+
+class CropCyclesCompanion extends UpdateCompanion<CropCycle> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<int?> serverVersion;
+  final Value<String> syncState;
+  final Value<DateTime> localUpdatedAt;
+  final Value<String> orchardId;
+  final Value<String> name;
+  final Value<String> startDate;
+  final Value<String?> endDate;
+  final Value<String> status;
+  final Value<String?> currentStageCode;
+  final Value<String?> currentStageName;
+  final Value<String?> currentStageExpectedEnd;
+  final Value<int> rowid;
+  const CropCyclesCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.serverVersion = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.localUpdatedAt = const Value.absent(),
+    this.orchardId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.startDate = const Value.absent(),
+    this.endDate = const Value.absent(),
+    this.status = const Value.absent(),
+    this.currentStageCode = const Value.absent(),
+    this.currentStageName = const Value.absent(),
+    this.currentStageExpectedEnd = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CropCyclesCompanion.insert({
+    required String id,
+    required String farmId,
+    this.serverVersion = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.localUpdatedAt = const Value.absent(),
+    required String orchardId,
+    required String name,
+    required String startDate,
+    this.endDate = const Value.absent(),
+    this.status = const Value.absent(),
+    this.currentStageCode = const Value.absent(),
+    this.currentStageName = const Value.absent(),
+    this.currentStageExpectedEnd = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       orchardId = Value(orchardId),
+       name = Value(name),
+       startDate = Value(startDate);
+  static Insertable<CropCycle> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<int>? serverVersion,
+    Expression<String>? syncState,
+    Expression<DateTime>? localUpdatedAt,
+    Expression<String>? orchardId,
+    Expression<String>? name,
+    Expression<String>? startDate,
+    Expression<String>? endDate,
+    Expression<String>? status,
+    Expression<String>? currentStageCode,
+    Expression<String>? currentStageName,
+    Expression<String>? currentStageExpectedEnd,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (serverVersion != null) 'server_version': serverVersion,
+      if (syncState != null) 'sync_state': syncState,
+      if (localUpdatedAt != null) 'local_updated_at': localUpdatedAt,
+      if (orchardId != null) 'orchard_id': orchardId,
+      if (name != null) 'name': name,
+      if (startDate != null) 'start_date': startDate,
+      if (endDate != null) 'end_date': endDate,
+      if (status != null) 'status': status,
+      if (currentStageCode != null) 'current_stage_code': currentStageCode,
+      if (currentStageName != null) 'current_stage_name': currentStageName,
+      if (currentStageExpectedEnd != null)
+        'current_stage_expected_end': currentStageExpectedEnd,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CropCyclesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<int?>? serverVersion,
+    Value<String>? syncState,
+    Value<DateTime>? localUpdatedAt,
+    Value<String>? orchardId,
+    Value<String>? name,
+    Value<String>? startDate,
+    Value<String?>? endDate,
+    Value<String>? status,
+    Value<String?>? currentStageCode,
+    Value<String?>? currentStageName,
+    Value<String?>? currentStageExpectedEnd,
+    Value<int>? rowid,
+  }) {
+    return CropCyclesCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      serverVersion: serverVersion ?? this.serverVersion,
+      syncState: syncState ?? this.syncState,
+      localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+      orchardId: orchardId ?? this.orchardId,
+      name: name ?? this.name,
+      startDate: startDate ?? this.startDate,
+      endDate: endDate ?? this.endDate,
+      status: status ?? this.status,
+      currentStageCode: currentStageCode ?? this.currentStageCode,
+      currentStageName: currentStageName ?? this.currentStageName,
+      currentStageExpectedEnd:
+          currentStageExpectedEnd ?? this.currentStageExpectedEnd,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (serverVersion.present) {
+      map['server_version'] = Variable<int>(serverVersion.value);
+    }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
+    if (localUpdatedAt.present) {
+      map['local_updated_at'] = Variable<DateTime>(localUpdatedAt.value);
+    }
+    if (orchardId.present) {
+      map['orchard_id'] = Variable<String>(orchardId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (startDate.present) {
+      map['start_date'] = Variable<String>(startDate.value);
+    }
+    if (endDate.present) {
+      map['end_date'] = Variable<String>(endDate.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (currentStageCode.present) {
+      map['current_stage_code'] = Variable<String>(currentStageCode.value);
+    }
+    if (currentStageName.present) {
+      map['current_stage_name'] = Variable<String>(currentStageName.value);
+    }
+    if (currentStageExpectedEnd.present) {
+      map['current_stage_expected_end'] = Variable<String>(
+        currentStageExpectedEnd.value,
+      );
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CropCyclesCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('syncState: $syncState, ')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('orchardId: $orchardId, ')
+          ..write('name: $name, ')
+          ..write('startDate: $startDate, ')
+          ..write('endDate: $endDate, ')
+          ..write('status: $status, ')
+          ..write('currentStageCode: $currentStageCode, ')
+          ..write('currentStageName: $currentStageName, ')
+          ..write('currentStageExpectedEnd: $currentStageExpectedEnd, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $ActivitiesTable extends Activities
+    with TableInfo<$ActivitiesTable, Activity> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ActivitiesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverVersionMeta = const VerificationMeta(
+    'serverVersion',
+  );
+  @override
+  late final GeneratedColumn<int> serverVersion = GeneratedColumn<int>(
+    'server_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
+  @override
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PENDING'),
+  );
+  static const VerificationMeta _localUpdatedAtMeta = const VerificationMeta(
+    'localUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> localUpdatedAt =
+      GeneratedColumn<DateTime>(
+        'local_updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        defaultValue: currentDateAndTime,
+      );
+  static const VerificationMeta _typeCodeMeta = const VerificationMeta(
+    'typeCode',
+  );
+  @override
+  late final GeneratedColumn<String> typeCode = GeneratedColumn<String>(
+    'type_code',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeNameMeta = const VerificationMeta(
+    'typeName',
+  );
+  @override
+  late final GeneratedColumn<String> typeName = GeneratedColumn<String>(
+    'type_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _performedOnMeta = const VerificationMeta(
+    'performedOn',
+  );
+  @override
+  late final GeneratedColumn<String> performedOn = GeneratedColumn<String>(
+    'performed_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _orchardIdsMeta = const VerificationMeta(
+    'orchardIds',
+  );
+  @override
+  late final GeneratedColumn<String> orchardIds = GeneratedColumn<String>(
+    'orchard_ids',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _orchardNamesMeta = const VerificationMeta(
+    'orchardNames',
+  );
+  @override
+  late final GeneratedColumn<String> orchardNames = GeneratedColumn<String>(
+    'orchard_names',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _summaryMeta = const VerificationMeta(
+    'summary',
+  );
+  @override
+  late final GeneratedColumn<String> summary = GeneratedColumn<String>(
+    'summary',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _totalCostMeta = const VerificationMeta(
+    'totalCost',
+  );
+  @override
+  late final GeneratedColumn<String> totalCost = GeneratedColumn<String>(
+    'total_cost',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _provisionalCostMeta = const VerificationMeta(
+    'provisionalCost',
+  );
+  @override
+  late final GeneratedColumn<String> provisionalCost = GeneratedColumn<String>(
+    'provisional_cost',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    serverVersion,
+    syncState,
+    localUpdatedAt,
+    typeCode,
+    typeName,
+    performedOn,
+    status,
+    orchardIds,
+    orchardNames,
+    summary,
+    totalCost,
+    provisionalCost,
+    payload,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'activities';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Activity> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('server_version')) {
+      context.handle(
+        _serverVersionMeta,
+        serverVersion.isAcceptableOrUnknown(
+          data['server_version']!,
+          _serverVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
+    if (data.containsKey('local_updated_at')) {
+      context.handle(
+        _localUpdatedAtMeta,
+        localUpdatedAt.isAcceptableOrUnknown(
+          data['local_updated_at']!,
+          _localUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('type_code')) {
+      context.handle(
+        _typeCodeMeta,
+        typeCode.isAcceptableOrUnknown(data['type_code']!, _typeCodeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeCodeMeta);
+    }
+    if (data.containsKey('type_name')) {
+      context.handle(
+        _typeNameMeta,
+        typeName.isAcceptableOrUnknown(data['type_name']!, _typeNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeNameMeta);
+    }
+    if (data.containsKey('performed_on')) {
+      context.handle(
+        _performedOnMeta,
+        performedOn.isAcceptableOrUnknown(
+          data['performed_on']!,
+          _performedOnMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_performedOnMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_statusMeta);
+    }
+    if (data.containsKey('orchard_ids')) {
+      context.handle(
+        _orchardIdsMeta,
+        orchardIds.isAcceptableOrUnknown(data['orchard_ids']!, _orchardIdsMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_orchardIdsMeta);
+    }
+    if (data.containsKey('orchard_names')) {
+      context.handle(
+        _orchardNamesMeta,
+        orchardNames.isAcceptableOrUnknown(
+          data['orchard_names']!,
+          _orchardNamesMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_orchardNamesMeta);
+    }
+    if (data.containsKey('summary')) {
+      context.handle(
+        _summaryMeta,
+        summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta),
+      );
+    }
+    if (data.containsKey('total_cost')) {
+      context.handle(
+        _totalCostMeta,
+        totalCost.isAcceptableOrUnknown(data['total_cost']!, _totalCostMeta),
+      );
+    }
+    if (data.containsKey('provisional_cost')) {
+      context.handle(
+        _provisionalCostMeta,
+        provisionalCost.isAcceptableOrUnknown(
+          data['provisional_cost']!,
+          _provisionalCostMeta,
+        ),
+      );
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Activity map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Activity(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      serverVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}server_version'],
+      ),
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
+      localUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}local_updated_at'],
+      )!,
+      typeCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type_code'],
+      )!,
+      typeName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type_name'],
+      )!,
+      performedOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}performed_on'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      orchardIds: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}orchard_ids'],
+      )!,
+      orchardNames: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}orchard_names'],
+      )!,
+      summary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary'],
+      )!,
+      totalCost: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}total_cost'],
+      ),
+      provisionalCost: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}provisional_cost'],
+      ),
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+    );
+  }
+
+  @override
+  $ActivitiesTable createAlias(String alias) {
+    return $ActivitiesTable(attachedDatabase, alias);
+  }
+}
+
+class Activity extends DataClass implements Insertable<Activity> {
+  final String id;
+  final String farmId;
+
+  /// Version do server cấp; null khi bản ghi chưa từng lên server.
+  final int? serverVersion;
+  final String syncState;
+  final DateTime localUpdatedAt;
+  final String typeCode;
+  final String typeName;
+  final String performedOn;
+  final String status;
+
+  /// JSON: danh sách id vườn, để lọc theo vườn.
+  final String orchardIds;
+  final String orchardNames;
+  final String summary;
+
+  /// Chi phí do server tính sau khi xác nhận; null nếu chưa có.
+  final String? totalCost;
+
+  /// Chi phí tạm tính trên máy theo giá bình quân đã đồng bộ.
+  final String? provisionalCost;
+  final String payload;
+  const Activity({
+    required this.id,
+    required this.farmId,
+    this.serverVersion,
+    required this.syncState,
+    required this.localUpdatedAt,
+    required this.typeCode,
+    required this.typeName,
+    required this.performedOn,
+    required this.status,
+    required this.orchardIds,
+    required this.orchardNames,
+    required this.summary,
+    this.totalCost,
+    this.provisionalCost,
+    required this.payload,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    if (!nullToAbsent || serverVersion != null) {
+      map['server_version'] = Variable<int>(serverVersion);
+    }
+    map['sync_state'] = Variable<String>(syncState);
+    map['local_updated_at'] = Variable<DateTime>(localUpdatedAt);
+    map['type_code'] = Variable<String>(typeCode);
+    map['type_name'] = Variable<String>(typeName);
+    map['performed_on'] = Variable<String>(performedOn);
+    map['status'] = Variable<String>(status);
+    map['orchard_ids'] = Variable<String>(orchardIds);
+    map['orchard_names'] = Variable<String>(orchardNames);
+    map['summary'] = Variable<String>(summary);
+    if (!nullToAbsent || totalCost != null) {
+      map['total_cost'] = Variable<String>(totalCost);
+    }
+    if (!nullToAbsent || provisionalCost != null) {
+      map['provisional_cost'] = Variable<String>(provisionalCost);
+    }
+    map['payload'] = Variable<String>(payload);
+    return map;
+  }
+
+  ActivitiesCompanion toCompanion(bool nullToAbsent) {
+    return ActivitiesCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      serverVersion: serverVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverVersion),
+      syncState: Value(syncState),
+      localUpdatedAt: Value(localUpdatedAt),
+      typeCode: Value(typeCode),
+      typeName: Value(typeName),
+      performedOn: Value(performedOn),
+      status: Value(status),
+      orchardIds: Value(orchardIds),
+      orchardNames: Value(orchardNames),
+      summary: Value(summary),
+      totalCost: totalCost == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalCost),
+      provisionalCost: provisionalCost == null && nullToAbsent
+          ? const Value.absent()
+          : Value(provisionalCost),
+      payload: Value(payload),
+    );
+  }
+
+  factory Activity.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Activity(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      serverVersion: serializer.fromJson<int?>(json['serverVersion']),
+      syncState: serializer.fromJson<String>(json['syncState']),
+      localUpdatedAt: serializer.fromJson<DateTime>(json['localUpdatedAt']),
+      typeCode: serializer.fromJson<String>(json['typeCode']),
+      typeName: serializer.fromJson<String>(json['typeName']),
+      performedOn: serializer.fromJson<String>(json['performedOn']),
+      status: serializer.fromJson<String>(json['status']),
+      orchardIds: serializer.fromJson<String>(json['orchardIds']),
+      orchardNames: serializer.fromJson<String>(json['orchardNames']),
+      summary: serializer.fromJson<String>(json['summary']),
+      totalCost: serializer.fromJson<String?>(json['totalCost']),
+      provisionalCost: serializer.fromJson<String?>(json['provisionalCost']),
+      payload: serializer.fromJson<String>(json['payload']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'serverVersion': serializer.toJson<int?>(serverVersion),
+      'syncState': serializer.toJson<String>(syncState),
+      'localUpdatedAt': serializer.toJson<DateTime>(localUpdatedAt),
+      'typeCode': serializer.toJson<String>(typeCode),
+      'typeName': serializer.toJson<String>(typeName),
+      'performedOn': serializer.toJson<String>(performedOn),
+      'status': serializer.toJson<String>(status),
+      'orchardIds': serializer.toJson<String>(orchardIds),
+      'orchardNames': serializer.toJson<String>(orchardNames),
+      'summary': serializer.toJson<String>(summary),
+      'totalCost': serializer.toJson<String?>(totalCost),
+      'provisionalCost': serializer.toJson<String?>(provisionalCost),
+      'payload': serializer.toJson<String>(payload),
+    };
+  }
+
+  Activity copyWith({
+    String? id,
+    String? farmId,
+    Value<int?> serverVersion = const Value.absent(),
+    String? syncState,
+    DateTime? localUpdatedAt,
+    String? typeCode,
+    String? typeName,
+    String? performedOn,
+    String? status,
+    String? orchardIds,
+    String? orchardNames,
+    String? summary,
+    Value<String?> totalCost = const Value.absent(),
+    Value<String?> provisionalCost = const Value.absent(),
+    String? payload,
+  }) => Activity(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    serverVersion: serverVersion.present
+        ? serverVersion.value
+        : this.serverVersion,
+    syncState: syncState ?? this.syncState,
+    localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+    typeCode: typeCode ?? this.typeCode,
+    typeName: typeName ?? this.typeName,
+    performedOn: performedOn ?? this.performedOn,
+    status: status ?? this.status,
+    orchardIds: orchardIds ?? this.orchardIds,
+    orchardNames: orchardNames ?? this.orchardNames,
+    summary: summary ?? this.summary,
+    totalCost: totalCost.present ? totalCost.value : this.totalCost,
+    provisionalCost: provisionalCost.present
+        ? provisionalCost.value
+        : this.provisionalCost,
+    payload: payload ?? this.payload,
+  );
+  Activity copyWithCompanion(ActivitiesCompanion data) {
+    return Activity(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      serverVersion: data.serverVersion.present
+          ? data.serverVersion.value
+          : this.serverVersion,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
+      localUpdatedAt: data.localUpdatedAt.present
+          ? data.localUpdatedAt.value
+          : this.localUpdatedAt,
+      typeCode: data.typeCode.present ? data.typeCode.value : this.typeCode,
+      typeName: data.typeName.present ? data.typeName.value : this.typeName,
+      performedOn: data.performedOn.present
+          ? data.performedOn.value
+          : this.performedOn,
+      status: data.status.present ? data.status.value : this.status,
+      orchardIds: data.orchardIds.present
+          ? data.orchardIds.value
+          : this.orchardIds,
+      orchardNames: data.orchardNames.present
+          ? data.orchardNames.value
+          : this.orchardNames,
+      summary: data.summary.present ? data.summary.value : this.summary,
+      totalCost: data.totalCost.present ? data.totalCost.value : this.totalCost,
+      provisionalCost: data.provisionalCost.present
+          ? data.provisionalCost.value
+          : this.provisionalCost,
+      payload: data.payload.present ? data.payload.value : this.payload,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Activity(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('syncState: $syncState, ')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('typeCode: $typeCode, ')
+          ..write('typeName: $typeName, ')
+          ..write('performedOn: $performedOn, ')
+          ..write('status: $status, ')
+          ..write('orchardIds: $orchardIds, ')
+          ..write('orchardNames: $orchardNames, ')
+          ..write('summary: $summary, ')
+          ..write('totalCost: $totalCost, ')
+          ..write('provisionalCost: $provisionalCost, ')
+          ..write('payload: $payload')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    serverVersion,
+    syncState,
+    localUpdatedAt,
+    typeCode,
+    typeName,
+    performedOn,
+    status,
+    orchardIds,
+    orchardNames,
+    summary,
+    totalCost,
+    provisionalCost,
+    payload,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Activity &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.serverVersion == this.serverVersion &&
+          other.syncState == this.syncState &&
+          other.localUpdatedAt == this.localUpdatedAt &&
+          other.typeCode == this.typeCode &&
+          other.typeName == this.typeName &&
+          other.performedOn == this.performedOn &&
+          other.status == this.status &&
+          other.orchardIds == this.orchardIds &&
+          other.orchardNames == this.orchardNames &&
+          other.summary == this.summary &&
+          other.totalCost == this.totalCost &&
+          other.provisionalCost == this.provisionalCost &&
+          other.payload == this.payload);
+}
+
+class ActivitiesCompanion extends UpdateCompanion<Activity> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<int?> serverVersion;
+  final Value<String> syncState;
+  final Value<DateTime> localUpdatedAt;
+  final Value<String> typeCode;
+  final Value<String> typeName;
+  final Value<String> performedOn;
+  final Value<String> status;
+  final Value<String> orchardIds;
+  final Value<String> orchardNames;
+  final Value<String> summary;
+  final Value<String?> totalCost;
+  final Value<String?> provisionalCost;
+  final Value<String> payload;
+  final Value<int> rowid;
+  const ActivitiesCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.serverVersion = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.localUpdatedAt = const Value.absent(),
+    this.typeCode = const Value.absent(),
+    this.typeName = const Value.absent(),
+    this.performedOn = const Value.absent(),
+    this.status = const Value.absent(),
+    this.orchardIds = const Value.absent(),
+    this.orchardNames = const Value.absent(),
+    this.summary = const Value.absent(),
+    this.totalCost = const Value.absent(),
+    this.provisionalCost = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ActivitiesCompanion.insert({
+    required String id,
+    required String farmId,
+    this.serverVersion = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.localUpdatedAt = const Value.absent(),
+    required String typeCode,
+    required String typeName,
+    required String performedOn,
+    required String status,
+    required String orchardIds,
+    required String orchardNames,
+    this.summary = const Value.absent(),
+    this.totalCost = const Value.absent(),
+    this.provisionalCost = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       typeCode = Value(typeCode),
+       typeName = Value(typeName),
+       performedOn = Value(performedOn),
+       status = Value(status),
+       orchardIds = Value(orchardIds),
+       orchardNames = Value(orchardNames);
+  static Insertable<Activity> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<int>? serverVersion,
+    Expression<String>? syncState,
+    Expression<DateTime>? localUpdatedAt,
+    Expression<String>? typeCode,
+    Expression<String>? typeName,
+    Expression<String>? performedOn,
+    Expression<String>? status,
+    Expression<String>? orchardIds,
+    Expression<String>? orchardNames,
+    Expression<String>? summary,
+    Expression<String>? totalCost,
+    Expression<String>? provisionalCost,
+    Expression<String>? payload,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (serverVersion != null) 'server_version': serverVersion,
+      if (syncState != null) 'sync_state': syncState,
+      if (localUpdatedAt != null) 'local_updated_at': localUpdatedAt,
+      if (typeCode != null) 'type_code': typeCode,
+      if (typeName != null) 'type_name': typeName,
+      if (performedOn != null) 'performed_on': performedOn,
+      if (status != null) 'status': status,
+      if (orchardIds != null) 'orchard_ids': orchardIds,
+      if (orchardNames != null) 'orchard_names': orchardNames,
+      if (summary != null) 'summary': summary,
+      if (totalCost != null) 'total_cost': totalCost,
+      if (provisionalCost != null) 'provisional_cost': provisionalCost,
+      if (payload != null) 'payload': payload,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ActivitiesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<int?>? serverVersion,
+    Value<String>? syncState,
+    Value<DateTime>? localUpdatedAt,
+    Value<String>? typeCode,
+    Value<String>? typeName,
+    Value<String>? performedOn,
+    Value<String>? status,
+    Value<String>? orchardIds,
+    Value<String>? orchardNames,
+    Value<String>? summary,
+    Value<String?>? totalCost,
+    Value<String?>? provisionalCost,
+    Value<String>? payload,
+    Value<int>? rowid,
+  }) {
+    return ActivitiesCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      serverVersion: serverVersion ?? this.serverVersion,
+      syncState: syncState ?? this.syncState,
+      localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+      typeCode: typeCode ?? this.typeCode,
+      typeName: typeName ?? this.typeName,
+      performedOn: performedOn ?? this.performedOn,
+      status: status ?? this.status,
+      orchardIds: orchardIds ?? this.orchardIds,
+      orchardNames: orchardNames ?? this.orchardNames,
+      summary: summary ?? this.summary,
+      totalCost: totalCost ?? this.totalCost,
+      provisionalCost: provisionalCost ?? this.provisionalCost,
+      payload: payload ?? this.payload,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (serverVersion.present) {
+      map['server_version'] = Variable<int>(serverVersion.value);
+    }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
+    if (localUpdatedAt.present) {
+      map['local_updated_at'] = Variable<DateTime>(localUpdatedAt.value);
+    }
+    if (typeCode.present) {
+      map['type_code'] = Variable<String>(typeCode.value);
+    }
+    if (typeName.present) {
+      map['type_name'] = Variable<String>(typeName.value);
+    }
+    if (performedOn.present) {
+      map['performed_on'] = Variable<String>(performedOn.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (orchardIds.present) {
+      map['orchard_ids'] = Variable<String>(orchardIds.value);
+    }
+    if (orchardNames.present) {
+      map['orchard_names'] = Variable<String>(orchardNames.value);
+    }
+    if (summary.present) {
+      map['summary'] = Variable<String>(summary.value);
+    }
+    if (totalCost.present) {
+      map['total_cost'] = Variable<String>(totalCost.value);
+    }
+    if (provisionalCost.present) {
+      map['provisional_cost'] = Variable<String>(provisionalCost.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ActivitiesCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('syncState: $syncState, ')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('typeCode: $typeCode, ')
+          ..write('typeName: $typeName, ')
+          ..write('performedOn: $performedOn, ')
+          ..write('status: $status, ')
+          ..write('orchardIds: $orchardIds, ')
+          ..write('orchardNames: $orchardNames, ')
+          ..write('summary: $summary, ')
+          ..write('totalCost: $totalCost, ')
+          ..write('provisionalCost: $provisionalCost, ')
+          ..write('payload: $payload, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $SyncOutboxTable extends SyncOutbox
     with TableInfo<$SyncOutboxTable, SyncOutboxData> {
   @override
@@ -2658,6 +6032,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $FarmsTable farms = $FarmsTable(this);
   late final $OrchardsTable orchards = $OrchardsTable(this);
   late final $OrchardBlocksTable orchardBlocks = $OrchardBlocksTable(this);
+  late final $CatalogItemsTable catalogItems = $CatalogItemsTable(this);
+  late final $UnitsTable units = $UnitsTable(this);
+  late final $ProductsTable products = $ProductsTable(this);
+  late final $CropCyclesTable cropCycles = $CropCyclesTable(this);
+  late final $ActivitiesTable activities = $ActivitiesTable(this);
   late final $SyncOutboxTable syncOutbox = $SyncOutboxTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -2667,6 +6046,11 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     farms,
     orchards,
     orchardBlocks,
+    catalogItems,
+    units,
+    products,
+    cropCycles,
+    activities,
     syncOutbox,
   ];
 }
@@ -3647,6 +7031,1633 @@ typedef $$OrchardBlocksTableProcessedTableManager =
       OrchardBlock,
       PrefetchHooks Function()
     >;
+typedef $$CatalogItemsTableCreateCompanionBuilder =
+    CatalogItemsCompanion Function({
+      required String id,
+      required String farmId,
+      required String kind,
+      Value<String?> code,
+      required String name,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+typedef $$CatalogItemsTableUpdateCompanionBuilder =
+    CatalogItemsCompanion Function({
+      Value<String> id,
+      Value<String> farmId,
+      Value<String> kind,
+      Value<String?> code,
+      Value<String> name,
+      Value<int> sortOrder,
+      Value<int> rowid,
+    });
+
+class $$CatalogItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $CatalogItemsTable> {
+  $$CatalogItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get farmId => $composableBuilder(
+    column: $table.farmId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CatalogItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CatalogItemsTable> {
+  $$CatalogItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get farmId => $composableBuilder(
+    column: $table.farmId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CatalogItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CatalogItemsTable> {
+  $$CatalogItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get farmId =>
+      $composableBuilder(column: $table.farmId, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+}
+
+class $$CatalogItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CatalogItemsTable,
+          CatalogItem,
+          $$CatalogItemsTableFilterComposer,
+          $$CatalogItemsTableOrderingComposer,
+          $$CatalogItemsTableAnnotationComposer,
+          $$CatalogItemsTableCreateCompanionBuilder,
+          $$CatalogItemsTableUpdateCompanionBuilder,
+          (
+            CatalogItem,
+            BaseReferences<_$AppDatabase, $CatalogItemsTable, CatalogItem>,
+          ),
+          CatalogItem,
+          PrefetchHooks Function()
+        > {
+  $$CatalogItemsTableTableManager(_$AppDatabase db, $CatalogItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CatalogItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CatalogItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CatalogItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> code = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CatalogItemsCompanion(
+                id: id,
+                farmId: farmId,
+                kind: kind,
+                code: code,
+                name: name,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                required String kind,
+                Value<String?> code = const Value.absent(),
+                required String name,
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CatalogItemsCompanion.insert(
+                id: id,
+                farmId: farmId,
+                kind: kind,
+                code: code,
+                name: name,
+                sortOrder: sortOrder,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CatalogItemsTable, CatalogItem>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CatalogItemsTable,
+                    CatalogItem
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CatalogItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CatalogItemsTable,
+      CatalogItem,
+      $$CatalogItemsTableFilterComposer,
+      $$CatalogItemsTableOrderingComposer,
+      $$CatalogItemsTableAnnotationComposer,
+      $$CatalogItemsTableCreateCompanionBuilder,
+      $$CatalogItemsTableUpdateCompanionBuilder,
+      (
+        CatalogItem,
+        BaseReferences<_$AppDatabase, $CatalogItemsTable, CatalogItem>,
+      ),
+      CatalogItem,
+      PrefetchHooks Function()
+    >;
+typedef $$UnitsTableCreateCompanionBuilder = UnitsCompanion Function({
+  required String id,
+  required String code,
+  required String name,
+  required String dimension,
+  Value<String?> toCanonical,
+  Value<int> rowid,
+});
+typedef $$UnitsTableUpdateCompanionBuilder = UnitsCompanion Function({
+  Value<String> id,
+  Value<String> code,
+  Value<String> name,
+  Value<String> dimension,
+  Value<String?> toCanonical,
+  Value<int> rowid,
+});
+
+class $$UnitsTableFilterComposer extends Composer<_$AppDatabase, $UnitsTable> {
+  $$UnitsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dimension => $composableBuilder(
+    column: $table.dimension,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get toCanonical => $composableBuilder(
+    column: $table.toCanonical,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$UnitsTableOrderingComposer
+    extends Composer<_$AppDatabase, $UnitsTable> {
+  $$UnitsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get code => $composableBuilder(
+    column: $table.code,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dimension => $composableBuilder(
+    column: $table.dimension,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get toCanonical => $composableBuilder(
+    column: $table.toCanonical,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$UnitsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $UnitsTable> {
+  $$UnitsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get code =>
+      $composableBuilder(column: $table.code, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get dimension =>
+      $composableBuilder(column: $table.dimension, builder: (column) => column);
+
+  GeneratedColumn<String> get toCanonical => $composableBuilder(
+    column: $table.toCanonical,
+    builder: (column) => column,
+  );
+}
+
+class $$UnitsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $UnitsTable,
+          Unit,
+          $$UnitsTableFilterComposer,
+          $$UnitsTableOrderingComposer,
+          $$UnitsTableAnnotationComposer,
+          $$UnitsTableCreateCompanionBuilder,
+          $$UnitsTableUpdateCompanionBuilder,
+          (Unit, BaseReferences<_$AppDatabase, $UnitsTable, Unit>),
+          Unit,
+          PrefetchHooks Function()
+        > {
+  $$UnitsTableTableManager(_$AppDatabase db, $UnitsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$UnitsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$UnitsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$UnitsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> code = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> dimension = const Value.absent(),
+                Value<String?> toCanonical = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UnitsCompanion(
+                id: id,
+                code: code,
+                name: name,
+                dimension: dimension,
+                toCanonical: toCanonical,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String code,
+                required String name,
+                required String dimension,
+                Value<String?> toCanonical = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => UnitsCompanion.insert(
+                id: id,
+                code: code,
+                name: name,
+                dimension: dimension,
+                toCanonical: toCanonical,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$UnitsTable, Unit>(table),
+                  BaseReferences<_$AppDatabase, $UnitsTable, Unit>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$UnitsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $UnitsTable,
+      Unit,
+      $$UnitsTableFilterComposer,
+      $$UnitsTableOrderingComposer,
+      $$UnitsTableAnnotationComposer,
+      $$UnitsTableCreateCompanionBuilder,
+      $$UnitsTableUpdateCompanionBuilder,
+      (Unit, BaseReferences<_$AppDatabase, $UnitsTable, Unit>),
+      Unit,
+      PrefetchHooks Function()
+    >;
+typedef $$ProductsTableCreateCompanionBuilder = ProductsCompanion Function({
+  required String id,
+  required String farmId,
+  Value<int?> serverVersion,
+  Value<String> syncState,
+  Value<DateTime> localUpdatedAt,
+  required String categoryId,
+  Value<String?> categoryCode,
+  required String name,
+  Value<String?> baseUnitId,
+  Value<String?> baseUnitCode,
+  Value<String> stockQty,
+  Value<String> avgCost,
+  Value<String> conversionsJson,
+  Value<String?> formulation,
+  Value<String?> activeIngredient,
+  Value<int?> phiDays,
+  Value<int> rowid,
+});
+typedef $$ProductsTableUpdateCompanionBuilder = ProductsCompanion Function({
+  Value<String> id,
+  Value<String> farmId,
+  Value<int?> serverVersion,
+  Value<String> syncState,
+  Value<DateTime> localUpdatedAt,
+  Value<String> categoryId,
+  Value<String?> categoryCode,
+  Value<String> name,
+  Value<String?> baseUnitId,
+  Value<String?> baseUnitCode,
+  Value<String> stockQty,
+  Value<String> avgCost,
+  Value<String> conversionsJson,
+  Value<String?> formulation,
+  Value<String?> activeIngredient,
+  Value<int?> phiDays,
+  Value<int> rowid,
+});
+
+class $$ProductsTableFilterComposer
+    extends Composer<_$AppDatabase, $ProductsTable> {
+  $$ProductsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get farmId => $composableBuilder(
+    column: $table.farmId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get baseUnitId => $composableBuilder(
+    column: $table.baseUnitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get baseUnitCode => $composableBuilder(
+    column: $table.baseUnitCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stockQty => $composableBuilder(
+    column: $table.stockQty,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get avgCost => $composableBuilder(
+    column: $table.avgCost,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get conversionsJson => $composableBuilder(
+    column: $table.conversionsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get formulation => $composableBuilder(
+    column: $table.formulation,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activeIngredient => $composableBuilder(
+    column: $table.activeIngredient,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get phiDays => $composableBuilder(
+    column: $table.phiDays,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ProductsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ProductsTable> {
+  $$ProductsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get farmId => $composableBuilder(
+    column: $table.farmId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get baseUnitId => $composableBuilder(
+    column: $table.baseUnitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get baseUnitCode => $composableBuilder(
+    column: $table.baseUnitCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stockQty => $composableBuilder(
+    column: $table.stockQty,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get avgCost => $composableBuilder(
+    column: $table.avgCost,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get conversionsJson => $composableBuilder(
+    column: $table.conversionsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get formulation => $composableBuilder(
+    column: $table.formulation,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activeIngredient => $composableBuilder(
+    column: $table.activeIngredient,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get phiDays => $composableBuilder(
+    column: $table.phiDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ProductsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ProductsTable> {
+  $$ProductsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get farmId =>
+      $composableBuilder(column: $table.farmId, builder: (column) => column);
+
+  GeneratedColumn<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoryCode => $composableBuilder(
+    column: $table.categoryCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get baseUnitId => $composableBuilder(
+    column: $table.baseUnitId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get baseUnitCode => $composableBuilder(
+    column: $table.baseUnitCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get stockQty =>
+      $composableBuilder(column: $table.stockQty, builder: (column) => column);
+
+  GeneratedColumn<String> get avgCost =>
+      $composableBuilder(column: $table.avgCost, builder: (column) => column);
+
+  GeneratedColumn<String> get conversionsJson => $composableBuilder(
+    column: $table.conversionsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get formulation => $composableBuilder(
+    column: $table.formulation,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get activeIngredient => $composableBuilder(
+    column: $table.activeIngredient,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get phiDays =>
+      $composableBuilder(column: $table.phiDays, builder: (column) => column);
+}
+
+class $$ProductsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ProductsTable,
+          Product,
+          $$ProductsTableFilterComposer,
+          $$ProductsTableOrderingComposer,
+          $$ProductsTableAnnotationComposer,
+          $$ProductsTableCreateCompanionBuilder,
+          $$ProductsTableUpdateCompanionBuilder,
+          (Product, BaseReferences<_$AppDatabase, $ProductsTable, Product>),
+          Product,
+          PrefetchHooks Function()
+        > {
+  $$ProductsTableTableManager(_$AppDatabase db, $ProductsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProductsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProductsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ProductsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<int?> serverVersion = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<DateTime> localUpdatedAt = const Value.absent(),
+                Value<String> categoryId = const Value.absent(),
+                Value<String?> categoryCode = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> baseUnitId = const Value.absent(),
+                Value<String?> baseUnitCode = const Value.absent(),
+                Value<String> stockQty = const Value.absent(),
+                Value<String> avgCost = const Value.absent(),
+                Value<String> conversionsJson = const Value.absent(),
+                Value<String?> formulation = const Value.absent(),
+                Value<String?> activeIngredient = const Value.absent(),
+                Value<int?> phiDays = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProductsCompanion(
+                id: id,
+                farmId: farmId,
+                serverVersion: serverVersion,
+                syncState: syncState,
+                localUpdatedAt: localUpdatedAt,
+                categoryId: categoryId,
+                categoryCode: categoryCode,
+                name: name,
+                baseUnitId: baseUnitId,
+                baseUnitCode: baseUnitCode,
+                stockQty: stockQty,
+                avgCost: avgCost,
+                conversionsJson: conversionsJson,
+                formulation: formulation,
+                activeIngredient: activeIngredient,
+                phiDays: phiDays,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                Value<int?> serverVersion = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<DateTime> localUpdatedAt = const Value.absent(),
+                required String categoryId,
+                Value<String?> categoryCode = const Value.absent(),
+                required String name,
+                Value<String?> baseUnitId = const Value.absent(),
+                Value<String?> baseUnitCode = const Value.absent(),
+                Value<String> stockQty = const Value.absent(),
+                Value<String> avgCost = const Value.absent(),
+                Value<String> conversionsJson = const Value.absent(),
+                Value<String?> formulation = const Value.absent(),
+                Value<String?> activeIngredient = const Value.absent(),
+                Value<int?> phiDays = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProductsCompanion.insert(
+                id: id,
+                farmId: farmId,
+                serverVersion: serverVersion,
+                syncState: syncState,
+                localUpdatedAt: localUpdatedAt,
+                categoryId: categoryId,
+                categoryCode: categoryCode,
+                name: name,
+                baseUnitId: baseUnitId,
+                baseUnitCode: baseUnitCode,
+                stockQty: stockQty,
+                avgCost: avgCost,
+                conversionsJson: conversionsJson,
+                formulation: formulation,
+                activeIngredient: activeIngredient,
+                phiDays: phiDays,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProductsTable, Product>(table),
+                  BaseReferences<_$AppDatabase, $ProductsTable, Product>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ProductsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ProductsTable,
+      Product,
+      $$ProductsTableFilterComposer,
+      $$ProductsTableOrderingComposer,
+      $$ProductsTableAnnotationComposer,
+      $$ProductsTableCreateCompanionBuilder,
+      $$ProductsTableUpdateCompanionBuilder,
+      (Product, BaseReferences<_$AppDatabase, $ProductsTable, Product>),
+      Product,
+      PrefetchHooks Function()
+    >;
+typedef $$CropCyclesTableCreateCompanionBuilder = CropCyclesCompanion Function({
+  required String id,
+  required String farmId,
+  Value<int?> serverVersion,
+  Value<String> syncState,
+  Value<DateTime> localUpdatedAt,
+  required String orchardId,
+  required String name,
+  required String startDate,
+  Value<String?> endDate,
+  Value<String> status,
+  Value<String?> currentStageCode,
+  Value<String?> currentStageName,
+  Value<String?> currentStageExpectedEnd,
+  Value<int> rowid,
+});
+typedef $$CropCyclesTableUpdateCompanionBuilder = CropCyclesCompanion Function({
+  Value<String> id,
+  Value<String> farmId,
+  Value<int?> serverVersion,
+  Value<String> syncState,
+  Value<DateTime> localUpdatedAt,
+  Value<String> orchardId,
+  Value<String> name,
+  Value<String> startDate,
+  Value<String?> endDate,
+  Value<String> status,
+  Value<String?> currentStageCode,
+  Value<String?> currentStageName,
+  Value<String?> currentStageExpectedEnd,
+  Value<int> rowid,
+});
+
+class $$CropCyclesTableFilterComposer
+    extends Composer<_$AppDatabase, $CropCyclesTable> {
+  $$CropCyclesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get farmId => $composableBuilder(
+    column: $table.farmId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get orchardId => $composableBuilder(
+    column: $table.orchardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currentStageCode => $composableBuilder(
+    column: $table.currentStageCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currentStageName => $composableBuilder(
+    column: $table.currentStageName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get currentStageExpectedEnd => $composableBuilder(
+    column: $table.currentStageExpectedEnd,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CropCyclesTableOrderingComposer
+    extends Composer<_$AppDatabase, $CropCyclesTable> {
+  $$CropCyclesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get farmId => $composableBuilder(
+    column: $table.farmId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get orchardId => $composableBuilder(
+    column: $table.orchardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get startDate => $composableBuilder(
+    column: $table.startDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get endDate => $composableBuilder(
+    column: $table.endDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currentStageCode => $composableBuilder(
+    column: $table.currentStageCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currentStageName => $composableBuilder(
+    column: $table.currentStageName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get currentStageExpectedEnd => $composableBuilder(
+    column: $table.currentStageExpectedEnd,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CropCyclesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CropCyclesTable> {
+  $$CropCyclesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get farmId =>
+      $composableBuilder(column: $table.farmId, builder: (column) => column);
+
+  GeneratedColumn<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get orchardId =>
+      $composableBuilder(column: $table.orchardId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get startDate =>
+      $composableBuilder(column: $table.startDate, builder: (column) => column);
+
+  GeneratedColumn<String> get endDate =>
+      $composableBuilder(column: $table.endDate, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get currentStageCode => $composableBuilder(
+    column: $table.currentStageCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currentStageName => $composableBuilder(
+    column: $table.currentStageName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get currentStageExpectedEnd => $composableBuilder(
+    column: $table.currentStageExpectedEnd,
+    builder: (column) => column,
+  );
+}
+
+class $$CropCyclesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CropCyclesTable,
+          CropCycle,
+          $$CropCyclesTableFilterComposer,
+          $$CropCyclesTableOrderingComposer,
+          $$CropCyclesTableAnnotationComposer,
+          $$CropCyclesTableCreateCompanionBuilder,
+          $$CropCyclesTableUpdateCompanionBuilder,
+          (
+            CropCycle,
+            BaseReferences<_$AppDatabase, $CropCyclesTable, CropCycle>,
+          ),
+          CropCycle,
+          PrefetchHooks Function()
+        > {
+  $$CropCyclesTableTableManager(_$AppDatabase db, $CropCyclesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CropCyclesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CropCyclesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CropCyclesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<int?> serverVersion = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<DateTime> localUpdatedAt = const Value.absent(),
+                Value<String> orchardId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> startDate = const Value.absent(),
+                Value<String?> endDate = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> currentStageCode = const Value.absent(),
+                Value<String?> currentStageName = const Value.absent(),
+                Value<String?> currentStageExpectedEnd = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CropCyclesCompanion(
+                id: id,
+                farmId: farmId,
+                serverVersion: serverVersion,
+                syncState: syncState,
+                localUpdatedAt: localUpdatedAt,
+                orchardId: orchardId,
+                name: name,
+                startDate: startDate,
+                endDate: endDate,
+                status: status,
+                currentStageCode: currentStageCode,
+                currentStageName: currentStageName,
+                currentStageExpectedEnd: currentStageExpectedEnd,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                Value<int?> serverVersion = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<DateTime> localUpdatedAt = const Value.absent(),
+                required String orchardId,
+                required String name,
+                required String startDate,
+                Value<String?> endDate = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> currentStageCode = const Value.absent(),
+                Value<String?> currentStageName = const Value.absent(),
+                Value<String?> currentStageExpectedEnd = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CropCyclesCompanion.insert(
+                id: id,
+                farmId: farmId,
+                serverVersion: serverVersion,
+                syncState: syncState,
+                localUpdatedAt: localUpdatedAt,
+                orchardId: orchardId,
+                name: name,
+                startDate: startDate,
+                endDate: endDate,
+                status: status,
+                currentStageCode: currentStageCode,
+                currentStageName: currentStageName,
+                currentStageExpectedEnd: currentStageExpectedEnd,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CropCyclesTable, CropCycle>(table),
+                  BaseReferences<_$AppDatabase, $CropCyclesTable, CropCycle>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CropCyclesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CropCyclesTable,
+      CropCycle,
+      $$CropCyclesTableFilterComposer,
+      $$CropCyclesTableOrderingComposer,
+      $$CropCyclesTableAnnotationComposer,
+      $$CropCyclesTableCreateCompanionBuilder,
+      $$CropCyclesTableUpdateCompanionBuilder,
+      (CropCycle, BaseReferences<_$AppDatabase, $CropCyclesTable, CropCycle>),
+      CropCycle,
+      PrefetchHooks Function()
+    >;
+typedef $$ActivitiesTableCreateCompanionBuilder = ActivitiesCompanion Function({
+  required String id,
+  required String farmId,
+  Value<int?> serverVersion,
+  Value<String> syncState,
+  Value<DateTime> localUpdatedAt,
+  required String typeCode,
+  required String typeName,
+  required String performedOn,
+  required String status,
+  required String orchardIds,
+  required String orchardNames,
+  Value<String> summary,
+  Value<String?> totalCost,
+  Value<String?> provisionalCost,
+  Value<String> payload,
+  Value<int> rowid,
+});
+typedef $$ActivitiesTableUpdateCompanionBuilder = ActivitiesCompanion Function({
+  Value<String> id,
+  Value<String> farmId,
+  Value<int?> serverVersion,
+  Value<String> syncState,
+  Value<DateTime> localUpdatedAt,
+  Value<String> typeCode,
+  Value<String> typeName,
+  Value<String> performedOn,
+  Value<String> status,
+  Value<String> orchardIds,
+  Value<String> orchardNames,
+  Value<String> summary,
+  Value<String?> totalCost,
+  Value<String?> provisionalCost,
+  Value<String> payload,
+  Value<int> rowid,
+});
+
+class $$ActivitiesTableFilterComposer
+    extends Composer<_$AppDatabase, $ActivitiesTable> {
+  $$ActivitiesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get farmId => $composableBuilder(
+    column: $table.farmId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get typeCode => $composableBuilder(
+    column: $table.typeCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get typeName => $composableBuilder(
+    column: $table.typeName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get performedOn => $composableBuilder(
+    column: $table.performedOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get orchardIds => $composableBuilder(
+    column: $table.orchardIds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get orchardNames => $composableBuilder(
+    column: $table.orchardNames,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get totalCost => $composableBuilder(
+    column: $table.totalCost,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get provisionalCost => $composableBuilder(
+    column: $table.provisionalCost,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ActivitiesTableOrderingComposer
+    extends Composer<_$AppDatabase, $ActivitiesTable> {
+  $$ActivitiesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get farmId => $composableBuilder(
+    column: $table.farmId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get typeCode => $composableBuilder(
+    column: $table.typeCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get typeName => $composableBuilder(
+    column: $table.typeName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get performedOn => $composableBuilder(
+    column: $table.performedOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get orchardIds => $composableBuilder(
+    column: $table.orchardIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get orchardNames => $composableBuilder(
+    column: $table.orchardNames,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get totalCost => $composableBuilder(
+    column: $table.totalCost,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get provisionalCost => $composableBuilder(
+    column: $table.provisionalCost,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ActivitiesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ActivitiesTable> {
+  $$ActivitiesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get farmId =>
+      $composableBuilder(column: $table.farmId, builder: (column) => column);
+
+  GeneratedColumn<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get typeCode =>
+      $composableBuilder(column: $table.typeCode, builder: (column) => column);
+
+  GeneratedColumn<String> get typeName =>
+      $composableBuilder(column: $table.typeName, builder: (column) => column);
+
+  GeneratedColumn<String> get performedOn => $composableBuilder(
+    column: $table.performedOn,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get orchardIds => $composableBuilder(
+    column: $table.orchardIds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get orchardNames => $composableBuilder(
+    column: $table.orchardNames,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get summary =>
+      $composableBuilder(column: $table.summary, builder: (column) => column);
+
+  GeneratedColumn<String> get totalCost =>
+      $composableBuilder(column: $table.totalCost, builder: (column) => column);
+
+  GeneratedColumn<String> get provisionalCost => $composableBuilder(
+    column: $table.provisionalCost,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+}
+
+class $$ActivitiesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ActivitiesTable,
+          Activity,
+          $$ActivitiesTableFilterComposer,
+          $$ActivitiesTableOrderingComposer,
+          $$ActivitiesTableAnnotationComposer,
+          $$ActivitiesTableCreateCompanionBuilder,
+          $$ActivitiesTableUpdateCompanionBuilder,
+          (Activity, BaseReferences<_$AppDatabase, $ActivitiesTable, Activity>),
+          Activity,
+          PrefetchHooks Function()
+        > {
+  $$ActivitiesTableTableManager(_$AppDatabase db, $ActivitiesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ActivitiesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ActivitiesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ActivitiesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<int?> serverVersion = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<DateTime> localUpdatedAt = const Value.absent(),
+                Value<String> typeCode = const Value.absent(),
+                Value<String> typeName = const Value.absent(),
+                Value<String> performedOn = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String> orchardIds = const Value.absent(),
+                Value<String> orchardNames = const Value.absent(),
+                Value<String> summary = const Value.absent(),
+                Value<String?> totalCost = const Value.absent(),
+                Value<String?> provisionalCost = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ActivitiesCompanion(
+                id: id,
+                farmId: farmId,
+                serverVersion: serverVersion,
+                syncState: syncState,
+                localUpdatedAt: localUpdatedAt,
+                typeCode: typeCode,
+                typeName: typeName,
+                performedOn: performedOn,
+                status: status,
+                orchardIds: orchardIds,
+                orchardNames: orchardNames,
+                summary: summary,
+                totalCost: totalCost,
+                provisionalCost: provisionalCost,
+                payload: payload,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                Value<int?> serverVersion = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<DateTime> localUpdatedAt = const Value.absent(),
+                required String typeCode,
+                required String typeName,
+                required String performedOn,
+                required String status,
+                required String orchardIds,
+                required String orchardNames,
+                Value<String> summary = const Value.absent(),
+                Value<String?> totalCost = const Value.absent(),
+                Value<String?> provisionalCost = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ActivitiesCompanion.insert(
+                id: id,
+                farmId: farmId,
+                serverVersion: serverVersion,
+                syncState: syncState,
+                localUpdatedAt: localUpdatedAt,
+                typeCode: typeCode,
+                typeName: typeName,
+                performedOn: performedOn,
+                status: status,
+                orchardIds: orchardIds,
+                orchardNames: orchardNames,
+                summary: summary,
+                totalCost: totalCost,
+                provisionalCost: provisionalCost,
+                payload: payload,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ActivitiesTable, Activity>(table),
+                  BaseReferences<_$AppDatabase, $ActivitiesTable, Activity>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ActivitiesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ActivitiesTable,
+      Activity,
+      $$ActivitiesTableFilterComposer,
+      $$ActivitiesTableOrderingComposer,
+      $$ActivitiesTableAnnotationComposer,
+      $$ActivitiesTableCreateCompanionBuilder,
+      $$ActivitiesTableUpdateCompanionBuilder,
+      (Activity, BaseReferences<_$AppDatabase, $ActivitiesTable, Activity>),
+      Activity,
+      PrefetchHooks Function()
+    >;
 typedef $$SyncOutboxTableCreateCompanionBuilder = SyncOutboxCompanion Function({
   Value<int> seq,
   required String farmId,
@@ -3976,6 +8987,16 @@ class $AppDatabaseManager {
       $$OrchardsTableTableManager(_db, _db.orchards);
   $$OrchardBlocksTableTableManager get orchardBlocks =>
       $$OrchardBlocksTableTableManager(_db, _db.orchardBlocks);
+  $$CatalogItemsTableTableManager get catalogItems =>
+      $$CatalogItemsTableTableManager(_db, _db.catalogItems);
+  $$UnitsTableTableManager get units =>
+      $$UnitsTableTableManager(_db, _db.units);
+  $$ProductsTableTableManager get products =>
+      $$ProductsTableTableManager(_db, _db.products);
+  $$CropCyclesTableTableManager get cropCycles =>
+      $$CropCyclesTableTableManager(_db, _db.cropCycles);
+  $$ActivitiesTableTableManager get activities =>
+      $$ActivitiesTableTableManager(_db, _db.activities);
   $$SyncOutboxTableTableManager get syncOutbox =>
       $$SyncOutboxTableTableManager(_db, _db.syncOutbox);
 }

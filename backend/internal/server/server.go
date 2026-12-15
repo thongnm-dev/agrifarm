@@ -9,9 +9,12 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thongnm-dev/agrifarm/backend/internal/activity"
 	"github.com/thongnm-dev/agrifarm/backend/internal/auth"
 	"github.com/thongnm-dev/agrifarm/backend/internal/config"
+	"github.com/thongnm-dev/agrifarm/backend/internal/cropcycle"
 	"github.com/thongnm-dev/agrifarm/backend/internal/farm"
+	"github.com/thongnm-dev/agrifarm/backend/internal/inventory"
 	"github.com/thongnm-dev/agrifarm/backend/internal/orchard"
 )
 
@@ -35,6 +38,9 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
 	authH := auth.NewHandler(auth.NewService(db, issuer, cfg.RefreshTokenTTL), issuer)
 	farmH := farm.NewHandler(farm.NewService(db))
 	orchardH := orchard.NewHandler(orchard.NewService(db))
+	cycleH := cropcycle.NewHandler(cropcycle.NewService(db))
+	inventoryH := inventory.NewHandler(inventory.NewService(db))
+	activityH := activity.NewHandler(activity.NewService(db))
 
 	v1 := r.Group("/api/v1")
 	// Phiên bản ứng dụng tối thiểu (ADR-010): app kiểm tra trước khi đồng bộ.
@@ -48,6 +54,9 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
 	farmScoped := authed.Group("/farms/:farmId", farm.RequireMember(db))
 	farmH.Register(authed, farmScoped)
 	orchardH.Register(farmScoped)
+	cycleH.Register(farmScoped)
+	inventoryH.Register(farmScoped)
+	activityH.Register(farmScoped)
 	return r
 }
 
