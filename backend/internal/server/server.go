@@ -19,6 +19,7 @@ import (
 	"github.com/thongnm-dev/agrifarm/backend/internal/inventory"
 	"github.com/thongnm-dev/agrifarm/backend/internal/orchard"
 	"github.com/thongnm-dev/agrifarm/backend/internal/sales"
+	"github.com/thongnm-dev/agrifarm/backend/internal/syncapi"
 )
 
 func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
@@ -47,6 +48,8 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
 	financeH := finance.NewHandler(finance.NewService(db))
 	harvestH := harvest.NewHandler(harvest.NewService(db))
 	salesH := sales.NewHandler(sales.NewService(db))
+	syncH := syncapi.NewHandler(db)
+	syncH.SetRouter(r)
 
 	v1 := r.Group("/api/v1")
 	// Phiên bản ứng dụng tối thiểu (ADR-010): app kiểm tra trước khi đồng bộ.
@@ -66,6 +69,7 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
 	financeH.Register(farmScoped)
 	harvestH.Register(farmScoped)
 	salesH.Register(farmScoped)
+	syncH.Register(farmScoped)
 	return r
 }
 

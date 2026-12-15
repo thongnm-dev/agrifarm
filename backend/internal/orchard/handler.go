@@ -23,6 +23,7 @@ func (h *Handler) Register(g *gin.RouterGroup) {
 	g.POST("/orchards/:orchardId/archive", h.archive)
 	g.GET("/orchards/:orchardId/blocks", h.listBlocks)
 	g.POST("/orchards/:orchardId/blocks", h.createBlock)
+	g.GET("/orchards/:orchardId/blocks/:blockId", h.getBlock)
 	g.PUT("/orchards/:orchardId/blocks/:blockId", h.updateBlock)
 	g.GET("/orchards/:orchardId/blocks/:blockId/tree-counts", h.listTreeCounts)
 	g.POST("/orchards/:orchardId/blocks/:blockId/tree-counts", h.addTreeCount)
@@ -123,6 +124,23 @@ func (h *Handler) listBlocks(c *gin.Context) {
 	}
 	items, err := h.svc.ListBlocks(c, m.FarmID, oid)
 	respond(c, http.StatusOK, gin.H{"items": items}, err)
+}
+
+func (h *Handler) getBlock(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermRead)
+	if !ok {
+		return
+	}
+	oid, ok := param(c, "orchardId")
+	if !ok {
+		return
+	}
+	bid, ok := param(c, "blockId")
+	if !ok {
+		return
+	}
+	b, err := h.svc.GetBlock(c, m.FarmID, oid, bid)
+	respond(c, http.StatusOK, b, err)
 }
 
 func (h *Handler) createBlock(c *gin.Context) {
