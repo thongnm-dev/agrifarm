@@ -30,7 +30,7 @@ type Claude struct {
 	model  string
 }
 
-// DefaultModel là mô hình mặc định khi không cấu hình AI_MODEL.
+// DefaultModel là mô hình Claude mặc định (đổi bằng AI_MODEL_ANTHROPIC).
 const DefaultModel = "claude-opus-5-5"
 
 func NewClaude(apiKey, model string, opts ...option.RequestOption) *Claude {

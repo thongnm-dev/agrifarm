@@ -785,13 +785,20 @@ trợ rà soát dữ liệu lịch sử.
      hoạch quá 5% trong 12 tháng; vườn đang hoạt động không có mùa vụ mở;
      mùa vụ mở quá 450 ngày; thiếu số cây cho trái; thiếu diện tích.
    - Hỏi AI: server dựng ngữ cảnh gồm kết quả kiểm tra, xu hướng (mục 2) và
-     phân tích 8 mùa vụ gần nhất (mục 1), gửi **một** lần gọi Claude (mặc
-     định `claude-opus-5-5`, effort trung bình, tự chuyển mô hình dự phòng
-     khi bị bộ lọc an toàn từ chối). AI không đọc CSDL, không ghi dữ liệu.
+     phân tích 8 mùa vụ gần nhất (mục 1), gửi **một** lần gọi tới nhà cung
+     cấp chủ trang trại đã chọn **[SỬA 2026-12-16: thêm OpenAI và Gemini
+     theo yêu cầu chủ sản phẩm]**: Anthropic Claude (`claude-opus-5-5`,
+     effort trung bình, tự chuyển mô hình dự phòng khi bị bộ lọc an toàn từ
+     chối), OpenAI ChatGPT (`gpt-6.3-astra`, Responses API, reasoning
+     medium, `store=false`) hoặc Google Gemini (`gemini-4-argon`, thinking
+     medium). Nhà cung cấp nào có khóa API trên server thì chọn được;
+     `AI_PROVIDER` là mặc định. Cùng prompt, cùng giới hạn cho cả ba. AI
+     không đọc CSDL, không ghi dữ liệu.
    - Chỉ gửi số liệu tổng hợp (tên trang trại, vườn, vật tư, số tiền, sản
      lượng); không gửi tên, số điện thoại của thành viên, người mua, nhà
-     cung cấp. Chủ trang trại phải bật (ghi lại người đồng ý và thời điểm);
-     tắt hẳn khi server không có `ANTHROPIC_API_KEY`. Giới hạn mặc định 20
+     cung cấp. Chủ trang trại phải bật và đồng ý với đúng nhà cung cấp đã
+     chọn (ghi lại nhà cung cấp, người đồng ý, thời điểm; đổi nhà cung cấp là
+     đồng ý lại); tắt hẳn khi server không có khóa API nào. Giới hạn mặc định 20
      lượt hỏi mỗi trang trại mỗi ngày (`AI_DAILY_LIMIT`). Lịch sử hỏi đáp
      lưu ở `ai_conversations`.
    - Cần quyền xem tài chính; bật/tắt chỉ chủ trang trại. Chỉ dùng khi có

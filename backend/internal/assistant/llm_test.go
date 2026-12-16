@@ -12,18 +12,24 @@ import (
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 )
 
-func fakeAPI(t *testing.T, stopReason string, got *map[string]any) *httptest.Server {
+// jsonServer ghi lại body JSON của request (kèm _path, _beta) và trả response cố định.
+func jsonServer(t *testing.T, got *map[string]any, response string) *httptest.Server {
 	return httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, _ := io.ReadAll(r.Body)
 		if err := json.Unmarshal(body, got); err != nil {
 			t.Errorf("body: %v", err)
 		}
 		(*got)["_beta"] = r.Header.Get("anthropic-beta")
+		(*got)["_path"] = r.URL.Path
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-5",
-			"content":[{"type":"text","text":"  Xin chào  "}],"stop_reason":"` + stopReason + `",
-			"usage":{"input_tokens":12,"output_tokens":3}}`))
+		_, _ = w.Write([]byte(response))
 	}))
+}
+
+func fakeAPI(t *testing.T, stopReason string, got *map[string]any) *httptest.Server {
+	return jsonServer(t, got, `{"id":"msg_1","type":"message","role":"assistant","model":"claude-opus-5-5",
+		"content":[{"type":"text","text":"  Xin chào  "}],"stop_reason":"`+stopReason+`",
+		"usage":{"input_tokens":12,"output_tokens":3}}`)
 }
 
 func TestClaudeRequestShape(t *testing.T) {

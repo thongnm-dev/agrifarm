@@ -40,8 +40,8 @@ type Options struct {
 	Weather weather.Provider
 	// Now thay đồng hồ của dịch vụ thời tiết (dùng trong test).
 	Now func() time.Time
-	// LLM thay mô hình của trợ lý AI (dùng trong test). Mặc định: Claude nếu có ANTHROPIC_API_KEY.
-	LLM assistant.LLM
+	// AIProviders thay các nhà cung cấp AI lấy từ cấu hình (dùng trong test).
+	AIProviders []assistant.Provider
 }
 
 func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options) *gin.Engine {
@@ -100,12 +100,12 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 	taskH := task.NewHandler(task.NewService(db))
 	ledgerH := ledger.NewHandler(ledger.NewService(db, o.Now))
 	syncH := syncapi.NewHandler(db)
-	llm := o.LLM
-	if llm == nil && cfg.AnthropicAPIKey != "" {
-		llm = assistant.NewClaude(cfg.AnthropicAPIKey, cfg.AIModel)
+	providers := o.AIProviders
+	if providers == nil {
+		providers = aiProviders(cfg, log)
 	}
-	assistantH := assistant.NewHandler(assistant.NewService(db, finSvc,
-		assistant.Options{LLM: llm, DailyLimit: cfg.AIDailyLimit, Now: o.Now, Log: log}))
+	assistantH := assistant.NewHandler(assistant.NewService(db, finSvc, assistant.Options{Providers: providers,
+		DefaultProvider: cfg.AIProvider, DailyLimit: cfg.AIDailyLimit, Now: o.Now, Log: log}))
 	syncH.SetRouter(r)
 
 	v1 := r.Group("/api/v1")
@@ -134,6 +134,28 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 	syncH.Register(farmScoped)
 	assistantH.Register(farmScoped)
 	return r
+}
+
+// aiProviders tạo các nhà cung cấp AI có khóa API trong cấu hình.
+func aiProviders(cfg config.Config, log *slog.Logger) []assistant.Provider {
+	var out []assistant.Provider
+	if cfg.AnthropicAPIKey != "" {
+		c := assistant.NewClaude(cfg.AnthropicAPIKey, cfg.AIModelAnthropic)
+		out = append(out, assistant.NewProvider(assistant.ProviderAnthropic, c, c.Model()))
+	}
+	if cfg.OpenAIAPIKey != "" {
+		c := assistant.NewOpenAI(cfg.OpenAIAPIKey, cfg.AIModelOpenAI)
+		out = append(out, assistant.NewProvider(assistant.ProviderOpenAI, c, c.Model()))
+	}
+	if cfg.GeminiAPIKey != "" {
+		c, err := assistant.NewGemini(cfg.GeminiAPIKey, cfg.AIModelGemini, "")
+		if err != nil {
+			log.Error("assistant: gemini client", "err", err)
+		} else {
+			out = append(out, assistant.NewProvider(assistant.ProviderGemini, c, c.Model()))
+		}
+	}
+	return out
 }
 
 func weatherProvider(cfg config.Config) weather.Provider {

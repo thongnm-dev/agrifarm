@@ -14,7 +14,7 @@ type Handler struct{ svc *Service }
 
 func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
 
-// Trợ lý xem số tiền nên cần quyền xem tài chính; bật/tắt (đồng ý gửi dữ liệu) chỉ chủ trang trại.
+// Trợ lý xem số tiền nên cần quyền xem tài chính; bật/tắt và chọn nhà cung cấp (đồng ý gửi dữ liệu) chỉ chủ trang trại.
 func (h *Handler) Register(g *gin.RouterGroup) {
 	g.GET("/assistant", h.status)
 	g.PUT("/assistant/settings", h.settings)
@@ -46,7 +46,8 @@ func (h *Handler) settings(c *gin.Context) {
 		return
 	}
 	var in struct {
-		Enabled *bool `json:"enabled"`
+		Enabled  *bool  `json:"enabled"`
+		Provider string `json:"provider"`
 	}
 	if !httpx.Bind(c, &in) {
 		return
@@ -55,7 +56,7 @@ func (h *Handler) settings(c *gin.Context) {
 		httpx.Abort(c, httpx.Validation("Thiếu enabled", map[string]string{"enabled": "required"}))
 		return
 	}
-	st, err := h.svc.SetEnabled(c, m.FarmID, m.UserID, *in.Enabled)
+	st, err := h.svc.SetEnabled(c, m.FarmID, m.UserID, *in.Enabled, in.Provider)
 	respond(c, st, err)
 }
 

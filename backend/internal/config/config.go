@@ -33,33 +33,45 @@ type Config struct {
 	OpenMeteoAPIKey string
 	WeatherTTL      time.Duration
 
-	// Trợ lý AI (Phase 5). AnthropicAPIKey rỗng = tắt trợ lý AI (phần kiểm tra dữ liệu vẫn chạy).
+	// Trợ lý AI (Phase 5). Nhà cung cấp nào có khóa thì chủ trang trại chọn được; không có khóa nào = tắt AI
+	// (phần kiểm tra dữ liệu vẫn chạy). AIProvider: anthropic | openai | gemini, chọn sẵn khi chưa chọn.
+	AIProvider      string
 	AnthropicAPIKey string
-	AIModel         string
-	AIDailyLimit    int
+	OpenAIAPIKey    string
+	GeminiAPIKey    string
+	// Đổi mô hình mặc định của từng nhà cung cấp.
+	AIModelAnthropic string
+	AIModelOpenAI    string
+	AIModelGemini    string
+	AIDailyLimit     int
 }
 
 func Load() (Config, error) {
 	cfg := Config{
-		HTTPAddr:        getenv("HTTP_ADDR", ":8080"),
-		DatabaseURL:     os.Getenv("DATABASE_URL"),
-		JWTSecret:       []byte(os.Getenv("JWT_SECRET")),
-		AccessTokenTTL:  getDuration("ACCESS_TOKEN_TTL", 15*time.Minute),
-		RefreshTokenTTL: getDuration("REFRESH_TOKEN_TTL", 30*24*time.Hour),
-		MinAppVersion:   getenv("MIN_APP_VERSION", "0.1.0"),
-		Env:             getenv("APP_ENV", "development"),
-		MQTTURL:         os.Getenv("MQTT_URL"),
-		MQTTUsername:    getenv("MQTT_USERNAME", "agrifarm-backend"),
-		MQTTPassword:    os.Getenv("MQTT_PASSWORD"),
-		MQTTGroup:       getenv("MQTT_GROUP", "agrifarm"),
-		EMQXHookSecret:  os.Getenv("EMQX_HOOK_SECRET"),
-		WeatherProvider: getenv("WEATHER_PROVIDER", "open-meteo"),
-		OpenMeteoURL:    os.Getenv("OPEN_METEO_URL"),
-		OpenMeteoAPIKey: os.Getenv("OPEN_METEO_API_KEY"),
-		WeatherTTL:      getDuration("WEATHER_TTL", 30*time.Minute),
-		AnthropicAPIKey: os.Getenv("ANTHROPIC_API_KEY"),
-		AIModel:         os.Getenv("AI_MODEL"),
-		AIDailyLimit:    getInt("AI_DAILY_LIMIT", 20),
+		HTTPAddr:         getenv("HTTP_ADDR", ":8080"),
+		DatabaseURL:      os.Getenv("DATABASE_URL"),
+		JWTSecret:        []byte(os.Getenv("JWT_SECRET")),
+		AccessTokenTTL:   getDuration("ACCESS_TOKEN_TTL", 15*time.Minute),
+		RefreshTokenTTL:  getDuration("REFRESH_TOKEN_TTL", 30*24*time.Hour),
+		MinAppVersion:    getenv("MIN_APP_VERSION", "0.1.0"),
+		Env:              getenv("APP_ENV", "development"),
+		MQTTURL:          os.Getenv("MQTT_URL"),
+		MQTTUsername:     getenv("MQTT_USERNAME", "agrifarm-backend"),
+		MQTTPassword:     os.Getenv("MQTT_PASSWORD"),
+		MQTTGroup:        getenv("MQTT_GROUP", "agrifarm"),
+		EMQXHookSecret:   os.Getenv("EMQX_HOOK_SECRET"),
+		WeatherProvider:  getenv("WEATHER_PROVIDER", "open-meteo"),
+		OpenMeteoURL:     os.Getenv("OPEN_METEO_URL"),
+		OpenMeteoAPIKey:  os.Getenv("OPEN_METEO_API_KEY"),
+		WeatherTTL:       getDuration("WEATHER_TTL", 30*time.Minute),
+		AIProvider:       getenv("AI_PROVIDER", "anthropic"),
+		AnthropicAPIKey:  os.Getenv("ANTHROPIC_API_KEY"),
+		OpenAIAPIKey:     os.Getenv("OPENAI_API_KEY"),
+		GeminiAPIKey:     os.Getenv("GEMINI_API_KEY"),
+		AIModelAnthropic: os.Getenv("AI_MODEL_ANTHROPIC"),
+		AIModelOpenAI:    os.Getenv("AI_MODEL_OPENAI"),
+		AIModelGemini:    os.Getenv("AI_MODEL_GEMINI"),
+		AIDailyLimit:     getInt("AI_DAILY_LIMIT", 20),
 	}
 	if cfg.DatabaseURL == "" {
 		return cfg, errors.New("DATABASE_URL is required")

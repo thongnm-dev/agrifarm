@@ -22,8 +22,9 @@ class AssistantApi {
     return (r['items'] as List? ?? const []).cast<Map<String, dynamic>>();
   }
 
-  Future<Map<String, dynamic>> setEnabled(bool enabled) =>
-      _ref.read(apiClientProvider).put('$_base/settings', body: {'enabled': enabled});
+  /// Bật kèm nhà cung cấp = chủ trang trại đồng ý gửi số liệu tổng hợp tới nhà cung cấp đó.
+  Future<Map<String, dynamic>> setEnabled(bool enabled, {String? provider}) =>
+      _ref.read(apiClientProvider).put('$_base/settings', body: {'enabled': enabled, 'provider': ?provider});
 
   /// question rỗng = rà soát tổng quát.
   Future<Map<String, dynamic>> ask(String question, String? orchardId) =>

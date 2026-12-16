@@ -36,8 +36,11 @@ func TestAssistantNotConfigured(t *testing.T) {
 }
 
 func TestAssistantChecksAndAsk(t *testing.T) {
-	llm := &fakeLLM{}
-	h, _ := setupOpts(t, func(c *config.Config) { c.AIDailyLimit = 2 }, Options{LLM: llm})
+	llm, gpt := &fakeLLM{}, &fakeLLM{}
+	h, _ := setupOpts(t, func(c *config.Config) { c.AIDailyLimit = 3; c.AIProvider = "openai" }, Options{AIProviders: []assistant.Provider{
+		assistant.NewProvider(assistant.ProviderAnthropic, llm, "claude-test"),
+		assistant.NewProvider(assistant.ProviderOpenAI, gpt, "gpt-test"),
+	}})
 	c, _ := register(t, h, "0912000932")
 	f := c.do("POST", "/api/v1/farms", map[string]any{"name": "Trang trại Tư"}, http.StatusCreated)
 	base := "/api/v1/farms/" + f["id"].(string)
@@ -65,8 +68,13 @@ func TestAssistantChecksAndAsk(t *testing.T) {
 	if llm.calls != 0 {
 		t.Fatal("llm called while disabled")
 	}
-	st := c.do("PUT", base+"/assistant/settings", map[string]any{"enabled": true}, http.StatusOK)
-	if st["enabled"] != true || st["consent_at"] == nil {
+	st := c.do("GET", base+"/assistant", nil, http.StatusOK)
+	if st["provider"] != "openai" || len(st["providers"].([]any)) != 2 {
+		t.Fatalf("default provider = %v", st)
+	}
+	c.do("PUT", base+"/assistant/settings", map[string]any{"enabled": true, "provider": "gemini"}, http.StatusUnprocessableEntity)
+	st = c.do("PUT", base+"/assistant/settings", map[string]any{"enabled": true, "provider": "anthropic"}, http.StatusOK)
+	if st["enabled"] != true || st["consent_at"] == nil || st["provider"] != "anthropic" {
 		t.Fatalf("settings = %v", st)
 	}
 
@@ -84,11 +92,21 @@ func TestAssistantChecksAndAsk(t *testing.T) {
 	if !strings.Contains(llm.prompt, "rà soát tổng quát") {
 		t.Fatalf("review prompt = %s", llm.prompt)
 	}
-	c.do("POST", base+"/assistant/ask", map[string]any{}, http.StatusTooManyRequests) // giới hạn 2 lượt/ngày
+	if gpt.calls != 0 {
+		t.Fatal("openai called although owner chose anthropic")
+	}
+	// Đổi nhà cung cấp = đồng ý lại với nhà cung cấp mới.
+	c.do("PUT", base+"/assistant/settings", map[string]any{"enabled": true, "provider": "openai"}, http.StatusOK)
+	r = c.do("POST", base+"/assistant/ask", map[string]any{}, http.StatusOK)
+	expect(t, "provider", r["provider"], "openai")
+	if gpt.calls != 1 {
+		t.Fatalf("openai calls = %d", gpt.calls)
+	}
+	c.do("POST", base+"/assistant/ask", map[string]any{}, http.StatusTooManyRequests) // giới hạn 3 lượt/ngày
 	c.do("POST", base+"/assistant/ask", map[string]any{"question": strings.Repeat("a", 501)}, http.StatusUnprocessableEntity)
 
 	hist := c.do("GET", base+"/assistant/history", nil, http.StatusOK)
-	if n := len(hist["items"].([]any)); n != 2 {
+	if n := len(hist["items"].([]any)); n != 3 {
 		t.Fatalf("history = %d", n)
 	}
 

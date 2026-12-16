@@ -55,16 +55,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
   }
 
-  Future<void> _setEnabled(bool v) async {
+  /// Bật (kèm nhà cung cấp) cần hộp thoại đồng ý; đổi nhà cung cấp cũng là đồng ý lại.
+  Future<void> _setEnabled(bool v, {required String? provider, required String providerName}) async {
     if (v) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
-          title: const Text('Bật trợ lý AI?'),
-          content: const Text(
+          title: Text('Dùng $providerName?'),
+          content: Text(
             'Khi hỏi, máy chủ gửi số liệu tổng hợp của trang trại (tên trang trại, vườn, vật tư, số tiền, sản lượng, '
-            'giá bán) tới Anthropic để mô hình Claude phân tích. Không gửi tên hay số điện thoại của thành viên, '
-            'người mua, nhà cung cấp. Bạn có thể tắt bất cứ lúc nào.',
+            'giá bán) tới $providerName để phân tích. Không gửi tên hay số điện thoại của thành viên, '
+            'người mua, nhà cung cấp vật tư. Bạn có thể tắt bất cứ lúc nào.',
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Để sau')),
@@ -75,7 +76,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       if (ok != true) return;
     }
     try {
-      await ref.read(assistantApiProvider).setEnabled(v);
+      await ref.read(assistantApiProvider).setEnabled(v, provider: v ? provider : null);
       ref.invalidate(assistantStatusProvider);
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
@@ -161,16 +162,39 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     }
     final enabled = s['enabled'] == true;
     final left = ((s['daily_limit'] as num?) ?? 0) - ((s['used_today'] as num?) ?? 0);
+    final providers = (s['providers'] as List? ?? const []).cast<Map<String, dynamic>>();
+    final current = s['provider'] as String?;
+    String nameOf(String? id) =>
+        providers.firstWhere((p) => p['id'] == id, orElse: () => const {'name': 'nhà cung cấp AI'})['name'] as String;
+    final model = providers.firstWhere((p) => p['id'] == current, orElse: () => const {})['model'] as String?;
     return [
+      if (isOwner && providers.length > 1)
+        DropdownButtonFormField<String>(
+          initialValue: current,
+          isExpanded: true,
+          decoration: const InputDecoration(isDense: true, labelText: 'Nhà cung cấp AI'),
+          items: [
+            for (final p in providers)
+              DropdownMenuItem(
+                value: p['id'] as String,
+                child: Text('${p['name']} · ${p['model']}', overflow: TextOverflow.ellipsis),
+              ),
+          ],
+          // Đang bật mà đổi nhà cung cấp: xin đồng ý lại với nhà cung cấp mới.
+          onChanged: (v) => enabled && v != null && v != current
+              ? _setEnabled(true, provider: v, providerName: nameOf(v))
+              : null,
+        ),
       if (isOwner)
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Cho phép dùng trợ lý AI'),
-          subtitle: const Text('Gửi số liệu tổng hợp tới Anthropic (Claude) khi hỏi', style: _muted),
+          subtitle: Text('Gửi số liệu tổng hợp tới ${nameOf(current)} khi hỏi', style: _muted),
           value: enabled,
-          onChanged: _setEnabled,
+          onChanged: (v) => _setEnabled(v, provider: current, providerName: nameOf(current)),
         ),
       if (!enabled && !isOwner) const Text('Chủ trang trại chưa bật trợ lý AI.', style: _muted),
+      if (enabled && !isOwner) Text('Đang dùng ${nameOf(current)}${model == null ? '' : ' · $model'}', style: _muted),
       if (enabled) ...[
         TextField(
           controller: _question,

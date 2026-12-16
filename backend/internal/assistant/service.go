@@ -34,10 +34,13 @@ var (
 )
 
 type Options struct {
-	LLM        LLM // nil = chưa cấu hình (không có khóa API)
-	DailyLimit int
-	Now        func() time.Time
-	Log        *slog.Logger
+	// Providers là các nhà cung cấp đã cấu hình khóa API; rỗng = tắt AI.
+	Providers []Provider
+	// DefaultProvider được chọn sẵn khi chủ trang trại chưa chọn (AI_PROVIDER).
+	DefaultProvider string
+	DailyLimit      int
+	Now             func() time.Time
+	Log             *slog.Logger
 }
 
 type Service struct {
@@ -59,19 +62,53 @@ func NewService(db *pgxpool.Pool, fin *finance.Service, o Options) *Service {
 	return &Service{db: db, fin: fin, o: o}
 }
 
+func (s *Service) provider(id string) *Provider {
+	for i := range s.o.Providers {
+		if s.o.Providers[i].ID == id {
+			return &s.o.Providers[i]
+		}
+	}
+	return nil
+}
+
+// defaultProvider: AI_PROVIDER nếu đã cấu hình, không thì nhà cung cấp đầu tiên có khóa.
+func (s *Service) defaultProvider() string {
+	if s.provider(s.o.DefaultProvider) != nil {
+		return s.o.DefaultProvider
+	}
+	if len(s.o.Providers) > 0 {
+		return s.o.Providers[0].ID
+	}
+	return ""
+}
+
 type Status struct {
-	Available  bool       `json:"available"` // server đã cấu hình AI
-	Enabled    bool       `json:"enabled"`   // chủ trang trại đã bật
+	Available bool       `json:"available"` // server đã cấu hình ít nhất một nhà cung cấp
+	Providers []Provider `json:"providers"` // các nhà cung cấp chủ trang trại chọn được
+	Provider  string     `json:"provider"`  // nhà cung cấp đang chọn (đã đồng ý, hoặc mặc định khi chưa bật)
+	// Enabled: đã bật và nhà cung cấp đã đồng ý vẫn còn được cấu hình trên server.
+	Enabled    bool       `json:"enabled"`
 	ConsentAt  *time.Time `json:"consent_at"`
 	DailyLimit int        `json:"daily_limit"`
 	UsedToday  int        `json:"used_today"`
 }
 
 func (s *Service) Status(ctx context.Context, farmID uuid.UUID) (*Status, error) {
-	st := &Status{Available: s.o.LLM != nil, DailyLimit: s.o.DailyLimit}
-	err := s.db.QueryRow(ctx, `SELECT enabled, consent_at FROM farm_ai_settings WHERE farm_id=$1`, farmID).Scan(&st.Enabled, &st.ConsentAt)
+	st := &Status{Available: len(s.o.Providers) > 0, Providers: s.o.Providers, DailyLimit: s.o.DailyLimit}
+	if st.Providers == nil {
+		st.Providers = []Provider{}
+	}
+	var provider *string
+	err := s.db.QueryRow(ctx, `SELECT enabled, provider, consent_at FROM farm_ai_settings WHERE farm_id=$1`, farmID).
+		Scan(&st.Enabled, &provider, &st.ConsentAt)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
+	}
+	if provider != nil && s.provider(*provider) != nil {
+		st.Provider = *provider
+	} else {
+		// Nhà cung cấp đã đồng ý không còn trên server: phải chọn và đồng ý lại.
+		st.Enabled, st.ConsentAt, st.Provider = false, nil, s.defaultProvider()
 	}
 	st.UsedToday, err = s.usedToday(ctx, farmID)
 	return st, err
@@ -85,13 +122,25 @@ func (s *Service) usedToday(ctx context.Context, farmID uuid.UUID) (int, error) 
 	return n, err
 }
 
-// SetEnabled: bật là chủ trang trại đồng ý gửi số liệu tổng hợp tới nhà cung cấp AI; ghi lại ai và lúc nào.
-func (s *Service) SetEnabled(ctx context.Context, farmID, userID uuid.UUID, enabled bool) (*Status, error) {
-	_, err := s.db.Exec(ctx, `INSERT INTO farm_ai_settings (farm_id, enabled, consent_by, consent_at, updated_at)
-		VALUES ($1, $2, CASE WHEN $2 THEN $3::uuid END, CASE WHEN $2 THEN now() END, now())
-		ON CONFLICT (farm_id) DO UPDATE SET enabled=EXCLUDED.enabled,
-			consent_by=CASE WHEN EXCLUDED.enabled THEN EXCLUDED.consent_by END,
-			consent_at=CASE WHEN EXCLUDED.enabled THEN EXCLUDED.consent_at END, updated_at=now()`, farmID, enabled, userID)
+// SetEnabled: bật là chủ trang trại đồng ý gửi số liệu tổng hợp tới đúng nhà cung cấp đã chọn; ghi lại ai và lúc nào.
+// provider rỗng khi bật = nhà cung cấp mặc định.
+func (s *Service) SetEnabled(ctx context.Context, farmID, userID uuid.UUID, enabled bool, provider string) (*Status, error) {
+	if enabled {
+		if provider == "" {
+			provider = s.defaultProvider()
+		}
+		if s.provider(provider) == nil {
+			return nil, httpx.Validation("Nhà cung cấp AI chưa được cấu hình trên máy chủ", map[string]string{"provider": "unavailable"})
+		}
+	}
+	var p *string
+	if enabled {
+		p = &provider
+	}
+	_, err := s.db.Exec(ctx, `INSERT INTO farm_ai_settings (farm_id, enabled, provider, consent_by, consent_at, updated_at)
+		VALUES ($1, $2, $4, CASE WHEN $2 THEN $3::uuid END, CASE WHEN $2 THEN now() END, now())
+		ON CONFLICT (farm_id) DO UPDATE SET enabled=EXCLUDED.enabled, provider=EXCLUDED.provider,
+			consent_by=EXCLUDED.consent_by, consent_at=EXCLUDED.consent_at, updated_at=now()`, farmID, enabled, userID, p)
 	if err != nil {
 		return nil, err
 	}
@@ -117,6 +166,7 @@ type Conversation struct {
 	OrchardID *uuid.UUID `json:"orchard_id"`
 	Question  string     `json:"question"`
 	Answer    string     `json:"answer"`
+	Provider  string     `json:"provider"`
 	Model     string     `json:"model"`
 	AskedBy   string     `json:"asked_by"`
 	CreatedAt time.Time  `json:"created_at"`
@@ -130,7 +180,7 @@ func (s *Service) Ask(ctx context.Context, farmID, userID uuid.UUID, in AskInput
 	if utf8.RuneCountInString(q) > maxQuestionRunes {
 		return nil, httpx.Validation("Câu hỏi tối đa 500 ký tự", map[string]string{"question": "too_long"})
 	}
-	if s.o.LLM == nil {
+	if len(s.o.Providers) == 0 {
 		return nil, ErrNotConfigured
 	}
 	st, err := s.Status(ctx, farmID)
@@ -151,23 +201,27 @@ func (s *Service) Ask(ctx context.Context, farmID, userID uuid.UUID, in AskInput
 	if err != nil {
 		return nil, err
 	}
-	reply, err := s.o.LLM.Answer(ctx, systemPrompt, prompt)
+	prov := s.provider(st.Provider)
+	reply, err := prov.llm.Answer(ctx, systemPrompt, prompt)
 	if errors.Is(err, ErrRefused) {
 		return nil, ErrAIRefused
 	}
 	if err != nil {
-		s.o.Log.Error("assistant: llm call failed", "farm_id", farmID, "err", err)
+		s.o.Log.Error("assistant: llm call failed", "farm_id", farmID, "provider", prov.ID, "err", err)
 		return nil, ErrAIUnavailable
 	}
-	c := &Conversation{ID: uuid.New(), OrchardID: in.OrchardID, Question: q, Answer: reply.Text, Model: reply.Model, Findings: findings}
-	err = s.db.QueryRow(ctx, `INSERT INTO ai_conversations (id, farm_id, user_id, orchard_id, question, answer, model, input_tokens, output_tokens)
-		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING created_at, (SELECT full_name FROM users WHERE id=$3)`,
-		c.ID, farmID, userID, in.OrchardID, q, reply.Text, reply.Model, reply.InputTokens, reply.OutputTokens).Scan(&c.CreatedAt, &c.AskedBy)
+	c := &Conversation{ID: uuid.New(), OrchardID: in.OrchardID, Question: q, Answer: reply.Text, Provider: prov.ID, Model: reply.Model,
+		Findings: findings}
+	err = s.db.QueryRow(ctx, `INSERT INTO ai_conversations (id, farm_id, user_id, orchard_id, question, answer, provider, model,
+			input_tokens, output_tokens)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING created_at, (SELECT full_name FROM users WHERE id=$3)`,
+		c.ID, farmID, userID, in.OrchardID, q, reply.Text, prov.ID, reply.Model, reply.InputTokens, reply.OutputTokens).
+		Scan(&c.CreatedAt, &c.AskedBy)
 	return c, err
 }
 
 func (s *Service) History(ctx context.Context, farmID uuid.UUID) ([]Conversation, error) {
-	rows, err := s.db.Query(ctx, `SELECT c.id, c.orchard_id, c.question, c.answer, c.model, COALESCE(u.full_name, ''), c.created_at
+	rows, err := s.db.Query(ctx, `SELECT c.id, c.orchard_id, c.question, c.answer, c.provider, c.model, COALESCE(u.full_name, ''), c.created_at
 		FROM ai_conversations c LEFT JOIN users u ON u.id=c.user_id
 		WHERE c.farm_id=$1 ORDER BY c.created_at DESC LIMIT $2`, farmID, historyLimit)
 	if err != nil {
@@ -175,7 +229,7 @@ func (s *Service) History(ctx context.Context, farmID uuid.UUID) ([]Conversation
 	}
 	out, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Conversation, error) {
 		var c Conversation
-		err := r.Scan(&c.ID, &c.OrchardID, &c.Question, &c.Answer, &c.Model, &c.AskedBy, &c.CreatedAt)
+		err := r.Scan(&c.ID, &c.OrchardID, &c.Question, &c.Answer, &c.Provider, &c.Model, &c.AskedBy, &c.CreatedAt)
 		return c, err
 	})
 	if out == nil {

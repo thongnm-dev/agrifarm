@@ -10,11 +10,22 @@ import 'package:material_ui/material_ui.dart';
 
 class _FakeApi implements AssistantApi {
   bool enabled = true;
+  String provider = 'anthropic';
   final asked = <String>[];
 
   @override
   Future<Map<String, dynamic>> status() async =>
-      {'available': true, 'enabled': enabled, 'daily_limit': 20, 'used_today': asked.length};
+      {
+        'available': true,
+        'enabled': enabled,
+        'provider': provider,
+        'providers': [
+          {'id': 'anthropic', 'name': 'Anthropic (Claude)', 'model': 'claude-opus-5-5'},
+          {'id': 'gemini', 'name': 'Google (Gemini)', 'model': 'gemini-4-argon'},
+        ],
+        'daily_limit': 20,
+        'used_today': asked.length,
+      };
 
   @override
   Future<List<Map<String, dynamic>>> checks(String? orchardId) async => [
@@ -33,8 +44,9 @@ class _FakeApi implements AssistantApi {
   Future<List<Map<String, dynamic>>> history() async => [];
 
   @override
-  Future<Map<String, dynamic>> setEnabled(bool v) async {
+  Future<Map<String, dynamic>> setEnabled(bool v, {String? provider}) async {
     enabled = v;
+    if (provider != null) this.provider = provider;
     return status();
   }
 
@@ -74,6 +86,16 @@ void main() {
     await tester.tap(find.text('Rà soát tổng quát').first);
     await tester.pumpAndSettle();
     expect(api.asked.last, '');
+
+    // Đổi sang Gemini: hỏi đồng ý lại, đồng ý thì lưu nhà cung cấp mới.
+    await tester.tap(find.text('Anthropic (Claude) · claude-opus-5-5'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Google (Gemini) · gemini-4-argon').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Dùng Google (Gemini)?'), findsOneWidget);
+    await tester.tap(find.text('Đồng ý và bật'));
+    await tester.pumpAndSettle();
+    expect(api.provider, 'gemini');
   });
 
   test('bỏ dấu markdown khỏi câu trả lời', () {
