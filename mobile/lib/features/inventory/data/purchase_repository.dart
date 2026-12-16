@@ -13,6 +13,8 @@ class PurchaseLineDraft {
     required this.unitCode,
     required this.unitPrice,
     required this.baseQuantity,
+    this.lotCode,
+    this.expiresOn,
   });
 
   final String productId;
@@ -24,6 +26,10 @@ class PurchaseLineDraft {
   /// Đơn giá theo đơn vị đã chọn.
   final double unitPrice;
   final double baseQuantity;
+
+  /// Lô hàng (tùy chọn): mã lô và hạn dùng yyyy-MM-dd.
+  final String? lotCode;
+  final String? expiresOn;
 
   double get amount => (quantity * unitPrice).roundToDouble();
 }
@@ -40,6 +46,7 @@ class PurchaseRepository {
     required bool openingBalance,
     required List<PurchaseLineDraft> lines,
     String? supplierId,
+    String? warehouseId,
     String? supplierName,
     bool onCredit = false,
     String? dueOn,
@@ -71,6 +78,7 @@ class PurchaseRepository {
           'purchased_on': purchasedOn,
           'is_opening_balance': openingBalance,
           'supplier_id': supplierId,
+          'warehouse_id': warehouseId,
           'supplier_name': supplierName,
           // Mua chịu: tiền ra khi trả nhà cung cấp (sổ công nợ), không phải ngày nhập.
           'paid_on': openingBalance || onCredit ? null : purchasedOn,
@@ -84,6 +92,8 @@ class PurchaseRepository {
                 'quantity': l.quantity.toString(),
                 'unit_id': l.unitId,
                 'unit_price': l.unitPrice.toStringAsFixed(0),
+                'lot_code': l.lotCode,
+                'expires_on': l.expiresOn,
               },
           ],
         },

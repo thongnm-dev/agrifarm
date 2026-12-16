@@ -73,6 +73,10 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 			VALUES ($1,$2,$3,'OWNER',true)`, uuid.New(), id, userID); err != nil {
 			return err
 		}
+		if _, err := tx.Exec(ctx, `INSERT INTO warehouses (id, farm_id, name, is_default) VALUES ($1,$2,'Kho chung',true)`,
+			uuid.New(), id); err != nil {
+			return err
+		}
 		return seedDefaults(ctx, tx, id)
 	})
 	if err != nil {

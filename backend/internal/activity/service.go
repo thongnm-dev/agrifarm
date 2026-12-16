@@ -442,9 +442,15 @@ func (s *Service) confirm(ctx context.Context, tx pgx.Tx, farmID, id uuid.UUID) 
 				continue
 			}
 			txnID := uuid.New()
+			// Vật tư dùng cho vườn có kho riêng được xuất từ kho đó, còn lại từ kho chung (Phase 2).
+			wh, err := inventory.OrchardWarehouse(ctx, tx, &t.orchardID)
+			if err != nil {
+				return err
+			}
 			if _, err := tx.Exec(ctx, `INSERT INTO inventory_transactions (id, farm_id, product_id, txn_type, occurred_on, base_quantity,
-				source_type, source_id, orchard_id, block_id, crop_cycle_id) VALUES ($1,$2,$3,'ISSUE',$4::date,$5,'activity_product',$6,$7,$8,$9)`,
-				txnID, farmID, l.product, on, parts[i].Neg(), l.id, t.orchardID, t.blockID, t.cycleID); err != nil {
+				source_type, source_id, orchard_id, block_id, crop_cycle_id, warehouse_id)
+				VALUES ($1,$2,$3,'ISSUE',$4::date,$5,'activity_product',$6,$7,$8,$9,$10)`,
+				txnID, farmID, l.product, on, parts[i].Neg(), l.id, t.orchardID, t.blockID, t.cycleID, wh); err != nil {
 				return err
 			}
 			// Số tiền được RecostProduct điền theo giá bình quân.

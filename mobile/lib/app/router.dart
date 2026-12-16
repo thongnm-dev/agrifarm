@@ -8,7 +8,9 @@ import '../features/activity/presentation/activity_list.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/inventory/presentation/duplicate_products_screen.dart';
 import '../features/inventory/presentation/purchase_form_screen.dart';
+import '../features/inventory/presentation/order_screens.dart';
 import '../features/inventory/presentation/stock_screen.dart';
+import '../features/inventory/presentation/warehouse_screens.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
@@ -109,6 +111,17 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => ActivityLogScreen(orchardId: s.pathParameters['id'], title: 'Nhật ký vườn'),
       ),
       GoRoute(path: '/stock', builder: (_, _) => const StockScreen()),
+      GoRoute(
+        path: '/stock/lots',
+        builder: (_, s) => LotsScreen(expiringOnly: s.uri.queryParameters['expiring'] == '1'),
+      ),
+      GoRoute(path: '/warehouses', builder: (_, _) => const WarehousesScreen()),
+      GoRoute(path: '/purchase-orders', builder: (_, _) => const PurchaseOrdersScreen()),
+      GoRoute(path: '/purchase-orders/new', builder: (_, _) => const PurchaseOrderFormScreen()),
+      GoRoute(
+        path: '/purchase-orders/:id',
+        builder: (_, s) => PurchaseOrderDetailScreen(orderId: s.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/finance/new',
         builder: (_, s) => TransactionFormScreen(
