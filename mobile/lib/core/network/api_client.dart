@@ -91,6 +91,18 @@ class ApiClient {
             'Idempotency-Key': ?idempotencyKey,
           })));
 
+  /// Tải file (PDF/Excel). Trả về nội dung và tên file server gợi ý.
+  Future<({List<int> bytes, String? filename})> getBytes(String path, {Map<String, dynamic>? query}) async {
+    try {
+      final res = await _dio.get<List<int>>(path, queryParameters: query, options: Options(responseType: ResponseType.bytes));
+      final cd = res.headers.value('content-disposition') ?? '';
+      final m = RegExp(r'filename="?([^";]+)"?').firstMatch(cd);
+      return (bytes: res.data ?? const <int>[], filename: m?.group(1));
+    } on DioException catch (e) {
+      throw ApiException.fromDio(e);
+    }
+  }
+
   Future<Map<String, dynamic>> put(String path, {Object? body}) =>
       _send(() => _dio.put(path, data: body));
 

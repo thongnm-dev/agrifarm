@@ -13,6 +13,7 @@ import (
 	"github.com/thongnm-dev/agrifarm/backend/internal/auth"
 	"github.com/thongnm-dev/agrifarm/backend/internal/config"
 	"github.com/thongnm-dev/agrifarm/backend/internal/cropcycle"
+	"github.com/thongnm-dev/agrifarm/backend/internal/export"
 	"github.com/thongnm-dev/agrifarm/backend/internal/farm"
 	"github.com/thongnm-dev/agrifarm/backend/internal/finance"
 	"github.com/thongnm-dev/agrifarm/backend/internal/harvest"
@@ -45,7 +46,9 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
 	cycleH := cropcycle.NewHandler(cropcycle.NewService(db))
 	inventoryH := inventory.NewHandler(inventory.NewService(db))
 	activityH := activity.NewHandler(activity.NewService(db))
-	financeH := finance.NewHandler(finance.NewService(db))
+	finSvc := finance.NewService(db)
+	financeH := finance.NewHandler(finSvc)
+	exportH := export.NewHandler(export.NewService(db), finSvc)
 	harvestH := harvest.NewHandler(harvest.NewService(db))
 	salesH := sales.NewHandler(sales.NewService(db))
 	syncH := syncapi.NewHandler(db)
@@ -67,6 +70,7 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
 	inventoryH.Register(farmScoped)
 	activityH.Register(farmScoped)
 	financeH.Register(farmScoped)
+	exportH.Register(farmScoped)
 	harvestH.Register(farmScoped)
 	salesH.Register(farmScoped)
 	syncH.Register(farmScoped)

@@ -27,6 +27,7 @@ import '../features/orchard/presentation/orchard_form_screen.dart';
 import '../features/orchard/presentation/orchard_list_screen.dart';
 import '../features/sales/presentation/sale_detail_screen.dart';
 import '../features/sales/presentation/sale_form_screen.dart';
+import '../features/settings/presentation/diary_export_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/sync/presentation/sync_status_screen.dart';
 import 'app_shell.dart';
@@ -68,6 +69,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/sync', builder: (_, _) => const SyncStatusScreen()),
       GoRoute(path: '/settings/members', builder: (_, _) => const MembersScreen()),
       GoRoute(path: '/settings/allocation', builder: (_, _) => const AllocationScreen()),
+      GoRoute(
+        path: '/settings/diary-export',
+        builder: (_, s) => DiaryExportScreen(orchardId: s.uri.queryParameters['orchard']),
+      ),
       GoRoute(path: '/seasons', builder: (_, s) => SeasonListScreen(orchardId: s.uri.queryParameters['orchard'])),
       GoRoute(path: '/seasons/:id', builder: (_, s) => SeasonReportScreen(cycleId: s.pathParameters['id']!)),
       GoRoute(path: '/settings/duplicates', builder: (_, _) => const DuplicateProductsScreen()),
