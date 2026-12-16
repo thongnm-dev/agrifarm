@@ -7,6 +7,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
 import '../../iot/presentation/orchard_iot.dart';
+import '../../task/presentation/task_widgets.dart';
 import 'orchard_card.dart';
 import 'orchard_providers.dart';
 
@@ -69,6 +70,7 @@ class OrchardListScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
               ],
+              const TodayRemindersCard(),
             ],
           );
         },

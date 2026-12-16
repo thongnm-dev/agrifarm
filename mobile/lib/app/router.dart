@@ -35,6 +35,8 @@ import '../features/settings/presentation/diary_export_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/sync/presentation/sync_status_screen.dart';
 import '../features/weather/presentation/weather_screen.dart';
+import '../features/notifications/notifications_screen.dart';
+import '../features/task/presentation/task_screens.dart';
 import 'app_shell.dart';
 
 /// Màn chờ khi đang đọc phiên đăng nhập.
@@ -81,13 +83,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/seasons', builder: (_, s) => SeasonListScreen(orchardId: s.uri.queryParameters['orchard'])),
       GoRoute(path: '/seasons/:id', builder: (_, s) => SeasonReportScreen(cycleId: s.pathParameters['id']!)),
       GoRoute(path: '/settings/duplicates', builder: (_, _) => const DuplicateProductsScreen()),
-      GoRoute(
-        path: '/notifications',
-        builder: (_, _) => Scaffold(
-          appBar: AppBar(title: const Text('Thông báo')),
-          body: const Center(child: Text('Chưa có thông báo')),
-        ),
-      ),
+      GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
+      GoRoute(path: '/tasks', builder: (_, s) => TaskListScreen(orchardId: s.uri.queryParameters['orchard'])),
+      GoRoute(path: '/tasks/new', builder: (_, s) => TaskFormScreen(orchardId: s.uri.queryParameters['orchard'])),
+      GoRoute(path: '/tasks/:id/edit', builder: (_, s) => TaskFormScreen(taskId: s.pathParameters['id'])),
       GoRoute(path: '/orchards/new', builder: (_, _) => const OrchardFormScreen()),
       GoRoute(
         path: '/orchards/:id/edit',
@@ -97,8 +96,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/weather/advisory-rule', builder: (_, _) => const AdvisoryRuleScreen()),
       GoRoute(
         path: '/activities/new',
-        builder: (_, s) =>
-            ActivityFormScreen(typeCode: s.uri.queryParameters['type'], orchardId: s.uri.queryParameters['orchard']),
+        builder: (_, s) => ActivityFormScreen(
+          typeCode: s.uri.queryParameters['type'],
+          orchardId: s.uri.queryParameters['orchard'],
+          taskId: s.uri.queryParameters['task'],
+        ),
       ),
       GoRoute(path: '/activities', builder: (_, _) => const ActivityLogScreen()),
       GoRoute(

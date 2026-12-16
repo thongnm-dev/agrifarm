@@ -6,6 +6,7 @@ import '../../app/theme.dart';
 import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/presentation/auth_controller.dart';
 import 'sync_status_indicator.dart';
+import '../../features/notifications/notifications_screen.dart';
 
 /// Thanh trên cùng của các màn chính: logo, chỉ báo đồng bộ, thông báo, ảnh đại diện.
 class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
@@ -18,6 +19,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider).value;
     final name = auth is SignedIn ? auth.fullName : '';
+    final notifications = auth is SignedIn && auth.farm != null ? ref.watch(notificationCountProvider) : 0;
     return AppBar(
       toolbarHeight: 60,
       titleSpacing: 16,
@@ -33,7 +35,11 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
         IconButton(
           tooltip: 'Thông báo',
           onPressed: () => context.push('/notifications'),
-          icon: const Icon(Icons.notifications_none),
+          icon: Badge(
+            isLabelVisible: notifications > 0,
+            label: Text('$notifications'),
+            child: const Icon(Icons.notifications_none),
+          ),
         ),
         Padding(
           padding: const EdgeInsets.only(right: 12),

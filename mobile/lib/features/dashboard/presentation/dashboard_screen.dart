@@ -15,6 +15,7 @@ import '../../iot/presentation/orchard_iot.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
+import '../../task/presentation/task_widgets.dart';
 import '../../weather/data/weather_repository.dart';
 import '../../weather/presentation/weather_widgets.dart';
 
@@ -178,6 +179,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 subtitle: Text('Kết nối mạng để tải tổng thu chi mùa vụ.'),
               ),
             ),
+          UpcomingTasksCard(orchardId: scope),
           const SizedBox(height: 12),
           Text('Giai đoạn hiện tại', style: title),
           const SizedBox(height: 4),

@@ -157,6 +157,30 @@ class LedgerRecords extends Table with SyncColumns {
   TextColumn get data => text().withDefault(const Constant('{}'))();
 }
 
+/// Việc cần làm / nhắc việc (Phase 2). Đồng bộ như hoạt động; `data` là JSON server trả về.
+@DataClassName('TaskRow')
+class Tasks extends Table with SyncColumns {
+  TextColumn get orchardId => text().nullable()();
+  TextColumn get orchardName => text().nullable()();
+  TextColumn get title => text()();
+  TextColumn get activityTypeCode => text().nullable()();
+  TextColumn get activityTypeName => text().nullable()();
+
+  /// yyyy-MM-dd và HH:mm theo giờ địa phương.
+  TextColumn get dueOn => text()();
+  TextColumn get dueTime => text().nullable()();
+  IntColumn get repeatDays => integer().nullable()();
+  TextColumn get assigneeId => text().nullable()();
+  TextColumn get assigneeName => text().nullable()();
+  TextColumn get notes => text().nullable()();
+
+  /// OPEN | DONE | CANCELLED
+  TextColumn get status => text().withDefault(const Constant('OPEN'))();
+  DateTimeColumn get doneAt => dateTime().nullable()();
+  TextColumn get doneByName => text().nullable()();
+  TextColumn get activityId => text().nullable()();
+}
+
 /// Bản lưu gần nhất của các số liệu tổng hợp chỉ server tính được (Tổng quan, Thu chi, báo cáo),
 /// để vẫn xem được khi mất mạng, kèm thời điểm cập nhật.
 class CachedResponses extends Table {
@@ -194,6 +218,7 @@ class SyncOutbox extends Table {
     CropCycles,
     Activities,
     LedgerRecords,
+    Tasks,
     CachedResponses,
     SyncOutbox,
   ],
@@ -202,7 +227,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openEncryptedDatabase());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -222,6 +247,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 4) {
         await m.addColumn(orchards, orchards.latitude);
         await m.addColumn(orchards, orchards.longitude);
+      }
+      if (from < 5) {
+        await m.createTable(tasks);
       }
     },
   );

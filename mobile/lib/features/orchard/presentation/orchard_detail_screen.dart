@@ -14,6 +14,7 @@ import '../../finance/domain/finance.dart';
 import '../../harvest/presentation/harvest_section.dart';
 import '../../iot/presentation/orchard_iot.dart';
 import '../../shared_providers.dart';
+import '../../task/presentation/task_widgets.dart';
 import '../../weather/presentation/weather_widgets.dart';
 import '../domain/orchard.dart';
 import 'orchard_card.dart';
@@ -70,6 +71,7 @@ class OrchardDetailScreen extends ConsumerWidget {
               OrchardWeatherCard(orchardId: orchardId, hasLocation: o.hasLocation),
               OrchardIotCard(orchardId: orchardId),
               CropCycleCard(orchardId: orchardId),
+              UpcomingTasksCard(orchardId: orchardId),
               const SizedBox(height: 20),
               _SectionHeader(
                 title: 'Hoạt động gần đây',

@@ -23,6 +23,7 @@ import (
 	"github.com/thongnm-dev/agrifarm/backend/internal/orchard"
 	"github.com/thongnm-dev/agrifarm/backend/internal/sales"
 	"github.com/thongnm-dev/agrifarm/backend/internal/syncapi"
+	"github.com/thongnm-dev/agrifarm/backend/internal/task"
 	"github.com/thongnm-dev/agrifarm/backend/internal/weather"
 )
 
@@ -92,6 +93,7 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 		wp = weatherProvider(cfg)
 	}
 	weatherH := weather.NewHandler(weather.NewService(db, wp, weather.Options{TTL: cfg.WeatherTTL, Now: o.Now, Log: log}))
+	taskH := task.NewHandler(task.NewService(db))
 	syncH := syncapi.NewHandler(db)
 	syncH.SetRouter(r)
 
@@ -116,6 +118,7 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 	salesH.Register(farmScoped)
 	iotH.Register(farmScoped)
 	weatherH.Register(farmScoped)
+	taskH.Register(farmScoped)
 	syncH.Register(farmScoped)
 	return r
 }
