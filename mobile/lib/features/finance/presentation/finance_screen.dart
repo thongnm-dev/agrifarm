@@ -122,6 +122,11 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                 onPressed: () => context.push('/analytics/seasons'),
               ),
               ActionChip(
+                avatar: const Icon(Icons.show_chart, size: 18),
+                label: const Text('Xu hướng'),
+                onPressed: () => context.push('/analytics/trends'),
+              ),
+              ActionChip(
                 avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
                 label: const Text('Công nợ'),
                 onPressed: () => context.push('/ledgers'),

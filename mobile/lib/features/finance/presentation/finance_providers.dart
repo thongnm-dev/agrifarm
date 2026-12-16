@@ -111,3 +111,15 @@ final seasonAnalyticsProvider = FutureProvider.autoDispose.family<Cached<Map<Str
         query: {'orchard_id': ?orchardId},
       );
 });
+
+/// Xu hướng theo tháng và bất thường (Phase 5).
+final trendsProvider = FutureProvider.autoDispose.family<Cached<Map<String, dynamic>>?, String?>((ref, orchardId) {
+  final farm = ref.watch(currentFarmProvider);
+  return ref
+      .watch(financeRepositoryProvider)
+      .cachedGet(
+        'trends:${farm.id}:${orchardId ?? 'all'}',
+        '/farms/${farm.id}/analytics/trends',
+        query: {'orchard_id': ?orchardId},
+      );
+});

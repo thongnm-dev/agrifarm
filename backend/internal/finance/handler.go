@@ -38,6 +38,30 @@ func (h *Handler) Register(g *gin.RouterGroup) {
 	g.GET("/reports/labor", scoped(h, h.svc.Labor))
 	g.GET("/reports/sales", scoped(h, h.svc.Sales))
 	g.GET("/analytics/seasons", h.seasonAnalytics)
+	g.GET("/analytics/trends", h.trends)
+}
+
+// trends: chuỗi theo tháng, so cùng kỳ và bất thường (Phase 5).
+func (h *Handler) trends(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	orchard, ok := optUUID(c, "orchard_id")
+	if !ok {
+		return
+	}
+	months := 0
+	if v := c.Query("months"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			httpx.Abort(c, httpx.Validation("months không hợp lệ", map[string]string{"months": "invalid"}))
+			return
+		}
+		months = n
+	}
+	r, err := h.svc.Trends(c, m.FarmID, orchard, months)
+	respond(c, http.StatusOK, r, err)
 }
 
 // seasonAnalytics: so sánh nhiều mùa vụ (Phase 5), tùy chọn lọc một vườn.

@@ -170,11 +170,16 @@ class _MonthBarsState extends State<MonthBars> {
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(
-                          pts[i].shortLabel,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: _selected == i ? FontWeight.w800 : FontWeight.w400,
+                        // Một dòng, thu nhỏ khi cột hẹp (12 tháng trên màn nhỏ).
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            pts[i].shortLabel,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: _selected == i ? FontWeight.w800 : FontWeight.w400,
+                            ),
                           ),
                         ),
                       ],
