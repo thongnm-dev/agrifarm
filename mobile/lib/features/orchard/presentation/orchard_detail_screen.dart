@@ -29,17 +29,16 @@ class OrchardDetailScreen extends ConsumerWidget {
     final orchard = ref.watch(orchardProvider(orchardId));
     final blocks = ref.watch(blocksProvider(orchardId));
     final recent = ref.watch(activitiesProvider(orchardId)).value ?? const [];
+    final role = ref.watch(currentFarmProvider).role;
     return Scaffold(
       appBar: AppBar(title: Text(orchard.value?.name ?? 'Chi tiết vườn')),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showQuickActions(
-          context,
-          orchardId: orchardId,
-          money: canSeeMoney(ref.read(currentFarmProvider).role),
-        ),
-        icon: const Icon(Icons.add),
-        label: const Text('Ghi nhận'),
-      ),
+      floatingActionButton: canWrite(role)
+          ? FloatingActionButton.extended(
+              onPressed: () => showQuickActions(context, orchardId: orchardId, role: role),
+              icon: const Icon(Icons.add),
+              label: const Text('Ghi nhận'),
+            )
+          : null,
       body: orchard.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),
@@ -74,7 +73,7 @@ class OrchardDetailScreen extends ConsumerWidget {
               const SizedBox(height: 12),
               _SectionHeader(
                 title: 'Khu vực',
-                action: 'Thêm khu vực',
+                action: canConfirm(role) ? 'Thêm khu vực' : null,
                 onTap: () => context.push('/orchards/$orchardId/blocks/new'),
               ),
               ...blocks.when(
@@ -104,7 +103,7 @@ class OrchardDetailScreen extends ConsumerWidget {
 class _SectionHeader extends StatelessWidget {
   const _SectionHeader({required this.title, required this.action, required this.onTap});
   final String title;
-  final String action;
+  final String? action;
   final VoidCallback onTap;
 
   @override
@@ -113,7 +112,7 @@ class _SectionHeader extends StatelessWidget {
       Expanded(
         child: Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
       ),
-      TextButton(onPressed: onTap, child: Text(action)),
+      if (action != null) TextButton(onPressed: onTap, child: Text(action!)),
     ],
   );
 }

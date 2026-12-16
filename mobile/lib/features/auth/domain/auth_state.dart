@@ -22,11 +22,13 @@ class SignedIn extends AuthState {
   final String fullName;
   final String phone;
 
-  /// Phase 1 giả định mỗi người dùng một trang trại; null = cần onboarding (WF-21).
+  /// Trang trại đang dùng (người dùng có thể thuộc nhiều trang trại); null = cần onboarding (WF-21).
   final Farm? farm;
 
   bool get needsOnboarding => farm == null;
 
   SignedIn withFarm(Farm f) =>
       SignedIn(userId: userId, fullName: fullName, phone: phone, farm: f);
+
+  SignedIn withoutFarm() => SignedIn(userId: userId, fullName: fullName, phone: phone);
 }

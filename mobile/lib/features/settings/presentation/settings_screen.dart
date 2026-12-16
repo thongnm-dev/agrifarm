@@ -6,6 +6,9 @@ import '../../../core/config/env.dart';
 import '../../../core/sync/sync_providers.dart';
 import '../../auth/domain/auth_state.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../farm/domain/farm.dart';
+import '../../finance/domain/finance.dart';
+import '../../members/presentation/invitations_card.dart';
 
 /// WF-17 Cài đặt (tab 5). Nhóm "Kho và danh mục" thêm cùng module kho.
 class SettingsScreen extends ConsumerWidget {
@@ -32,13 +35,70 @@ class SettingsScreen extends ConsumerWidget {
     if (ok == true) await ref.read(authControllerProvider.notifier).logout();
   }
 
+  Future<void> _switchFarm(BuildContext context, WidgetRef ref, Farm current) async {
+    final farms = await ref.read(farmRepositoryProvider).localFarms();
+    if (!context.mounted) return;
+    if (farms.length < 2) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Bạn chỉ thuộc một trang trại. Lời mời mới sẽ hiện ở đầu màn Cài đặt.')),
+      );
+      return;
+    }
+    final picked = await showModalBottomSheet<Farm>(
+      context: context,
+      useSafeArea: true,
+      builder: (ctx) => Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ListTile(title: Text('Chọn trang trại', style: TextStyle(fontWeight: FontWeight.w700))),
+          for (final f in farms)
+            ListTile(
+              leading: Icon(f.id == current.id ? Icons.radio_button_checked : Icons.radio_button_unchecked),
+              title: Text(f.name),
+              subtitle: Text(roleLabels[f.role] ?? f.role),
+              onTap: () => Navigator.pop(ctx, f),
+            ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
+    if (picked != null && picked.id != current.id) {
+      await ref.read(authControllerProvider.notifier).switchFarm(picked);
+      if (context.mounted) context.go('/');
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider).value;
     final user = auth is SignedIn ? auth : null;
+    final farm = ref.watch(currentFarmProvider);
+    final manage = canConfirm(farm.role);
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
+        const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: InvitationsCard()),
+        const _Header('Quản lý trang trại'),
+        ListTile(
+          leading: const Icon(Icons.home_work_outlined),
+          title: Text(farm.name),
+          subtitle: Text('Vai trò của bạn: ${roleLabels[farm.role] ?? farm.role}'),
+          trailing: const Icon(Icons.swap_horiz),
+          onTap: () => _switchFarm(context, ref, farm),
+        ),
+        ListTile(
+          leading: const Icon(Icons.group_outlined),
+          title: const Text('Thành viên và phân quyền'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/settings/members'),
+        ),
+        if (canManageFarm(farm.role))
+          ListTile(
+            leading: const Icon(Icons.merge_type),
+            title: const Text('Gộp sản phẩm trùng'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/settings/duplicates'),
+          ),
         const _Header('Kho và danh mục'),
         ListTile(
           leading: const Icon(Icons.inventory_2_outlined),
@@ -47,12 +107,14 @@ class SettingsScreen extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/stock'),
         ),
+        if (manage)
         ListTile(
           leading: const Icon(Icons.add_shopping_cart),
           title: const Text('Nhập kho'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/purchases/new'),
         ),
+        if (manage)
         ListTile(
           leading: const Icon(Icons.playlist_add),
           title: const Text('Vật tư đang có (tồn đầu kỳ)'),

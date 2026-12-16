@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../finance/domain/finance.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
@@ -425,13 +426,16 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                   child: const Text('Lưu nháp'),
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: _saving ? null : () => _save(confirm: true),
-                  child: const Text('LƯU & XÁC NHẬN'),
+              // Công nhân chỉ lưu nháp; quản lý hoặc chủ vườn xác nhận sau (ADR mục 5).
+              if (canConfirm(ref.watch(currentFarmProvider).role)) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  child: FilledButton(
+                    onPressed: _saving ? null : () => _save(confirm: true),
+                    child: const Text('LƯU & XÁC NHẬN'),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
         ],

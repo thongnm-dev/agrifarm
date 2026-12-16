@@ -181,7 +181,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/orchards/${o.id}'),
             ),
-          if (orchards.isEmpty)
+          if (orchards.isEmpty && canConfirm(farm.role))
             Card(
               child: ListTile(
                 leading: const Icon(Icons.add_circle_outline, color: AppColors.primary),

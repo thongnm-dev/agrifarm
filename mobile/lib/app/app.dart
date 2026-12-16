@@ -42,6 +42,11 @@ class _AgriFarmAppState extends ConsumerState<AgriFarmApp>
   }
 
   Future<void> _sync() async {
+    if (ref.read(authControllerProvider).value is! SignedIn) return;
+    try {
+      // Cập nhật vai trò nếu chủ trang trại vừa đổi quyền hoặc gỡ khỏi trang trại.
+      await ref.read(authControllerProvider.notifier).refreshFarm();
+    } catch (_) {}
     final s = ref.read(authControllerProvider).value;
     if (s is! SignedIn || s.farm == null) return;
     try {

@@ -8,6 +8,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../catalog/domain/catalog.dart';
+import '../../members/presentation/invitations_card.dart';
 import '../../shared_providers.dart';
 
 /// WF-21 Onboarding: trang trại, vườn đầu tiên, mùa vụ hiện tại.
@@ -149,6 +150,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     key: _farmForm,
     child: ListView(
       children: [
+        // Người được chủ vườn mời (quản lý, công nhân) tham gia luôn, không cần tạo trang trại.
+        const InvitationsCard(),
         Text(
           'Trang trại của bạn',
           style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
