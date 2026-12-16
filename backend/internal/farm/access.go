@@ -4,6 +4,7 @@ package farm
 import (
 	"context"
 	"errors"
+	"net/http"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -52,6 +53,8 @@ type Membership struct {
 	FarmID uuid.UUID
 	UserID uuid.UUID
 	Role   Role
+	// CanIrrigate: được bật/tắt bơm và đổi cấu hình tưới. Chủ trang trại luôn có.
+	CanIrrigate bool
 }
 
 const membershipKey = "farm.membership"
@@ -77,9 +80,10 @@ func RequireMember(db *pgxpool.Pool) gin.HandlerFunc {
 
 func LoadMembership(ctx context.Context, db *pgxpool.Pool, farmID, userID uuid.UUID) (*Membership, error) {
 	m := Membership{FarmID: farmID, UserID: userID}
-	err := db.QueryRow(ctx, `SELECT fm.role FROM farm_members fm JOIN farms f ON f.id = fm.farm_id
+	err := db.QueryRow(ctx, `SELECT fm.role, fm.can_control_irrigation OR fm.role='OWNER'
+		FROM farm_members fm JOIN farms f ON f.id = fm.farm_id
 		WHERE fm.farm_id=$1 AND fm.user_id=$2 AND fm.deleted_at IS NULL AND f.deleted_at IS NULL`,
-		farmID, userID).Scan(&m.Role)
+		farmID, userID).Scan(&m.Role, &m.CanIrrigate)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// Trả 404 thay vì 403 để không lộ sự tồn tại của trang trại.
 		return nil, httpx.ErrNotFound
@@ -102,6 +106,18 @@ func Require(c *gin.Context, p Permission) (*Membership, bool) {
 	m := Current(c)
 	if m == nil || !m.Role.Can(p) {
 		httpx.Abort(c, httpx.ErrForbidden)
+		return nil, false
+	}
+	return m, true
+}
+
+// RequireIrrigation kiểm tra quyền điều khiển tưới (quyền riêng, không theo vai trò).
+// Người xem/kế toán không bao giờ điều khiển được, kể cả khi cờ đang bật.
+func RequireIrrigation(c *gin.Context) (*Membership, bool) {
+	m := Current(c)
+	if m == nil || !m.CanIrrigate || m.Role == RoleViewer {
+		httpx.Abort(c, httpx.NewError(http.StatusForbidden, "NO_IRRIGATION_PERMISSION",
+			"Bạn chưa được chủ trang trại cấp quyền điều khiển tưới"))
 		return nil, false
 	}
 	return m, true

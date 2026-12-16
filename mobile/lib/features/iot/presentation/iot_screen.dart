@@ -7,8 +7,10 @@ import '../../../app/theme.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
 import '../data/iot_repository.dart';
+import '../data/irrigation_repository.dart';
 import '../domain/iot.dart';
 import 'iot_widgets.dart';
+import 'irrigation_widgets.dart';
 
 /// Tab IoT (WF-13 Giám sát cảm biến). Khi trang trại chưa có thiết bị: màn "Kết nối thiết bị".
 class IotScreen extends ConsumerStatefulWidget {
@@ -38,6 +40,8 @@ class _IotScreenState extends ConsumerState<IotScreen> {
   Widget build(BuildContext context) {
     final farm = ref.watch(currentFarmProvider);
     final async = ref.watch(iotOverviewProvider);
+    // Giữ kết nối trực tiếp khi tab IoT đang mở.
+    ref.watch(iotLiveProvider);
     return async.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (e, _) => _Message(icon: Icons.error_outline, text: 'Không tải được dữ liệu cảm biến.\n$e'),
@@ -48,7 +52,10 @@ class _IotScreenState extends ConsumerState<IotScreen> {
         final ov = c.value;
         if (ov.devices.isEmpty) return ConnectDeviceView(canManage: canManageFarm(farm.role));
         return RefreshIndicator(
-          onRefresh: () => ref.refresh(iotOverviewProvider.future),
+          onRefresh: () async {
+            ref.invalidate(zonesProvider);
+            return ref.refresh(iotOverviewProvider.future);
+          },
           child: _Monitor(
             cached: c,
             orchardId: _orchardId ?? (ov.orchards.isEmpty ? null : ov.orchards.first.orchardId),
@@ -184,6 +191,7 @@ class _Monitor extends ConsumerWidget {
           ]),
         ),
       ),
+      IrrigationSection(orchardId: orchardId, devices: ov.devices),
       for (final a in alerts)
         Card(
           color: AppColors.warning.withValues(alpha: 0.12),

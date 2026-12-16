@@ -3,6 +3,7 @@ import 'package:agrifarm/features/auth/presentation/auth_controller.dart';
 import 'package:agrifarm/features/farm/domain/farm.dart';
 import 'package:agrifarm/features/finance/domain/finance.dart';
 import 'package:agrifarm/features/iot/data/iot_repository.dart';
+import 'package:agrifarm/features/iot/data/irrigation_repository.dart';
 import 'package:agrifarm/features/iot/domain/iot.dart';
 import 'package:agrifarm/features/iot/presentation/iot_screen.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -171,6 +172,8 @@ void main() {
         currentFarmProvider.overrideWithValue(Farm(id: 'f1', name: 'Trang trại', role: role)),
         iotOverviewProvider.overrideWith((ref) async => data),
         sensorHistoryProvider.overrideWith((ref, k) async => null),
+        zonesProvider.overrideWith((ref) async => null),
+        iotLiveProvider.overrideWith((ref) {}),
       ],
       child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: IotScreen())),
     );

@@ -2,6 +2,7 @@
 package server
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"time"
@@ -24,7 +25,21 @@ import (
 	"github.com/thongnm-dev/agrifarm/backend/internal/syncapi"
 )
 
-func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
+// Options là phần phụ thuộc tùy chọn: cầu nối MQTT để gửi lệnh tưới và context sống của tiến trình
+// (dừng bộ lắng nghe sự kiện IoT khi tắt máy chủ hoặc khi test kết thúc).
+type Options struct {
+	Publisher iot.Publisher
+	Context   context.Context
+}
+
+func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options) *gin.Engine {
+	var o Options
+	if len(opts) > 0 {
+		o = opts[0]
+	}
+	if o.Context == nil {
+		o.Context = context.Background()
+	}
 	if cfg.Env == "production" {
 		gin.SetMode(gin.ReleaseMode)
 	}
@@ -52,7 +67,13 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
 	exportH := export.NewHandler(export.NewService(db), finSvc)
 	harvestH := harvest.NewHandler(harvest.NewService(db))
 	salesH := sales.NewHandler(sales.NewService(db))
-	iotH := iot.NewHandler(iot.NewService(db))
+	iotSvc := iot.NewService(db)
+	if o.Publisher != nil {
+		iotSvc.SetPublisher(o.Publisher)
+	}
+	hub := iot.NewHub()
+	go hub.Listen(o.Context, db, log)
+	iotH := iot.NewHandler(iotSvc, hub)
 	iot.NewEMQXHooks(db, cfg.EMQXHookSecret, cfg.MQTTUsername, cfg.MQTTPassword, log).Register(r)
 	syncH := syncapi.NewHandler(db)
 	syncH.SetRouter(r)

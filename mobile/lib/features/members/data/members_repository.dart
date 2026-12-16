@@ -29,6 +29,9 @@ class MembersRepository {
   Future<void> changeRole(String farmId, Member m, String role) =>
       _api.put('/farms/$farmId/members/${m.id}/role', body: {'role': role, 'version': m.version});
 
+  Future<void> setIrrigation(String farmId, String memberId, bool allowed) =>
+      _api.put('/farms/$farmId/members/$memberId/irrigation', body: {'allowed': allowed});
+
   Future<void> remove(String farmId, String memberId) => _api.post('/farms/$farmId/members/$memberId/remove');
 
   Future<void> leave(String farmId) => _api.post('/farms/$farmId/leave');

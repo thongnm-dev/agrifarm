@@ -17,14 +17,15 @@ import (
 
 // Member là một người trong trang trại (WF Thành viên và phân quyền).
 type Member struct {
-	ID       uuid.UUID `json:"id"`
-	UserID   uuid.UUID `json:"user_id"`
-	FullName string    `json:"full_name"`
-	Phone    string    `json:"phone"`
-	Role     Role      `json:"role"`
-	IsMe     bool      `json:"is_me"`
-	JoinedAt time.Time `json:"joined_at"`
-	Version  int64     `json:"version"`
+	ID          uuid.UUID `json:"id"`
+	UserID      uuid.UUID `json:"user_id"`
+	FullName    string    `json:"full_name"`
+	Phone       string    `json:"phone"`
+	Role        Role      `json:"role"`
+	CanIrrigate bool      `json:"can_control_irrigation"`
+	IsMe        bool      `json:"is_me"`
+	JoinedAt    time.Time `json:"joined_at"`
+	Version     int64     `json:"version"`
 }
 
 // Invitation là lời mời đang chờ, gửi theo số điện thoại.
@@ -66,7 +67,8 @@ func audit(ctx context.Context, tx pgx.Tx, farmID, userID uuid.UUID, action, ent
 }
 
 func (s *Service) ListMembers(ctx context.Context, m *Membership) (*MemberList, error) {
-	rows, err := s.db.Query(ctx, `SELECT fm.id, fm.user_id, u.full_name, u.phone, fm.role, fm.created_at, fm.version
+	rows, err := s.db.Query(ctx, `SELECT fm.id, fm.user_id, u.full_name, u.phone, fm.role, fm.can_control_irrigation OR fm.role='OWNER',
+		fm.created_at, fm.version
 		FROM farm_members fm JOIN users u ON u.id = fm.user_id
 		WHERE fm.farm_id=$1 AND fm.deleted_at IS NULL
 		ORDER BY CASE fm.role WHEN 'OWNER' THEN 0 WHEN 'MANAGER' THEN 1 WHEN 'WORKER' THEN 2 ELSE 3 END, u.full_name`, m.FarmID)
@@ -75,7 +77,7 @@ func (s *Service) ListMembers(ctx context.Context, m *Membership) (*MemberList, 
 	}
 	members, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Member, error) {
 		var x Member
-		err := r.Scan(&x.ID, &x.UserID, &x.FullName, &x.Phone, &x.Role, &x.JoinedAt, &x.Version)
+		err := r.Scan(&x.ID, &x.UserID, &x.FullName, &x.Phone, &x.Role, &x.CanIrrigate, &x.JoinedAt, &x.Version)
 		x.IsMe = x.UserID == m.UserID
 		return x, err
 	})
@@ -218,10 +220,32 @@ func (s *Service) ChangeRole(ctx context.Context, m *Membership, memberID uuid.U
 		if in.Version != 0 && in.Version != version {
 			return httpx.Conflict("VERSION_CONFLICT", "Dữ liệu đã bị thay đổi, vui lòng tải lại")
 		}
-		if _, err := tx.Exec(ctx, `UPDATE farm_members SET role=$2 WHERE id=$1`, memberID, in.Role); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE farm_members SET role=$2,
+			can_control_irrigation = can_control_irrigation AND $2 <> 'VIEWER' WHERE id=$1`, memberID, in.Role); err != nil {
 			return err
 		}
 		return audit(ctx, tx, m.FarmID, m.UserID, "CHANGE_ROLE", "farm_member", memberID, map[string]any{"from": old, "to": in.Role})
+	})
+}
+
+type IrrigationInput struct {
+	Allowed bool `json:"allowed"`
+}
+
+// SetIrrigation cấp/thu quyền điều khiển tưới cho một thành viên (không áp dụng cho người xem).
+func (s *Service) SetIrrigation(ctx context.Context, m *Membership, memberID uuid.UUID, in IrrigationInput) error {
+	return database.WithTx(ctx, s.db, func(tx pgx.Tx) error {
+		_, role, _, err := s.lockMember(ctx, tx, m, memberID)
+		if err != nil {
+			return err
+		}
+		if in.Allowed && role == RoleViewer {
+			return httpx.Validation("Người xem không được cấp quyền điều khiển tưới", map[string]string{"role": "viewer"})
+		}
+		if _, err := tx.Exec(ctx, `UPDATE farm_members SET can_control_irrigation=$2 WHERE id=$1`, memberID, in.Allowed); err != nil {
+			return err
+		}
+		return audit(ctx, tx, m.FarmID, m.UserID, "SET_IRRIGATION", "farm_member", memberID, in)
 	})
 }
 
