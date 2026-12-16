@@ -767,8 +767,17 @@ trợ rà soát dữ liệu lịch sử.
    có thì lấy lần ghi đầu tiên) **[GIẢ ĐỊNH]**; diện tích lấy theo hiện tại.
    App: màn "So sánh mùa vụ" có biểu đồ; báo cáo mở rộng có biểu đồ; xuất
    báo cáo mở rộng lọc được theo một vườn.
-2. **Xu hướng và bất thường**: chuỗi theo tháng, so cùng kỳ năm trước, đánh
-   dấu bất thường bằng luật cố định có giải thích.
+2. **Xu hướng và bất thường** (`GET /analytics/trends?orchard_id=&months=`,
+   12-36 tháng, mặc định 24): chuỗi theo tháng gồm chi phí (vật tư / nhân
+   công / khác và từng nhóm), doanh thu, sản lượng thu hoạch, giá bán bình
+   quân/kg (chỉ phiếu bán theo cân); so 12 tháng gần nhất với 12 tháng trước.
+   Luật bất thường **[GIẢ ĐỊNH]**, chỉ xét 12 tháng gần nhất:
+   - Chi phí một nhóm ≥ 150% cùng tháng năm trước; nếu năm trước không có thì
+     ≥ 200% trung vị các tháng có chi trong 6 tháng trước (cần ít nhất 3
+     tháng); và chênh ít nhất 1 triệu đồng. Từ +200% trở lên là mức cao.
+   - Giá bán bình quân/kg của tháng < 85% giá bình quân gia quyền 12 tháng
+     trước (cần ít nhất 2 tháng có bán theo cân).
+   Vì sầu riêng có mùa vụ rõ rệt nên mốc ưu tiên là cùng tháng năm trước.
 3. **Trợ lý AI rà soát dữ liệu**: kiểm tra dữ liệu bằng luật cố định trước;
    AI (Claude) chỉ giải thích và trả lời dựa trên số liệu server cung cấp.
    Chủ trang trại phải bật đồng ý gửi dữ liệu; tắt hẳn khi server không có
