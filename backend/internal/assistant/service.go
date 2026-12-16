@@ -31,6 +31,7 @@ var (
 	ErrDailyLimit    = httpx.NewError(http.StatusTooManyRequests, "AI_DAILY_LIMIT", "Đã hết lượt hỏi trợ lý AI hôm nay")
 	ErrAIRefused     = httpx.NewError(http.StatusUnprocessableEntity, "AI_REFUSED", "Trợ lý AI không trả lời được câu hỏi này")
 	ErrAIUnavailable = httpx.NewError(http.StatusBadGateway, "AI_UNAVAILABLE", "Không kết nối được trợ lý AI, thử lại sau")
+	ErrProviderBusy  = httpx.NewError(http.StatusTooManyRequests, "AI_PROVIDER_BUSY", "Nhà cung cấp AI đang hết lượt (gói miễn phí giới hạn số lần gọi), thử lại sau ít phút")
 )
 
 type Options struct {
@@ -71,10 +72,16 @@ func (s *Service) provider(id string) *Provider {
 	return nil
 }
 
-// defaultProvider: AI_PROVIDER nếu đã cấu hình, không thì nhà cung cấp đầu tiên có khóa.
+// defaultProvider: AI_PROVIDER nếu đã cấu hình, không thì nhà cung cấp trả phí đầu tiên có khóa,
+// không có khóa trả phí nào thì gói miễn phí (Gemini).
 func (s *Service) defaultProvider() string {
 	if s.provider(s.o.DefaultProvider) != nil {
 		return s.o.DefaultProvider
+	}
+	for _, p := range s.o.Providers {
+		if !p.FreeTier {
+			return p.ID
+		}
 	}
 	if len(s.o.Providers) > 0 {
 		return s.o.Providers[0].ID
@@ -205,6 +212,10 @@ func (s *Service) Ask(ctx context.Context, farmID, userID uuid.UUID, in AskInput
 	reply, err := prov.llm.Answer(ctx, systemPrompt, prompt)
 	if errors.Is(err, ErrRefused) {
 		return nil, ErrAIRefused
+	}
+	if rateLimited(err) {
+		s.o.Log.Warn("assistant: provider rate limited", "farm_id", farmID, "provider", prov.ID)
+		return nil, ErrProviderBusy
 	}
 	if err != nil {
 		s.o.Log.Error("assistant: llm call failed", "farm_id", farmID, "provider", prov.ID, "err", err)

@@ -3,9 +3,13 @@ package assistant
 import (
 	"context"
 	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	oaoption "github.com/openai/openai-go/v4/option"
+	"google.golang.org/genai"
 )
 
 func TestOpenAIRequestShape(t *testing.T) {
@@ -76,5 +80,23 @@ func TestGeminiSafetyBlock(t *testing.T) {
 	g, _ := NewGemini("k", "", srv.URL)
 	if _, err := g.Answer(context.Background(), "s", "p"); !errors.Is(err, ErrRefused) {
 		t.Fatalf("err = %v", err)
+	}
+}
+
+func TestRateLimited(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusTooManyRequests)
+		_, _ = w.Write([]byte(`{"error":{"message":"rate limit","type":"rate_limit_error"}}`))
+	}))
+	defer srv.Close()
+	_, err := NewOpenAI("k", "", oaoption.WithBaseURL(srv.URL), oaoption.WithMaxRetries(0), oaoption.WithUnsafeAllowHTTP()).
+		Answer(context.Background(), "s", "p")
+	if !rateLimited(err) {
+		t.Fatalf("openai 429 not detected: %v", err)
+	}
+	if !rateLimited(fmt.Errorf("wrap: %w", genai.APIError{Code: 429})) || rateLimited(genai.APIError{Code: 500}) ||
+		rateLimited(errors.New("x")) {
+		t.Fatal("gemini rate limit detection wrong")
 	}
 }

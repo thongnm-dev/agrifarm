@@ -8,6 +8,7 @@ import (
 
 	"github.com/thongnm-dev/agrifarm/backend/internal/assistant"
 	"github.com/thongnm-dev/agrifarm/backend/internal/config"
+	"google.golang.org/genai"
 )
 
 type fakeLLM struct {
@@ -117,4 +118,49 @@ func TestAssistantChecksAndAsk(t *testing.T) {
 	m.do("PUT", base+"/assistant/settings", map[string]any{"enabled": false}, http.StatusForbidden) // chỉ chủ trang trại
 	c.do("PUT", base+"/assistant/settings", map[string]any{"enabled": false}, http.StatusOK)
 	c.do("POST", base+"/assistant/ask", map[string]any{}, http.StatusConflict)
+}
+
+// errLLM trả lỗi cố định (ví dụ 429 của gói miễn phí).
+type errLLM struct{ err error }
+
+func (e errLLM) Answer(context.Context, string, string) (*assistant.Reply, error) { return nil, e.err }
+
+func TestAssistantFreeGeminiDefault(t *testing.T) {
+	// Chỉ có khóa gói miễn phí: Gemini miễn phí là mặc định (AI_PROVIDER=anthropic không có khóa).
+	busy := errLLM{err: genai.APIError{Code: http.StatusTooManyRequests, Status: "RESOURCE_EXHAUSTED"}}
+	h, _ := setupOpts(t, func(c *config.Config) { c.AIProvider = "anthropic" }, Options{AIProviders: []assistant.Provider{
+		assistant.NewProvider(assistant.ProviderGeminiFree, busy, "gemini-free-test"),
+	}})
+	c, _ := register(t, h, "0912000933")
+	f := c.do("POST", "/api/v1/farms", map[string]any{"name": "Trang trại Năm"}, http.StatusCreated)
+	base := "/api/v1/farms/" + f["id"].(string)
+	st := c.do("GET", base+"/assistant", nil, http.StatusOK)
+	provs := st["providers"].([]any)
+	if st["available"] != true || st["provider"] != "gemini_free" || len(provs) != 1 ||
+		provs[0].(map[string]any)["free_tier"] != true {
+		t.Fatalf("status = %v", st)
+	}
+	c.do("PUT", base+"/assistant/settings", map[string]any{"enabled": true, "provider": "gemini_free"}, http.StatusOK)
+	// Gói miễn phí hết lượt → 429 AI_PROVIDER_BUSY, không tính vào lượt hỏi trong ngày.
+	res := c.do("POST", base+"/assistant/ask", map[string]any{"question": "Chi phí tháng này?"}, http.StatusTooManyRequests)
+	if errCode(res) != "AI_PROVIDER_BUSY" {
+		t.Fatalf("ask = %v", res)
+	}
+	if st = c.do("GET", base+"/assistant", nil, http.StatusOK); st["used_today"] != float64(0) {
+		t.Fatalf("used_today = %v", st["used_today"])
+	}
+}
+
+func TestAssistantPaidBeforeFree(t *testing.T) {
+	// Có khóa trả phí thì gói miễn phí không được chọn sẵn, dù đứng trước trong danh sách.
+	h, _ := setupOpts(t, func(c *config.Config) { c.AIProvider = "anthropic" }, Options{AIProviders: []assistant.Provider{
+		assistant.NewProvider(assistant.ProviderGeminiFree, &fakeLLM{}, "gemini-free-test"),
+		assistant.NewProvider(assistant.ProviderOpenAI, &fakeLLM{}, "gpt-test"),
+	}})
+	c, _ := register(t, h, "0912000934")
+	f := c.do("POST", "/api/v1/farms", map[string]any{"name": "Trang trại Sáu"}, http.StatusCreated)
+	st := c.do("GET", "/api/v1/farms/"+f["id"].(string)+"/assistant", nil, http.StatusOK)
+	if st["provider"] != "openai" {
+		t.Fatalf("provider = %v", st["provider"])
+	}
 }

@@ -56,16 +56,35 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   }
 
   /// Bật (kèm nhà cung cấp) cần hộp thoại đồng ý; đổi nhà cung cấp cũng là đồng ý lại.
-  Future<void> _setEnabled(bool v, {required String? provider, required String providerName}) async {
+  /// Gói miễn phí (Gemini): nói rõ Google được dùng dữ liệu gửi lên trước khi đồng ý.
+  Future<void> _setEnabled(bool v,
+      {required String? provider, required String providerName, bool freeTier = false}) async {
     if (v) {
       final ok = await showDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
           title: Text('Dùng $providerName?'),
-          content: Text(
-            'Khi hỏi, máy chủ gửi số liệu tổng hợp của trang trại (tên trang trại, vườn, vật tư, số tiền, sản lượng, '
-            'giá bán) tới $providerName để phân tích. Không gửi tên hay số điện thoại của thành viên, '
-            'người mua, nhà cung cấp vật tư. Bạn có thể tắt bất cứ lúc nào.',
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Khi hỏi, máy chủ gửi số liệu tổng hợp của trang trại (tên trang trại, vườn, vật tư, số tiền, sản lượng, '
+                  'giá bán) tới $providerName để phân tích. Không gửi tên hay số điện thoại của thành viên, '
+                  'người mua, nhà cung cấp vật tư. Bạn có thể tắt bất cứ lúc nào.',
+                ),
+                if (freeTier) ...[
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Lưu ý gói miễn phí: Google được dùng dữ liệu gửi lên để cải thiện sản phẩm của Google, '
+                    'và người đánh giá của Google có thể đọc. Không nên dùng nếu số liệu trang trại cần giữ kín. '
+                    'Gói miễn phí giới hạn số lần hỏi, có lúc phải chờ rồi thử lại.',
+                    style: TextStyle(color: AppColors.error),
+                  ),
+                ],
+              ],
+            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Để sau')),
@@ -167,6 +186,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
     String nameOf(String? id) =>
         providers.firstWhere((p) => p['id'] == id, orElse: () => const {'name': 'nhà cung cấp AI'})['name'] as String;
     final model = providers.firstWhere((p) => p['id'] == current, orElse: () => const {})['model'] as String?;
+    bool freeOf(String? id) => providers.any((p) => p['id'] == id && p['free_tier'] == true);
     return [
       if (isOwner && providers.length > 1)
         DropdownButtonFormField<String>(
@@ -182,7 +202,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ],
           // Đang bật mà đổi nhà cung cấp: xin đồng ý lại với nhà cung cấp mới.
           onChanged: (v) => enabled && v != null && v != current
-              ? _setEnabled(true, provider: v, providerName: nameOf(v))
+              ? _setEnabled(true, provider: v, providerName: nameOf(v), freeTier: freeOf(v))
               : null,
         ),
       if (isOwner)
@@ -191,7 +211,13 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           title: const Text('Cho phép dùng trợ lý AI'),
           subtitle: Text('Gửi số liệu tổng hợp tới ${nameOf(current)} khi hỏi', style: _muted),
           value: enabled,
-          onChanged: (v) => _setEnabled(v, provider: current, providerName: nameOf(current)),
+          onChanged: (v) =>
+              _setEnabled(v, provider: current, providerName: nameOf(current), freeTier: freeOf(current)),
+        ),
+      if (freeOf(current))
+        const Text(
+          'Đang dùng gói miễn phí vì máy chủ chưa có khóa trả phí: Google được dùng dữ liệu gửi lên để cải thiện sản phẩm.',
+          style: _muted,
         ),
       if (!enabled && !isOwner) const Text('Chủ trang trại chưa bật trợ lý AI.', style: _muted),
       if (enabled && !isOwner) Text('Đang dùng ${nameOf(current)}${model == null ? '' : ' · $model'}', style: _muted),

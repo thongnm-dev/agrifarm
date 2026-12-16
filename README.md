@@ -45,6 +45,18 @@ cung cấp là đồng ý lại); máy chủ chỉ gửi số liệu tổng hợ
 gửi tên hay số điện thoại của người dùng, người mua, nhà cung cấp. `AI_DAILY_LIMIT` giới hạn số lượt hỏi mỗi trang
 trại mỗi ngày (mặc định 20).
 
+**Gemini miễn phí khi không có khóa trả phí.** Đặt `GEMINI_FREE_API_KEY` bằng khóa Gemini API gói miễn phí (tạo miễn
+phí ở Google AI Studio, aistudio.google.com/apikey, không cần thẻ thanh toán; vẫn phải có khóa). Khi không có khóa trả
+phí nào (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` đều trống), trợ lý dùng gói này làm mặc định với mô
+hình `gemini-3.5-flash` (đổi bằng `AI_MODEL_GEMINI_FREE`, chọn mô hình có trong gói miễn phí ở bảng giá Gemini API).
+Có khóa trả phí thì gói miễn phí chỉ là một lựa chọn thêm. Lưu ý trước khi dùng:
+- Theo điều khoản Gemini API, dữ liệu gửi lên ở gói miễn phí được Google dùng để cải thiện sản phẩm và người đánh giá
+  có thể đọc. App ghi rõ điều này trong hộp thoại đồng ý; không nên dùng nếu số liệu trang trại cần giữ kín.
+- Gói miễn phí không được dùng cho ứng dụng phục vụ người dùng ở EEA, Thụy Sĩ, Anh, hoặc người dưới 18 tuổi.
+- Giới hạn lượt gọi thấp (xem aistudio.google.com/rate-limit). Khi Google trả 429, app báo "Nhà cung cấp AI đang hết
+  lượt" (`AI_PROVIDER_BUSY`) và lượt đó không bị trừ vào `AI_DAILY_LIMIT`.
+- Gói miễn phí phù hợp để thử; khi dùng thật cho khách hàng nên chuyển sang khóa trả phí.
+
 ## Phát triển backend
 
 ```bash

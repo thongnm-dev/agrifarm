@@ -2,8 +2,11 @@ package assistant
 
 import (
 	"context"
+	"errors"
+	"net/http"
 	"strings"
 
+	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/openai/openai-go/v4"
 	oaoption "github.com/openai/openai-go/v4/option"
 	"github.com/openai/openai-go/v4/responses"
@@ -16,18 +19,24 @@ const (
 	ProviderAnthropic = "anthropic"
 	ProviderOpenAI    = "openai"
 	ProviderGemini    = "gemini"
+	// ProviderGeminiFree: Gemini API gói miễn phí (khóa lấy miễn phí ở Google AI Studio, không cần
+	// thanh toán). Google được dùng dữ liệu gửi lên để cải thiện sản phẩm; chỉ dùng khi không có khóa trả phí.
+	ProviderGeminiFree = "gemini_free"
 )
 
 // Mô hình mặc định của từng nhà cung cấp (đổi bằng AI_MODEL_<NHÀ CUNG CẤP>).
 const (
 	DefaultOpenAIModel = "gpt-6.3-astra"
 	DefaultGeminiModel = "gemini-4-argon"
+	// Mô hình có trong gói miễn phí (bảng giá Gemini API); đổi bằng AI_MODEL_GEMINI_FREE.
+	DefaultGeminiFreeModel = "gemini-3.5-flash"
 )
 
 var ProviderNames = map[string]string{
-	ProviderAnthropic: "Anthropic (Claude)",
-	ProviderOpenAI:    "OpenAI (ChatGPT)",
-	ProviderGemini:    "Google (Gemini)",
+	ProviderAnthropic:  "Anthropic (Claude)",
+	ProviderOpenAI:     "OpenAI (ChatGPT)",
+	ProviderGemini:     "Google (Gemini)",
+	ProviderGeminiFree: "Google Gemini (gói miễn phí)",
 }
 
 // Provider là một nhà cung cấp đã cấu hình khóa API.
@@ -35,11 +44,31 @@ type Provider struct {
 	ID    string `json:"id"`
 	Name  string `json:"name"`
 	Model string `json:"model"`
-	llm   LLM
+	// FreeTier: gói miễn phí, nhà cung cấp được dùng dữ liệu gửi lên để cải thiện sản phẩm
+	// (app phải nói rõ khi xin đồng ý) và giới hạn lượt gọi thấp.
+	FreeTier bool `json:"free_tier"`
+	llm      LLM
 }
 
 func NewProvider(id string, llm LLM, model string) Provider {
-	return Provider{ID: id, Name: ProviderNames[id], Model: model, llm: llm}
+	return Provider{ID: id, Name: ProviderNames[id], Model: model, FreeTier: id == ProviderGeminiFree, llm: llm}
+}
+
+// rateLimited: nhà cung cấp trả 429 (hết lượt/quá tải), thường gặp ở gói miễn phí.
+func rateLimited(err error) bool {
+	var ge genai.APIError
+	if errors.As(err, &ge) {
+		return ge.Code == http.StatusTooManyRequests
+	}
+	var ae *anthropic.Error
+	if errors.As(err, &ae) {
+		return ae.StatusCode == http.StatusTooManyRequests
+	}
+	var oe *openai.Error
+	if errors.As(err, &oe) {
+		return oe.StatusCode == http.StatusTooManyRequests
+	}
+	return false
 }
 
 // OpenAI gọi ChatGPT qua Responses API. Một lần gọi, không công cụ.

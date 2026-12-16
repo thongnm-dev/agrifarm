@@ -794,6 +794,14 @@ trợ rà soát dữ liệu lịch sử.
      medium). Nhà cung cấp nào có khóa API trên server thì chọn được;
      `AI_PROVIDER` là mặc định. Cùng prompt, cùng giới hạn cho cả ba. AI
      không đọc CSDL, không ghi dữ liệu.
+     **[SỬA 2026-12-16: Gemini gói miễn phí]** `GEMINI_FREE_API_KEY` (khóa
+     miễn phí từ Google AI Studio) tạo nhà cung cấp `gemini_free`
+     (`gemini-3.5-flash`). Chỉ là mặc định khi server không có khóa trả phí
+     nào. Gói miễn phí: Google dùng dữ liệu để cải thiện sản phẩm, người
+     đánh giá có thể đọc; cấm dùng cho người dùng EEA/Thụy Sĩ/Anh và dưới
+     18 tuổi; giới hạn lượt thấp. Hộp thoại đồng ý trong app nêu rõ việc
+     dùng dữ liệu. Nhà cung cấp trả 429 → `AI_PROVIDER_BUSY` (429), không
+     trừ lượt trong ngày.
    - Chỉ gửi số liệu tổng hợp (tên trang trại, vườn, vật tư, số tiền, sản
      lượng); không gửi tên, số điện thoại của thành viên, người mua, nhà
      cung cấp. Chủ trang trại phải bật và đồng ý với đúng nhà cung cấp đã

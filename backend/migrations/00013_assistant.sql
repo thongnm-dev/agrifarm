@@ -5,7 +5,7 @@
 CREATE TABLE farm_ai_settings (
     farm_id     UUID PRIMARY KEY REFERENCES farms(id),
     enabled     BOOLEAN NOT NULL DEFAULT false,
-    provider    TEXT,                       -- nhà cung cấp AI chủ trang trại đã đồng ý: anthropic | openai | gemini
+    provider    TEXT,                       -- nhà cung cấp AI chủ trang trại đã đồng ý: anthropic | openai | gemini | gemini_free
     consent_by  UUID REFERENCES users(id),
     consent_at  TIMESTAMPTZ,
     updated_at  TIMESTAMPTZ NOT NULL DEFAULT now()

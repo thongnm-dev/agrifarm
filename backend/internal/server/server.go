@@ -155,6 +155,15 @@ func aiProviders(cfg config.Config, log *slog.Logger) []assistant.Provider {
 			out = append(out, assistant.NewProvider(assistant.ProviderGemini, c, c.Model()))
 		}
 	}
+	// Gói miễn phí đứng cuối: chỉ là mặc định khi không có khóa trả phí nào.
+	if cfg.GeminiFreeAPIKey != "" {
+		c, err := assistant.NewGemini(cfg.GeminiFreeAPIKey, cfg.AIModelGeminiFree, "")
+		if err != nil {
+			log.Error("assistant: gemini free client", "err", err)
+		} else {
+			out = append(out, assistant.NewProvider(assistant.ProviderGeminiFree, c, c.Model()))
+		}
+	}
 	return out
 }
 

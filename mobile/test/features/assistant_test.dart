@@ -9,8 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeApi implements AssistantApi {
-  bool enabled = true;
-  String provider = 'anthropic';
+  _FakeApi({this.enabled = true, this.provider = 'anthropic', List<Map<String, dynamic>>? providers})
+      : providers = providers ??
+            [
+              {'id': 'anthropic', 'name': 'Anthropic (Claude)', 'model': 'claude-opus-5-5'},
+              {'id': 'gemini', 'name': 'Google (Gemini)', 'model': 'gemini-4-argon'},
+            ];
+  bool enabled;
+  String provider;
+  final List<Map<String, dynamic>> providers;
   final asked = <String>[];
 
   @override
@@ -19,10 +26,7 @@ class _FakeApi implements AssistantApi {
         'available': true,
         'enabled': enabled,
         'provider': provider,
-        'providers': [
-          {'id': 'anthropic', 'name': 'Anthropic (Claude)', 'model': 'claude-opus-5-5'},
-          {'id': 'gemini', 'name': 'Google (Gemini)', 'model': 'gemini-4-argon'},
-        ],
+        'providers': providers,
         'daily_limit': 20,
         'used_today': asked.length,
       };
@@ -96,6 +100,34 @@ void main() {
     await tester.tap(find.text('Đồng ý và bật'));
     await tester.pumpAndSettle();
     expect(api.provider, 'gemini');
+  });
+
+  testWidgets('gói Gemini miễn phí: cảnh báo dữ liệu khi xin đồng ý', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(420, 1600));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final api = _FakeApi(enabled: false, provider: 'gemini_free', providers: [
+      {'id': 'gemini_free', 'name': 'Google Gemini (gói miễn phí)', 'model': 'gemini-3.5-flash', 'free_tier': true},
+    ]);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentFarmProvider.overrideWithValue(Farm(id: 'f1', name: 'Trang trại', role: 'OWNER')),
+          orchardsProvider.overrideWith((ref) => Stream.value(const [])),
+          assistantApiProvider.overrideWithValue(api),
+        ],
+        child: MaterialApp(theme: buildTheme(), home: const AssistantScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Đang dùng gói miễn phí'), findsOneWidget);
+    await tester.tap(find.byType(Switch));
+    await tester.pumpAndSettle();
+    expect(find.text('Dùng Google Gemini (gói miễn phí)?'), findsOneWidget);
+    expect(find.textContaining('Google được dùng dữ liệu gửi lên để cải thiện sản phẩm của Google'), findsOneWidget);
+    await tester.tap(find.text('Đồng ý và bật'));
+    await tester.pumpAndSettle();
+    expect(api.enabled, isTrue);
+    expect(api.provider, 'gemini_free');
   });
 
   test('bỏ dấu markdown khỏi câu trả lời', () {
