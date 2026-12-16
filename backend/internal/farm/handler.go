@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/gin-gonic/gin"
+	"github.com/google/uuid"
 
 	"github.com/thongnm-dev/agrifarm/backend/internal/auth"
 	"github.com/thongnm-dev/agrifarm/backend/internal/platform/httpx"
@@ -20,6 +21,132 @@ func (h *Handler) Register(authed *gin.RouterGroup, farmScoped *gin.RouterGroup)
 	farmScoped.GET("", h.get)
 	farmScoped.PATCH("", h.update)
 	farmScoped.GET("/catalog", h.catalog)
+
+	authed.GET("/invitations", h.myInvitations)
+	authed.POST("/invitations/:invitationId/accept", h.respond(true))
+	authed.POST("/invitations/:invitationId/decline", h.respond(false))
+	farmScoped.GET("/members", h.listMembers)
+	farmScoped.POST("/members/invitations", h.invite)
+	farmScoped.POST("/members/invitations/:invitationId/revoke", h.revoke)
+	farmScoped.PUT("/members/:memberId/role", h.changeRole)
+	farmScoped.POST("/members/:memberId/remove", h.removeMember)
+	farmScoped.POST("/leave", h.leave)
+}
+
+func uuidParam(c *gin.Context, name string) (uuid.UUID, bool) {
+	id, err := uuid.Parse(c.Param(name))
+	if err != nil {
+		httpx.Abort(c, httpx.ErrNotFound)
+		return id, false
+	}
+	return id, true
+}
+
+func reply(c *gin.Context, status int, v any, err error) {
+	if err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	if v == nil {
+		c.Status(http.StatusNoContent)
+		return
+	}
+	c.JSON(status, v)
+}
+
+func (h *Handler) myInvitations(c *gin.Context) {
+	items, err := h.svc.MyInvitations(c, auth.UserID(c))
+	reply(c, http.StatusOK, gin.H{"items": items}, err)
+}
+
+func (h *Handler) respond(accept bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		id, ok := uuidParam(c, "invitationId")
+		if !ok {
+			return
+		}
+		f, err := h.svc.RespondInvitation(c, auth.UserID(c), id, accept)
+		if err == nil && f == nil {
+			reply(c, http.StatusOK, gin.H{"status": "DECLINED"}, nil)
+			return
+		}
+		reply(c, http.StatusOK, f, err)
+	}
+}
+
+func (h *Handler) listMembers(c *gin.Context) {
+	m, ok := Require(c, PermRead)
+	if !ok {
+		return
+	}
+	l, err := h.svc.ListMembers(c, m)
+	reply(c, http.StatusOK, l, err)
+}
+
+func (h *Handler) invite(c *gin.Context) {
+	m, ok := Require(c, PermManageFarm)
+	if !ok {
+		return
+	}
+	var in InviteInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	inv, err := h.svc.Invite(c, m, in)
+	reply(c, http.StatusCreated, inv, err)
+}
+
+func (h *Handler) revoke(c *gin.Context) {
+	m, ok := Require(c, PermManageFarm)
+	if !ok {
+		return
+	}
+	id, ok := uuidParam(c, "invitationId")
+	if !ok {
+		return
+	}
+	reply(c, 0, nil, h.svc.RevokeInvitation(c, m, id))
+}
+
+func (h *Handler) changeRole(c *gin.Context) {
+	m, ok := Require(c, PermManageFarm)
+	if !ok {
+		return
+	}
+	id, ok := uuidParam(c, "memberId")
+	if !ok {
+		return
+	}
+	var in RoleInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	if err := h.svc.ChangeRole(c, m, id, in); err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	l, err := h.svc.ListMembers(c, m)
+	reply(c, http.StatusOK, l, err)
+}
+
+func (h *Handler) removeMember(c *gin.Context) {
+	m, ok := Require(c, PermManageFarm)
+	if !ok {
+		return
+	}
+	id, ok := uuidParam(c, "memberId")
+	if !ok {
+		return
+	}
+	reply(c, 0, nil, h.svc.RemoveMember(c, m, id))
+}
+
+func (h *Handler) leave(c *gin.Context) {
+	m, ok := Require(c, PermRead)
+	if !ok {
+		return
+	}
+	reply(c, 0, nil, h.svc.Leave(c, m))
 }
 
 func (h *Handler) list(c *gin.Context) {

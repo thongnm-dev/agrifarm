@@ -178,6 +178,11 @@ func (s *Service) writePurchaseItems(ctx context.Context, tx pgx.Tx, farmID, pur
 	for i, it := range items {
 		qty, _ := dbutil.ParsePositive(it.Quantity)
 		price, _ := decimal.NewFromString(it.UnitPrice)
+		pid, err := Canonical(ctx, tx, farmID, it.ProductID)
+		if err != nil {
+			return err
+		}
+		it.ProductID = pid
 		base, err := ToBase(ctx, tx, farmID, it.ProductID, it.UnitID, qty)
 		if err != nil {
 			return err

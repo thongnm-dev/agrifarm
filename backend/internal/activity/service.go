@@ -220,6 +220,11 @@ func (s *Service) writeChildren(ctx context.Context, tx pgx.Tx, farmID, id uuid.
 	}
 	for i, p := range in.Products {
 		qty, _ := dbutil.ParsePositive(p.Quantity)
+		pid, err := inventory.Canonical(ctx, tx, farmID, p.ProductID)
+		if err != nil {
+			return err
+		}
+		p.ProductID = pid
 		base, err := inventory.ToBase(ctx, tx, farmID, p.ProductID, p.UnitID, qty)
 		if err != nil {
 			var he *httpx.Error
