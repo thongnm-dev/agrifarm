@@ -92,6 +92,13 @@ class SettingsScreen extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/settings/members'),
         ),
+        if (canSeeMoney(farm.role))
+          ListTile(
+            leading: const Icon(Icons.pie_chart_outline),
+            title: const Text('Cách phân bổ chi phí chung'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/settings/allocation'),
+          ),
         if (canManageFarm(farm.role))
           ListTile(
             leading: const Icon(Icons.merge_type),

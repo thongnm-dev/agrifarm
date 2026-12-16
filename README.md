@@ -55,5 +55,5 @@ Migration nằm ở `backend/migrations/` (goose, nhúng vào binary) và chạy
 ## Tiến độ Phase 1b
 
 - [x] Thành viên và vai trò (mời theo số điện thoại, đổi vai trò, gỡ, rời trang trại, chuyển trang trại), giao diện theo quyền, gộp sản phẩm trùng
-- [ ] Phân bổ chi phí chung, báo cáo dòng tiền, báo cáo mùa vụ và giá thành/kg
+- [x] Phân bổ chi phí chung (snapshot), báo cáo dòng tiền, báo cáo mùa vụ và giá thành/kg
 - [ ] Xuất nhật ký canh tác (PDF/Excel)

@@ -31,13 +31,24 @@ class FinanceReportScreen extends ConsumerStatefulWidget {
 class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
   String? _orchardId;
   FinancePeriod _period = FinancePeriod.season;
+  bool _cash = false;
 
   @override
   Widget build(BuildContext context) {
     final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
-    final report = ref.watch(financeReportProvider((orchardId: _orchardId, period: _period.code)));
+    final key = (orchardId: _orchardId, period: _period.code);
+    final report = _cash ? ref.watch(cashFlowProvider(key)) : ref.watch(financeReportProvider(key));
     return Scaffold(
-      appBar: AppBar(title: const Text('Báo cáo tài chính')),
+      appBar: AppBar(
+        title: const Text('Báo cáo tài chính'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.push(_orchardId == null ? '/seasons' : '/seasons?orchard=$_orchardId'),
+            icon: const Icon(Icons.timeline),
+            label: const Text('Mùa vụ'),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
@@ -52,12 +63,23 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
           ),
           const SizedBox(height: 8),
           PeriodChips(value: _period, onChanged: (p) => setState(() => _period = p)),
+          const SizedBox(height: 8),
+          SegmentedButton<bool>(
+            segments: const [
+              ButtonSegment(value: false, label: Text('Chi phí & lợi nhuận')),
+              ButtonSegment(value: true, label: Text('Dòng tiền')),
+            ],
+            selected: {_cash},
+            onSelectionChanged: (v) => setState(() => _cash = v.first),
+          ),
           const SizedBox(height: 12),
           ...report.when(
             loading: () => [const Center(child: CircularProgressIndicator())],
             error: (e, _) => [Text('$e')],
             data: (c) => c == null
                 ? [const Text('Chưa có số liệu. Hãy kết nối mạng để tải báo cáo.')]
+                : _cash
+                ? _cashBody(context, c.value, c)
                 : _body(context, c.value, c),
           ),
         ],
@@ -83,6 +105,15 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
       ),
       const SizedBox(height: 4),
       StaleNote(fetchedAt: c.fetchedAt, stale: c.stale),
+      if (r['allocated_vnd'] != null && money(r['allocated_vnd']) > 0)
+        Padding(
+          padding: const EdgeInsets.only(top: 4),
+          child: Text(
+            'Chi phí gồm ${formatVnd(money(r['allocated_vnd']))} chi phí chung được phân bổ '
+            '(${((r['allocation_basis'] as List?) ?? const []).join(', ').toLowerCase()}).',
+            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+          ),
+        ),
       const SizedBox(height: 16),
       Text('Biểu đồ tài chính', style: title),
       const SizedBox(height: 8),
@@ -132,11 +163,10 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
             trailing: o['orchard_id'] == null ? null : const Icon(Icons.chevron_right),
             onTap: o['orchard_id'] == null ? null : () => setState(() => _orchardId = o['orchard_id'] as String),
           ),
-        if (byOrchard.any((o) => o['orchard_id'] == null))
-          const Text(
-            '"Chung trang trại" là chi phí chưa phân bổ cho vườn (phân bổ từ Phase 1b).',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-          ),
+        const Text(
+          'Chi phí của từng vườn đã gồm phần chi phí chung được phân bổ. Đổi cách chia ở Cài đặt.',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+        ),
       ],
       if (s.stockPurchase != null) ...[
         const Divider(height: 32),
@@ -146,6 +176,63 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
           subtitle: const Text('Không tính vào chi phí. Chi phí vật tư ghi nhận khi xuất dùng.'),
           trailing: const Text('Kho >', style: TextStyle(color: AppColors.primary)),
           onTap: () => context.push('/stock'),
+        ),
+      ],
+    ];
+  }
+}
+
+extension on _FinanceReportScreenState {
+  List<Widget> _cashBody(BuildContext context, Map<String, dynamic> r, Cached<Map<String, dynamic>> c) {
+    final title = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
+    final ins = (r['in'] as List? ?? []).cast<Map<String, dynamic>>();
+    final outs = (r['out'] as List? ?? []).cast<Map<String, dynamic>>();
+    final months = (r['monthly'] as List? ?? [])
+        .cast<Map<String, dynamic>>()
+        .map((m) => MonthPoint(m['month'] as String, money(m['out_vnd']), money(m['in_vnd'])))
+        .toList();
+    Widget line(Map<String, dynamic> i) => ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      title: Text(i['name'] as String),
+      trailing: Text('${formatVnd(money(i['amount_vnd']))} · ${formatNumber(money(i['percent']))}%'),
+    );
+    return [
+      Row(
+        children: [
+          _Tile('Thực thu', money(r['in_vnd']), revenueColor),
+          const SizedBox(width: 8),
+          _Tile('Thực chi', money(r['out_vnd']), expenseColor),
+          const SizedBox(width: 8),
+          _Tile('Chênh lệch', money(r['net_vnd']), AppColors.textPrimary),
+        ],
+      ),
+      const SizedBox(height: 4),
+      StaleNote(fetchedAt: c.fetchedAt, stale: c.stale),
+      const Padding(
+        padding: EdgeInsets.only(top: 4),
+        child: Text(
+          'Theo ngày thanh toán, gồm cả tiền mua vật tư nhập kho. Vật tư xuất dùng không tính vì tiền đã chi lúc mua.',
+          style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+        ),
+      ),
+      const SizedBox(height: 16),
+      Text('Theo tháng', style: title),
+      const SizedBox(height: 8),
+      MonthBars(points: months, expenseLabel: 'Thực chi', revenueLabel: 'Thực thu'),
+      const SizedBox(height: 16),
+      Text('Tiền vào', style: title),
+      if (ins.isEmpty) const Text('Chưa có khoản thu trong kỳ', style: TextStyle(color: AppColors.textSecondary)),
+      ...ins.map(line),
+      const SizedBox(height: 12),
+      Text('Tiền ra', style: title),
+      if (outs.isEmpty) const Text('Chưa có khoản chi trong kỳ', style: TextStyle(color: AppColors.textSecondary)),
+      ...outs.map(line),
+      if (money(r['receivable_vnd']) > 0) ...[
+        const Divider(height: 32),
+        Text(
+          'Còn phải thu từ các phiếu bán: ${formatVnd(money(r['receivable_vnd']))}',
+          style: const TextStyle(fontWeight: FontWeight.w600),
         ),
       ],
     ];
