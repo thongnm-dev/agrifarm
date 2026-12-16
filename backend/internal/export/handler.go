@@ -21,6 +21,7 @@ func NewHandler(svc *Service, fin *finance.Service) *Handler { return &Handler{s
 func (h *Handler) Register(g *gin.RouterGroup) {
 	g.GET("/exports/diary", h.diary)
 	g.GET("/exports/finance-report", h.financeReport)
+	g.GET("/exports/extended-report", h.extendedReport)
 }
 
 var contentTypes = map[string]string{
@@ -110,6 +111,30 @@ func (h *Handler) financeReport(c *gin.Context) {
 		return
 	}
 	doc, file, err := FinanceReport(c, h.fin, farmName, scopeName, m.FarmID, sc)
+	if err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	send(c, doc, file)
+}
+
+// extendedReport: báo cáo mở rộng của cả trang trại (bảng so sánh vườn luôn gồm mọi vườn).
+func (h *Handler) extendedReport(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	sc, err := h.fin.ResolveScope(c, m.FarmID, nil, c.Query("period"), c.Query("from"), c.Query("to"))
+	if err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	var farmName string
+	if err := h.svc.db.QueryRow(c, `SELECT name FROM farms WHERE id=$1`, m.FarmID).Scan(&farmName); err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	doc, file, err := ExtendedReport(c, h.fin, farmName, m.FarmID, sc)
 	if err != nil {
 		httpx.Abort(c, err)
 		return

@@ -88,3 +88,14 @@ final seasonReportProvider = FutureProvider.autoDispose.family<Cached<Map<String
       .watch(financeRepositoryProvider)
       .cachedGet('season:$cycleId', '/farms/${farm.id}/finance/seasons/$cycleId');
 });
+
+/// Báo cáo mở rộng: kind = orchards | materials | labor | sales. So sánh vườn luôn lấy cả trang trại.
+typedef ExtendedKey = ({String kind, String? orchardId, String period});
+
+final extendedReportProvider = FutureProvider.autoDispose.family<Cached<Map<String, dynamic>>?, ExtendedKey>((ref, k) {
+  final farm = ref.watch(currentFarmProvider);
+  final scope = (orchardId: k.kind == 'orchards' ? null : k.orchardId, period: k.period);
+  return ref
+      .watch(financeRepositoryProvider)
+      .cachedGet(_cacheKey('ext-${k.kind}', farm.id, scope), '/farms/${farm.id}/reports/${k.kind}', query: _query(scope));
+});

@@ -1,6 +1,7 @@
 package finance
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 
@@ -32,6 +33,36 @@ func (h *Handler) Register(g *gin.RouterGroup) {
 	g.GET("/finance/allocation", h.allocation)
 	g.PUT("/finance/allocation", h.updateAllocation)
 	g.GET("/dashboard", h.dashboard)
+	g.GET("/reports/orchards", h.compareOrchards)
+	g.GET("/reports/materials", scoped(h, h.svc.Materials))
+	g.GET("/reports/labor", scoped(h, h.svc.Labor))
+	g.GET("/reports/sales", scoped(h, h.svc.Sales))
+}
+
+// scoped bọc một báo cáo theo kỳ: cần quyền xem tài chính, nhận period/from/to/orchard_id.
+func scoped[T any](h *Handler, fn func(context.Context, uuid.UUID, *Scope) (T, error)) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		m, ok := farm.Require(c, farm.PermViewFinance)
+		if !ok {
+			return
+		}
+		sc, ok := h.scope(c, m)
+		if !ok {
+			return
+		}
+		r, err := fn(c, m.FarmID, sc)
+		respond(c, http.StatusOK, r, err)
+	}
+}
+
+// compareOrchards: mỗi vườn theo cùng kiểu kỳ (không lọc theo vườn).
+func (h *Handler) compareOrchards(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	r, err := h.svc.CompareOrchards(c, m.FarmID, c.Query("period"), c.Query("from"), c.Query("to"))
+	respond(c, http.StatusOK, r, err)
 }
 
 func (h *Handler) cashflow(c *gin.Context) {
