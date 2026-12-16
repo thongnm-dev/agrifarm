@@ -36,9 +36,13 @@ type Service struct {
 	db  *pgxpool.Pool
 	now func() time.Time
 	pub Publisher
+	// kick đánh thức vòng đối soát luật tưới để gửi cấu hình ngay (không chặn).
+	kick chan struct{}
 }
 
-func NewService(db *pgxpool.Pool) *Service { return &Service{db: db, now: time.Now} }
+func NewService(db *pgxpool.Pool) *Service {
+	return &Service{db: db, now: time.Now, kick: make(chan struct{}, 1)}
+}
 
 // ---------- Thiết bị ----------
 
@@ -496,6 +500,11 @@ func (s *Service) Calibrate(ctx context.Context, farmID, userID, id uuid.UUID, i
 		if _, err := tx.Exec(ctx, `UPDATE sensors SET cal_raw_dry=$2, cal_vwc_dry=$3, cal_raw_wet=$4, cal_vwc_wet=$5,
 			calibration_version=$6, last_value=CASE WHEN last_raw IS NULL THEN NULL ELSE $7::numeric END, updated_at=now()
 			WHERE id=$1`, id, c.RawDry, c.VWCDry, c.RawWet, c.VWCWet, ver, lastValueAfter(ctx, tx, id, c)); err != nil {
+			return err
+		}
+		// Luật tưới tự động tính VWC ngay trên bộ điều khiển nên hiệu chuẩn phải được gửi xuống lại.
+		if _, err := tx.Exec(ctx, `UPDATE devices SET config_version=config_version+1
+			WHERE id=(SELECT device_id FROM sensors WHERE id=$1 AND zone_id IS NOT NULL)`, id); err != nil {
 			return err
 		}
 		_, err = tx.Exec(ctx, `INSERT INTO audit_logs (farm_id, user_id, action, entity_type, entity_id, payload)

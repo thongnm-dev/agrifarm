@@ -39,7 +39,7 @@ Các mục ghi **[GIẢ ĐỊNH]** chờ chốt mẫu cảm biến và chu kỳ 
 | `af/v1/{serial}/cmd` | cloud → thiết bị | 1 | không | Lệnh bật/tắt tưới (mục 7) |
 | `af/v1/{serial}/ack` | thiết bị → cloud | 1 | không | Nhận hay từ chối lệnh (mục 7) |
 | `af/v1/{serial}/event` | thiết bị → cloud | 1 | không | Van thực sự mở/đóng (mục 7) |
-| `af/v1/{serial}/config` | cloud → thiết bị | 1 | có | Cấu hình luật tưới (PR luật tưới) |
+| `af/v1/{serial}/config` | cloud → thiết bị | 1 | có | Giới hạn an toàn và luật tưới tự động (mục 8) |
 
 Thiết bị chỉ được gửi lên `status`, `telemetry`, `ack` và `event` của chính mình, và chỉ được đăng ký
 `cmd` và `config` của chính mình. Không được dùng ký tự đại diện `+` hoặc `#`.
@@ -139,7 +139,8 @@ công tắc tủ điện, nút dừng khẩn cấp hoặc một đầu ra thay �
     {"ch": "valve1", "type": "VALVE"},
     {"ch": "valve2", "type": "VALVE"}
   ],
-  "outputs": {"pump1": false, "valve1": false, "valve2": false}
+  "outputs": {"pump1": false, "valve1": false, "valve2": false},
+  "config_version": 4
 }
 ```
 
@@ -148,6 +149,8 @@ công tắc tủ điện, nút dừng khẩn cấp hoặc một đầu ra thay �
 - `estop`: nút dừng khẩn cấp vật lý. Khi nhấn, thiết bị tự đóng mọi van, tắt bơm và từ chối START.
 - `outputs`: trạng thái thật của từng relay. App chỉ hiện "Đang tưới" theo trường này hoặc theo
   sự kiện `RUN_START`, không theo lệnh vừa gửi.
+- `config_version`: phiên bản cấu hình (mục 8) thiết bị đang áp dụng. App chỉ báo luật "đang áp dụng"
+  khi phiên bản này bằng hoặc mới hơn phiên bản chứa lần sửa luật gần nhất.
 - Nếu một vùng đang có lần tưới mở mà `outputs` báo van đã đóng, backend đóng lần tưới đó với lý
   do `STATE_SYNC`.
 
@@ -194,7 +197,12 @@ Gửi ngay khi nhận lệnh. Mã lý do từ chối: `PANEL_NOT_AUTO`, `ESTOP`,
 ```
 
 - `RUN_START` không có `cmd_id` nghĩa là tưới tại tủ điện; backend ghi lần tưới nguồn `LOCAL`.
-- Lý do kết thúc: `DONE`, `STOPPED`, `ESTOP`, `PANEL`, `MAX_LITERS`, `POWER`.
+  Luật tự động bật thì gửi `{"type": "RUN_START", "valve": "valve1", "auto": true, "duration_sec": 600}`;
+  backend ghi nguồn `AUTO`.
+- Lý do kết thúc: `DONE`, `STOPPED`, `ESTOP`, `PANEL`, `MAX_LITERS`, `POWER`, `MOISTURE_REACHED`
+  (đủ độ ẩm), `NO_RISE` (độ ẩm không tăng), `RULE_OFF` (luật bị tắt hoặc tạm dừng giữa chừng).
+- `{"type": "RULE_FAULT", "valve": "valve1", "reason": "NO_RISE"}`: luật tự động phát hiện bất thường.
+  Backend tạm dừng luật với lý do cảm biến; người dùng phải bật lại trong app.
 
 ### 7.4. Giới hạn phía server
 
@@ -206,10 +214,65 @@ riêng cho từng thành viên; người chỉ xem không bao giờ có.
 ### 7.5. Cập nhật trực tiếp cho app
 
 App mở WebSocket `GET /api/v1/farms/{id}/iot/live` (header `Authorization`). Server gửi
-`{"kind": "hello"}` khi kết nối, sau đó `reading`, `state`, `command`, `run` mỗi khi có thay đổi; app
+`{"kind": "hello"}` khi kết nối, sau đó `reading`, `state`, `command`, `run`, `rule` mỗi khi có thay đổi; app
 tải lại dữ liệu liên quan. Mất WebSocket thì app vẫn tự tải lại mỗi 30 giây.
 
-## 8. Thử khi chưa có phần cứng
+## 8. Cấu hình và luật tưới tự động (config)
+
+Luật tưới tự động **chạy trên bộ điều khiển** để vẫn đúng khi mất mạng (ADR-009). Cloud lưu luật,
+gửi cấu hình xuống topic `config` (retained, QoS 1) mỗi khi vùng, bơm, luật hoặc hiệu chuẩn thay
+đổi, và tạm dừng luật khi vườn chuyển giai đoạn.
+
+```json
+{
+  "version": 4,
+  "tz_offset_min": 420,
+  "pumps": [{"ch": "pump1", "max_open": 1, "max_run_sec": 3600}],
+  "zones": [{
+    "valve": "valve1", "pump": "pump1",
+    "max_run_sec": 900, "daily_max_sec": 2700, "daily_max_starts": 3, "max_liters": null,
+    "auto": {
+      "rule_id": "uuid",
+      "start_below": "25", "stop_above": "30",
+      "run_sec": 600, "min_gap_sec": 3600, "no_rise_sec": 1200, "stale_sec": 900,
+      "windows": [{"from": "05:00", "to": "09:00"}],
+      "sensors": [{"ch": "soil1", "raw_dry": "3000", "vwc_dry": "5", "raw_wet": "1300", "vwc_wet": "45"}]
+    }
+  }]
+}
+```
+
+- Số thập phân được gửi dạng chuỗi. Giờ trong `windows` là giờ địa phương (`tz_offset_min`); `to` nhỏ
+  hơn `from` nghĩa là qua đêm. `windows` rỗng là cả ngày.
+- `auto` là `null` khi luật tắt, bị tạm dừng, hoặc vùng chưa có cảm biến độ ẩm đã hiệu chuẩn nối vào
+  **cùng** bộ điều khiển. Nhận cấu hình mà van đang tưới tự động có `auto: null` thì dừng ngay
+  (`RULE_OFF`).
+- Thiết bị áp dụng cấu hình rồi gửi lại `status` kèm `config_version`. Nếu thiết bị báo phiên bản cũ
+  hơn, backend gửi lại.
+
+Bộ điều khiển chạy luật sau mỗi lần đo:
+
+1. Chỉ khi công tắc tủ điện ở `AUTO`, không dừng khẩn cấp, trong khung giờ cho phép.
+2. VWC = nội suy tuyến tính từ giá trị thô theo hiệu chuẩn; nhiều đầu dò thì lấy **trung vị**; bỏ số
+   đo cũ hơn `stale_sec`. Không còn số đo mới thì không tưới.
+3. Bắt đầu khi VWC < `start_below`, đã nghỉ ít nhất `min_gap_sec` từ lần tưới trước, chưa vượt số lần
+   và tổng thời gian trong ngày, bơm còn chỗ (khóa liên động).
+4. Tưới tối đa `run_sec`; dừng sớm khi VWC ≥ `stop_above` (`MOISTURE_REACHED`).
+5. Tưới `no_rise_sec` mà VWC chưa tăng ít nhất 1 điểm: dừng (`NO_RISE`), gửi `RULE_FAULT` và không tự
+   tưới vùng đó nữa cho đến khi nhận cấu hình mới.
+6. Bộ đếm theo ngày tính theo giờ địa phương và lưu ở bộ nhớ không mất khi mất điện (firmware).
+
+Phía cloud:
+
+- Mỗi luật có danh sách giai đoạn được phép. Mặc định là mọi giai đoạn **trừ** Chuẩn bị làm bông
+  (`FLOWERING_PREPARATION`) và Kích thích ra hoa (`FLOWER_INDUCTION`). App không gợi ý ngưỡng độ ẩm.
+- Vòng đối soát chạy mỗi 30 giây. Khi khu vực của vùng ở giai đoạn không được phép (vụ đang mở,
+  giai đoạn đã bắt đầu), luật chuyển sang **tạm dừng**, cấu hình được gửi lại với `auto: null` và app
+  báo cho chủ vườn. Bật lại phải do người dùng chủ động. Nếu vẫn đang ở giai đoạn không được phép
+  thì phải thêm giai đoạn đó vào luật trước.
+- Vùng không gán khu vực: xét giai đoạn của cả vườn và mọi khu vực có giai đoạn riêng.
+
+## 9. Thử khi chưa có phần cứng
 
 ```sh
 cd deploy && docker compose --profile iot up -d      # cần MQTT_URL, MQTT_PASSWORD, EMQX_HOOK_SECRET trong .env
@@ -220,4 +283,5 @@ cd backend && go run ./cmd/devicesim -broker tcp://localhost:1883 -serial AF-...
 
 Bộ giả lập là một bộ điều khiển có `pump1`, `valve1`, `valve2`: nhận lệnh, gửi ack và sự kiện tưới
 (lưu lượng 30 lít/phút), độ ẩm đất tăng khi van mở. `-mode MANUAL` giả lập công tắc tủ điện ở vị trí
-Tay, `-max-open 2` cho phép mở 2 van cùng lúc.
+Tay, `-max-open 2` cho phép mở 2 van cùng lúc. Bộ giả lập nhận `config`, chạy luật tự động như mục 8
+(không có bộ nhớ khi mất điện và không kiểm tra số đo cũ).

@@ -2,6 +2,7 @@ package iot
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -45,6 +46,9 @@ func (h *Handler) Register(g *gin.RouterGroup) {
 	g.POST("/iot/zones/:zoneId/delete", h.deleteZone)
 	g.POST("/iot/zones/:zoneId/start", h.startZone)
 	g.POST("/iot/zones/:zoneId/stop", h.stopZone)
+	g.GET("/iot/zones/:zoneId/rule", h.getRule)
+	g.PUT("/iot/zones/:zoneId/rule", h.saveRule)
+	g.POST("/iot/zones/:zoneId/rule/resume", h.resumeRule)
 	g.POST("/iot/irrigation/stop-all", h.stopAll)
 	g.GET("/iot/commands/:commandId", h.getCommand)
 	g.GET("/iot/runs", h.listRuns)
@@ -363,6 +367,49 @@ func (h *Handler) deleteZone(c *gin.Context) {
 	c.Status(http.StatusNoContent)
 }
 
+func (h *Handler) getRule(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermRead)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "zoneId")
+	if !ok {
+		return
+	}
+	v, err := h.svc.GetRule(c, m.FarmID, id)
+	respond(c, http.StatusOK, v, err)
+}
+
+func (h *Handler) saveRule(c *gin.Context) {
+	m, ok := farm.RequireIrrigation(c)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "zoneId")
+	if !ok {
+		return
+	}
+	var in RuleInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	v, err := h.svc.SaveRule(c, m.FarmID, m.UserID, id, in)
+	respond(c, http.StatusOK, v, err)
+}
+
+func (h *Handler) resumeRule(c *gin.Context) {
+	m, ok := farm.RequireIrrigation(c)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "zoneId")
+	if !ok {
+		return
+	}
+	v, err := h.svc.ResumeRule(c, m.FarmID, m.UserID, id)
+	respond(c, http.StatusOK, v, err)
+}
+
 func (h *Handler) startZone(c *gin.Context) {
 	m, ok := farm.RequireIrrigation(c)
 	if !ok {
@@ -424,6 +471,7 @@ func (h *Handler) listRuns(c *gin.Context) {
 	if !ok {
 		return
 	}
-	items, err := h.svc.ListRuns(c, m.FarmID, zoneID, 50)
+	limit, _ := strconv.Atoi(c.Query("limit")) // 0 hoặc sai → mặc định 50, tối đa 200
+	items, err := h.svc.ListRuns(c, m.FarmID, zoneID, limit)
 	respond(c, http.StatusOK, gin.H{"items": items}, err)
 }

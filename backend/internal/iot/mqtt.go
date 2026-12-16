@@ -201,11 +201,11 @@ func (b *Bridge) Start(ctx context.Context) error {
 }
 
 // Publish gửi lệnh QoS 1 tới thiết bị. Lỗi khi broker chưa kết nối: lệnh tưới không bao giờ được xếp hàng chờ (ADR-016).
-func (b *Bridge) Publish(topic string, payload []byte) error {
+func (b *Bridge) Publish(topic string, payload []byte, retained bool) error {
 	if b.client == nil || !b.client.IsConnectionOpen() {
 		return errNotConnected
 	}
-	tok := b.client.Publish(topic, 1, false, payload)
+	tok := b.client.Publish(topic, 1, retained, payload)
 	if !tok.WaitTimeout(5 * time.Second) {
 		return errPublishTimeout
 	}

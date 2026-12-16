@@ -103,6 +103,9 @@ func (s *Service) CreatePump(ctx context.Context, farmID, userID uuid.UUID, in P
 			}
 			return err
 		}
+		if err := bumpConfig(ctx, tx, in.DeviceID); err != nil {
+			return err
+		}
 		return auditTx(ctx, tx, farmID, userID, "pump.create", "pump", id, in)
 	})
 	if err != nil {
@@ -128,6 +131,10 @@ func (s *Service) UpdatePump(ctx context.Context, farmID, userID, id uuid.UUID, 
 		}
 		if conflict {
 			return httpx.Validation("Bơm đang cấp nước cho vùng tưới trên bộ điều khiển khác", map[string]string{"device_id": "zones_on_other_device"})
+		}
+		if _, err := tx.Exec(ctx, `UPDATE devices SET config_version=config_version+1
+			WHERE id IN (SELECT device_id FROM pumps WHERE id=$1) OR id=$2`, id, in.DeviceID); err != nil {
+			return err
 		}
 		tag, err := tx.Exec(ctx, `UPDATE pumps SET name=$3, device_id=$4, channel=$5, max_open_zones=$6, max_run_sec=$7,
 			flow_lpm=$8, updated_at=now() WHERE id=$1 AND farm_id=$2 AND deleted_at IS NULL`,
@@ -155,6 +162,10 @@ func (s *Service) DeletePump(ctx context.Context, farmID, userID, id uuid.UUID) 
 		}
 		if used {
 			return httpx.Conflict("PUMP_IN_USE", "Hãy xóa hoặc chuyển các vùng tưới đang dùng bơm này trước")
+		}
+		if _, err := tx.Exec(ctx, `UPDATE devices SET config_version=config_version+1
+			WHERE id IN (SELECT device_id FROM pumps WHERE id=$1 AND farm_id=$2)`, id, farmID); err != nil {
+			return err
 		}
 		tag, err := tx.Exec(ctx, `UPDATE pumps SET deleted_at=now() WHERE id=$1 AND farm_id=$2 AND deleted_at IS NULL`, id, farmID)
 		if err != nil {
@@ -216,6 +227,12 @@ func outputState(raw []byte, ch string) *bool {
 		return nil
 	}
 	return &v
+}
+
+// bumpConfig tăng phiên bản cấu hình của bộ điều khiển; vòng đối soát gửi cấu hình mới qua topic config.
+func bumpConfig(ctx context.Context, tx pgx.Tx, deviceIDs ...uuid.UUID) error {
+	_, err := tx.Exec(ctx, `UPDATE devices SET config_version=config_version+1 WHERE id = ANY($1)`, deviceIDs)
+	return err
 }
 
 func auditTx(ctx context.Context, tx pgx.Tx, farmID, userID uuid.UUID, action, entity string, id uuid.UUID, payload any) error {
@@ -291,6 +308,7 @@ type Zone struct {
 	ThresholdHigh *decimal.Decimal `json:"threshold_high"`
 	CanStart      bool             `json:"can_start"`
 	BlockedReason *string          `json:"blocked_reason"` // vì sao chưa bật được (để app giải thích)
+	Rule          *RuleSummary     `json:"rule"`           // luật tưới tự động; nil = chưa có
 }
 
 type ZoneInput struct {
@@ -406,6 +424,9 @@ func (s *Service) CreateZone(ctx context.Context, farmID, userID uuid.UUID, in Z
 		if err := s.saveZoneLinks(ctx, tx, id, in); err != nil {
 			return err
 		}
+		if err := bumpConfig(ctx, tx, deviceID); err != nil {
+			return err
+		}
 		return auditTx(ctx, tx, farmID, userID, "zone.create", "irrigation_zone", id, in)
 	})
 	if err != nil {
@@ -450,6 +471,13 @@ func (s *Service) UpdateZone(ctx context.Context, farmID, userID, id uuid.UUID, 
 		if err := s.saveZoneLinks(ctx, tx, id, in); err != nil {
 			return err
 		}
+		if err := bumpConfig(ctx, tx, oldDevice, deviceID); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE irrigation_rules SET config_version=(SELECT config_version FROM devices WHERE id=$2)
+			WHERE zone_id=$1 AND deleted_at IS NULL`, id, deviceID); err != nil {
+			return err
+		}
 		return auditTx(ctx, tx, farmID, userID, "zone.update", "irrigation_zone", id, in)
 	})
 	if err != nil {
@@ -468,12 +496,20 @@ func (s *Service) DeleteZone(ctx context.Context, farmID, userID, id uuid.UUID) 
 		if running {
 			return httpx.Conflict("ZONE_RUNNING", "Vùng đang tưới, hãy dừng tưới trước khi xóa")
 		}
-		tag, err := tx.Exec(ctx, `UPDATE irrigation_zones SET deleted_at=now() WHERE id=$1 AND farm_id=$2 AND deleted_at IS NULL`, id, farmID)
+		var deviceID uuid.UUID
+		err := tx.QueryRow(ctx, `UPDATE irrigation_zones SET deleted_at=now() WHERE id=$1 AND farm_id=$2 AND deleted_at IS NULL
+			RETURNING device_id`, id, farmID).Scan(&deviceID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return httpx.ErrNotFound
+		}
 		if err != nil {
 			return err
 		}
-		if tag.RowsAffected() == 0 {
-			return httpx.ErrNotFound
+		if _, err := tx.Exec(ctx, `UPDATE irrigation_rules SET deleted_at=now() WHERE zone_id=$1 AND deleted_at IS NULL`, id); err != nil {
+			return err
+		}
+		if err := bumpConfig(ctx, tx, deviceID); err != nil {
+			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE sensors SET zone_id=NULL WHERE zone_id=$1`, id); err != nil {
 			return err
@@ -592,6 +628,9 @@ func (s *Service) loadZones(ctx context.Context, farmID uuid.UUID, id *uuid.UUID
 		} else {
 			z.CanStart = true
 		}
+	}
+	if err := s.ruleSummaries(ctx, farmID, zones); err != nil {
+		return nil, err
 	}
 	return zones, nil
 }

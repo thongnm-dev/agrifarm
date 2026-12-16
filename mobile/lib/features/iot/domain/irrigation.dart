@@ -35,10 +35,13 @@ String runEndLabel(String? code) => switch (code) {
   'MAX_LITERS' => 'Đủ lượng nước tối đa',
   'POWER' => 'Mất điện',
   'STATE_SYNC' => 'Theo trạng thái thiết bị',
+  'MOISTURE_REACHED' => 'Đủ độ ẩm',
+  'NO_RISE' => 'Độ ẩm không tăng',
+  'RULE_OFF' => 'Luật tự động bị tắt',
   _ => code,
 };
 
-const runSourceLabels = {'MANUAL': 'Từ app', 'AUTO': 'Tự động', 'LOCAL': 'Tại tủ điện'};
+const runSourceLabels = {'MANUAL': 'Từ app', 'AUTO': 'Luật tự động', 'LOCAL': 'Tại tủ điện'};
 
 /// "45 giây", "12 phút", "1 giờ 5 phút".
 String formatDuration(int sec) {
@@ -206,6 +209,7 @@ class IrrigationZone {
     this.thresholdLow,
     this.thresholdHigh,
     this.blockedReason,
+    this.rule,
   });
 
   factory IrrigationZone.fromJson(Map<String, dynamic> j) => IrrigationZone(
@@ -244,6 +248,7 @@ class IrrigationZone {
     thresholdHigh: _num(j['threshold_high']),
     canStart: j['can_start'] == true,
     blockedReason: j['blocked_reason'] as String?,
+    rule: j['rule'] == null ? null : RuleSummary.fromJson(j['rule'] as Map<String, dynamic>),
   );
 
   final String id;
@@ -281,6 +286,9 @@ class IrrigationZone {
   final bool canStart;
   final String? blockedReason;
 
+  /// Luật tưới tự động của vùng; null = chưa có.
+  final RuleSummary? rule;
+
   /// Chỉ hiện "Đang tưới" khi bộ điều khiển đã báo van mở (WF-14), không dựa vào lệnh vừa gửi.
   bool get isRunning => running != null || valveOpen == true;
 
@@ -314,4 +322,147 @@ class ZoneDetail {
 
   final IrrigationZone zone;
   final List<IrrigationRun> runs;
+}
+
+// ---------------------------------------------------------------------------
+// Luật tưới tự động (ADR-009). Luật chạy trên bộ điều khiển; app chỉ cấu hình và theo dõi.
+// ---------------------------------------------------------------------------
+
+/// Trạng thái luật: NONE, OFF, PAUSED, NO_SENSOR, PENDING, ACTIVE.
+String ruleStateLabel(String state) => switch (state) {
+  'NONE' => 'Chưa cài đặt',
+  'OFF' => 'Đang tắt',
+  'PAUSED' => 'Tạm dừng',
+  'NO_SENSOR' => 'Thiếu cảm biến đã hiệu chuẩn',
+  'PENDING' => 'Chờ bộ điều khiển nhận',
+  'ACTIVE' => 'Đang áp dụng',
+  _ => state,
+};
+
+/// Giai đoạn nhà vườn thường xiết nước: mặc định không tưới tự động.
+const waterStressStages = {'FLOWERING_PREPARATION', 'FLOWER_INDUCTION'};
+
+class RuleSummary {
+  const RuleSummary({required this.id, required this.state, required this.enabled, this.startBelow, this.stopAbove, this.pausedReason, this.pausedStageName, this.pausedDetail});
+
+  factory RuleSummary.fromJson(Map<String, dynamic> j) => RuleSummary(
+    id: j['id'] as String,
+    state: j['state'] as String? ?? 'OFF',
+    enabled: j['enabled'] == true,
+    startBelow: _num(j['start_below']),
+    stopAbove: _num(j['stop_above']),
+    pausedReason: j['paused_reason'] as String?,
+    pausedStageName: j['paused_stage_name'] as String?,
+    pausedDetail: j['paused_detail'] as String?,
+  );
+
+  final String id;
+  final String state;
+  final bool enabled;
+  final double? startBelow;
+  final double? stopAbove;
+  final String? pausedReason;
+  final String? pausedStageName;
+  final String? pausedDetail;
+
+  bool get paused => state == 'PAUSED';
+}
+
+class StageOption {
+  const StageOption(this.code, this.name);
+  factory StageOption.fromJson(Map<String, dynamic> j) => StageOption(j['code'] as String, j['name'] as String);
+  final String code;
+  final String name;
+}
+
+class RuleWindow {
+  const RuleWindow(this.from, this.to);
+  factory RuleWindow.fromJson(Map<String, dynamic> j) => RuleWindow(j['from'] as String, j['to'] as String);
+  final String from;
+  final String to;
+  Map<String, String> toJson() => {'from': from, 'to': to};
+  String get label => '$from–$to';
+}
+
+class IrrigationRule {
+  const IrrigationRule({
+    required this.id,
+    required this.enabled,
+    required this.startBelow,
+    required this.stopAbove,
+    required this.runSec,
+    required this.minGapSec,
+    required this.noRiseSec,
+    required this.windows,
+    required this.allowedStages,
+    this.pausedReason,
+    this.pausedStage,
+    this.pausedStageName,
+    this.pausedDetail,
+    this.pausedAt,
+  });
+
+  factory IrrigationRule.fromJson(Map<String, dynamic> j) => IrrigationRule(
+    id: j['id'] as String,
+    enabled: j['enabled'] == true,
+    startBelow: _num(j['start_below']) ?? 0,
+    stopAbove: _num(j['stop_above']) ?? 0,
+    runSec: _int(j['run_sec']) ?? 600,
+    minGapSec: _int(j['min_gap_sec']) ?? 3600,
+    noRiseSec: _int(j['no_rise_sec']) ?? 1200,
+    windows: [for (final w in (j['windows'] as List? ?? const []).cast<Map<String, dynamic>>()) RuleWindow.fromJson(w)],
+    allowedStages: _strings(j['allowed_stages']),
+    pausedReason: j['paused_reason'] as String?,
+    pausedStage: j['paused_stage'] as String?,
+    pausedStageName: j['paused_stage_name'] as String?,
+    pausedDetail: j['paused_detail'] as String?,
+    pausedAt: _time(j['paused_at']),
+  );
+
+  final String id;
+  final bool enabled;
+  final double startBelow;
+  final double stopAbove;
+  final int runSec;
+  final int minGapSec;
+  final int noRiseSec;
+  final List<RuleWindow> windows;
+  final List<String> allowedStages;
+  final String? pausedReason;
+  final String? pausedStage;
+  final String? pausedStageName;
+  final String? pausedDetail;
+  final DateTime? pausedAt;
+}
+
+class RuleView {
+  const RuleView({
+    required this.state,
+    required this.stages,
+    required this.defaultStages,
+    required this.currentStages,
+    required this.usableSensors,
+    required this.maxRunSec,
+    this.rule,
+  });
+
+  factory RuleView.fromJson(Map<String, dynamic> j) => RuleView(
+    rule: j['rule'] == null ? null : IrrigationRule.fromJson(j['rule'] as Map<String, dynamic>),
+    state: j['state'] as String? ?? 'NONE',
+    stages: [for (final s in (j['stages'] as List? ?? const []).cast<Map<String, dynamic>>()) StageOption.fromJson(s)],
+    defaultStages: _strings(j['default_stages']),
+    currentStages: [
+      for (final s in (j['current_stages'] as List? ?? const []).cast<Map<String, dynamic>>()) StageOption.fromJson(s),
+    ],
+    usableSensors: _int(j['usable_sensors']) ?? 0,
+    maxRunSec: _int(j['max_run_sec']) ?? 900,
+  );
+
+  final IrrigationRule? rule;
+  final String state;
+  final List<StageOption> stages;
+  final List<String> defaultStages;
+  final List<StageOption> currentStages;
+  final int usableSensors;
+  final int maxRunSec;
 }

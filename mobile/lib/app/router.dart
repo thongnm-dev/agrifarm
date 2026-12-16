@@ -21,6 +21,7 @@ import '../features/harvest/presentation/harvest_form_screen.dart';
 import '../features/iot/presentation/device_screens.dart';
 import '../features/iot/presentation/iot_screen.dart';
 import '../features/iot/presentation/sensor_screens.dart';
+import '../features/iot/presentation/rule_screens.dart';
 import '../features/iot/presentation/zone_screens.dart';
 import '../features/members/presentation/members_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
@@ -132,6 +133,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/iot/pumps/:id/edit', builder: (_, s) => PumpFormScreen(pumpId: s.pathParameters['id'])),
       GoRoute(path: '/iot/zones/new', builder: (_, _) => const ZoneFormScreen()),
       GoRoute(path: '/iot/zones/:id', builder: (_, s) => ZoneDetailScreen(zoneId: s.pathParameters['id']!)),
+      GoRoute(path: '/iot/zones/:id/rule', builder: (_, s) => RuleScreen(zoneId: s.pathParameters['id']!)),
+      GoRoute(path: '/iot/irrigation-log', builder: (_, _) => const IrrigationLogScreen()),
       GoRoute(path: '/iot/zones/:id/edit', builder: (_, s) => ZoneFormScreen(zoneId: s.pathParameters['id'])),
       GoRoute(path: '/iot/sensors/:id', builder: (_, s) => SensorHistoryScreen(sensorId: s.pathParameters['id']!)),
       GoRoute(

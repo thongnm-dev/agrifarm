@@ -117,6 +117,41 @@ class IrrigationRepository {
   }
 
   Future<void> deleteZone(String farmId, String id) => _api.post('${_base(farmId)}/zones/$id/delete');
+
+  Future<RuleView> rule(String farmId, String zoneId) async =>
+      RuleView.fromJson(await _api.get('${_base(farmId)}/zones/$zoneId/rule'));
+
+  Future<RuleView> saveRule(
+    String farmId,
+    String zoneId, {
+    required bool enabled,
+    required String startBelow,
+    required String stopAbove,
+    required int runMin,
+    required int minGapMin,
+    required int noRiseMin,
+    required List<RuleWindow> windows,
+    required List<String> allowedStages,
+  }) async => RuleView.fromJson(
+    await _api.put('${_base(farmId)}/zones/$zoneId/rule', body: {
+      'enabled': enabled,
+      'start_below': startBelow,
+      'stop_above': stopAbove,
+      'run_min': runMin,
+      'min_gap_min': minGapMin,
+      'no_rise_min': noRiseMin,
+      'windows': [for (final w in windows) w.toJson()],
+      'allowed_stages': allowedStages,
+    }),
+  );
+
+  Future<RuleView> resumeRule(String farmId, String zoneId) async =>
+      RuleView.fromJson(await _api.post('${_base(farmId)}/zones/$zoneId/rule/resume'));
+
+  Future<List<IrrigationRun>> runs(String farmId, {String? zoneId, int limit = 100}) async {
+    final res = await _api.get('${_base(farmId)}/runs', query: {'zone_id': ?zoneId, 'limit': '$limit'});
+    return [for (final r in (res['items'] as List? ?? const []).cast<Map<String, dynamic>>()) IrrigationRun.fromJson(r)];
+  }
 }
 
 final irrigationRepositoryProvider = Provider<IrrigationRepository>(
@@ -142,6 +177,25 @@ final zoneDetailProvider = FutureProvider.autoDispose.family<Cached<ZoneDetail>?
       .watch(financeRepositoryProvider)
       .cachedGet('iot:zone:$id', '/farms/${farm.id}/iot/zones/$id');
   return c == null ? null : Cached(ZoneDetail.fromJson(c.value), c.fetchedAt, stale: c.stale);
+});
+
+/// Luật tưới tự động của một vùng (chỉ online: cấu hình an toàn không sửa khi mất mạng).
+final ruleProvider = FutureProvider.autoDispose.family<RuleView, String>((ref, zoneId) async {
+  final farm = ref.watch(currentFarmProvider);
+  return ref.watch(irrigationRepositoryProvider).rule(farm.id, zoneId);
+});
+
+/// Nhật ký tưới cả trang trại: thủ công, tự động, tại tủ điện.
+final irrigationLogProvider = FutureProvider.autoDispose<Cached<List<IrrigationRun>>?>((ref) async {
+  final farm = ref.watch(currentFarmProvider);
+  final c = await ref
+      .watch(financeRepositoryProvider)
+      .cachedGet('iot:runs:${farm.id}', '/farms/${farm.id}/iot/runs', query: {'limit': '100'});
+  if (c == null) return null;
+  final runs = [
+    for (final r in (c.value['items'] as List? ?? const []).cast<Map<String, dynamic>>()) IrrigationRun.fromJson(r),
+  ];
+  return Cached(runs, c.fetchedAt, stale: c.stale);
 });
 
 final pumpsProvider = FutureProvider.autoDispose<List<IrrigationPump>>((ref) async {
@@ -177,7 +231,9 @@ final iotLiveProvider = Provider.autoDispose<void>((ref) {
     if (kinds.isNotEmpty) {
       ref.invalidate(zonesProvider);
       ref.invalidate(zoneDetailProvider);
+      ref.invalidate(irrigationLogProvider);
     }
+    if (kinds.contains('rule') || kinds.contains('state')) ref.invalidate(ruleProvider);
     kinds.clear();
   }
 
