@@ -11,6 +11,7 @@ import '../../catalog/domain/catalog.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
+import '../../task/presentation/task_providers.dart';
 import '../domain/activity.dart';
 import 'product_picker.dart';
 
@@ -19,10 +20,13 @@ const _tabTypes = ['SPRAY', 'FERTILIZE', 'ROOT_TREATMENT'];
 
 /// WF-07 Ghi nhận hoạt động. Lưu trên máy, đồng bộ sau; chỉ bản xác nhận mới xuất kho.
 class ActivityFormScreen extends ConsumerStatefulWidget {
-  const ActivityFormScreen({super.key, this.typeCode, this.orchardId});
+  const ActivityFormScreen({super.key, this.typeCode, this.orchardId, this.taskId});
 
   final String? typeCode;
   final String? orchardId;
+
+  /// Ghi nhận từ việc cần làm: lưu xong thì đánh dấu việc đã xong và gắn hoạt động.
+  final String? taskId;
 
   @override
   ConsumerState<ActivityFormScreen> createState() => _ActivityFormScreenState();
@@ -221,7 +225,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     final stage = stages.where((s) => s.code == cycle?.currentStageCode).firstOrNull;
     setState(() => _saving = true);
     final farm = ref.read(currentFarmProvider);
-    await ref
+    final activityId = await ref
         .read(activityRepositoryProvider)
         .save(
           farm.id,
@@ -240,8 +244,10 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           ),
           confirm: confirm,
         );
+    final task = widget.taskId == null ? null : await ref.read(taskRepositoryProvider).watchOne(widget.taskId!).first;
+    if (task != null && task.isOpen) await ref.read(taskRepositoryProvider).complete(task, activityId: activityId);
     if (!mounted) return;
-    _snack(confirm ? 'Đã lưu và xác nhận' : 'Đã lưu nháp');
+    _snack([confirm ? 'Đã lưu và xác nhận' : 'Đã lưu nháp', if (task != null && task.isOpen) 'việc đã xong'].join(', '));
     context.pop();
   }
 

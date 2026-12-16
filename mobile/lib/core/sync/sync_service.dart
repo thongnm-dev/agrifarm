@@ -7,6 +7,7 @@ import '../../features/catalog/data/catalog_repository.dart';
 import '../../features/crop_cycle/data/crop_cycle_repository.dart';
 import '../../features/finance/data/finance_repository.dart';
 import '../../features/orchard/data/orchard_repository.dart';
+import '../../features/task/data/task_repository.dart';
 import '../database/app_database.dart';
 import '../network/api_client.dart';
 import '../network/api_exception.dart';
@@ -32,6 +33,7 @@ class SyncService {
   final CropCycleRepository _cycles;
   final ActivityRepository _activities;
   final FinanceRepository _finance;
+  late final TaskRepository _tasks = TaskRepository(_db);
   bool _running = false;
 
   static const _pushBatch = 100;
@@ -247,6 +249,8 @@ class SyncService {
         await _cycles.saveServerCycle(row);
       case 'activity':
         await _activities.saveServerActivity(row);
+      case 'task':
+        await _tasks.saveServerTask(row);
       case LedgerKind.harvest || LedgerKind.sale || LedgerKind.financeTxn || 'buyer':
         await _finance.saveServerRow(type, row);
     }
@@ -258,6 +262,7 @@ class SyncService {
     'product' => 'products',
     'crop_cycle' => 'crop_cycles',
     'activity' => 'activities',
+    'task' => 'tasks',
     LedgerKind.harvest || LedgerKind.sale || LedgerKind.financeTxn => 'ledger_records',
     _ => null,
   };
@@ -269,6 +274,7 @@ class SyncService {
     _db.cropCycles,
     _db.activities,
     _db.ledgerRecords,
+    _db.tasks,
   };
 
   Future<void> _deleteLocal(String type, String id) async {

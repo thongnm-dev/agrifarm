@@ -7,10 +7,15 @@ class Member {
     required this.role,
     required this.isMe,
     required this.version,
+    this.userId = '',
     this.canControlIrrigation = false,
   });
 
+  /// Id thành viên trong trang trại (khác id tài khoản).
   final String id;
+
+  /// Id tài khoản người dùng: dùng khi giao việc.
+  final String userId;
   final String fullName;
   final String phone;
   final String role;
@@ -22,6 +27,7 @@ class Member {
 
   factory Member.fromJson(Map<String, dynamic> j) => Member(
     id: j['id'] as String,
+    userId: j['user_id'] as String? ?? '',
     fullName: j['full_name'] as String? ?? '',
     phone: j['phone'] as String? ?? '',
     role: j['role'] as String,

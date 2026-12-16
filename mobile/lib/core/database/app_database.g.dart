@@ -6382,6 +6382,1142 @@ class LedgerRecordsCompanion extends UpdateCompanion<LedgerRecord> {
   }
 }
 
+class $TasksTable extends Tasks with TableInfo<$TasksTable, TaskRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TasksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _farmIdMeta = const VerificationMeta('farmId');
+  @override
+  late final GeneratedColumn<String> farmId = GeneratedColumn<String>(
+    'farm_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _serverVersionMeta = const VerificationMeta(
+    'serverVersion',
+  );
+  @override
+  late final GeneratedColumn<int> serverVersion = GeneratedColumn<int>(
+    'server_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _syncStateMeta = const VerificationMeta(
+    'syncState',
+  );
+  @override
+  late final GeneratedColumn<String> syncState = GeneratedColumn<String>(
+    'sync_state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('PENDING'),
+  );
+  static const VerificationMeta _localUpdatedAtMeta = const VerificationMeta(
+    'localUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> localUpdatedAt =
+      GeneratedColumn<DateTime>(
+        'local_updated_at',
+        aliasedName,
+        false,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+        defaultValue: currentDateAndTime,
+      );
+  static const VerificationMeta _orchardIdMeta = const VerificationMeta(
+    'orchardId',
+  );
+  @override
+  late final GeneratedColumn<String> orchardId = GeneratedColumn<String>(
+    'orchard_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _orchardNameMeta = const VerificationMeta(
+    'orchardName',
+  );
+  @override
+  late final GeneratedColumn<String> orchardName = GeneratedColumn<String>(
+    'orchard_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _activityTypeCodeMeta = const VerificationMeta(
+    'activityTypeCode',
+  );
+  @override
+  late final GeneratedColumn<String> activityTypeCode = GeneratedColumn<String>(
+    'activity_type_code',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _activityTypeNameMeta = const VerificationMeta(
+    'activityTypeName',
+  );
+  @override
+  late final GeneratedColumn<String> activityTypeName = GeneratedColumn<String>(
+    'activity_type_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dueOnMeta = const VerificationMeta('dueOn');
+  @override
+  late final GeneratedColumn<String> dueOn = GeneratedColumn<String>(
+    'due_on',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dueTimeMeta = const VerificationMeta(
+    'dueTime',
+  );
+  @override
+  late final GeneratedColumn<String> dueTime = GeneratedColumn<String>(
+    'due_time',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _repeatDaysMeta = const VerificationMeta(
+    'repeatDays',
+  );
+  @override
+  late final GeneratedColumn<int> repeatDays = GeneratedColumn<int>(
+    'repeat_days',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _assigneeIdMeta = const VerificationMeta(
+    'assigneeId',
+  );
+  @override
+  late final GeneratedColumn<String> assigneeId = GeneratedColumn<String>(
+    'assignee_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _assigneeNameMeta = const VerificationMeta(
+    'assigneeName',
+  );
+  @override
+  late final GeneratedColumn<String> assigneeName = GeneratedColumn<String>(
+    'assignee_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('OPEN'),
+  );
+  static const VerificationMeta _doneAtMeta = const VerificationMeta('doneAt');
+  @override
+  late final GeneratedColumn<DateTime> doneAt = GeneratedColumn<DateTime>(
+    'done_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _doneByNameMeta = const VerificationMeta(
+    'doneByName',
+  );
+  @override
+  late final GeneratedColumn<String> doneByName = GeneratedColumn<String>(
+    'done_by_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _activityIdMeta = const VerificationMeta(
+    'activityId',
+  );
+  @override
+  late final GeneratedColumn<String> activityId = GeneratedColumn<String>(
+    'activity_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    farmId,
+    serverVersion,
+    syncState,
+    localUpdatedAt,
+    orchardId,
+    orchardName,
+    title,
+    activityTypeCode,
+    activityTypeName,
+    dueOn,
+    dueTime,
+    repeatDays,
+    assigneeId,
+    assigneeName,
+    notes,
+    status,
+    doneAt,
+    doneByName,
+    activityId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tasks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TaskRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('farm_id')) {
+      context.handle(
+        _farmIdMeta,
+        farmId.isAcceptableOrUnknown(data['farm_id']!, _farmIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_farmIdMeta);
+    }
+    if (data.containsKey('server_version')) {
+      context.handle(
+        _serverVersionMeta,
+        serverVersion.isAcceptableOrUnknown(
+          data['server_version']!,
+          _serverVersionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sync_state')) {
+      context.handle(
+        _syncStateMeta,
+        syncState.isAcceptableOrUnknown(data['sync_state']!, _syncStateMeta),
+      );
+    }
+    if (data.containsKey('local_updated_at')) {
+      context.handle(
+        _localUpdatedAtMeta,
+        localUpdatedAt.isAcceptableOrUnknown(
+          data['local_updated_at']!,
+          _localUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('orchard_id')) {
+      context.handle(
+        _orchardIdMeta,
+        orchardId.isAcceptableOrUnknown(data['orchard_id']!, _orchardIdMeta),
+      );
+    }
+    if (data.containsKey('orchard_name')) {
+      context.handle(
+        _orchardNameMeta,
+        orchardName.isAcceptableOrUnknown(
+          data['orchard_name']!,
+          _orchardNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('activity_type_code')) {
+      context.handle(
+        _activityTypeCodeMeta,
+        activityTypeCode.isAcceptableOrUnknown(
+          data['activity_type_code']!,
+          _activityTypeCodeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('activity_type_name')) {
+      context.handle(
+        _activityTypeNameMeta,
+        activityTypeName.isAcceptableOrUnknown(
+          data['activity_type_name']!,
+          _activityTypeNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('due_on')) {
+      context.handle(
+        _dueOnMeta,
+        dueOn.isAcceptableOrUnknown(data['due_on']!, _dueOnMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dueOnMeta);
+    }
+    if (data.containsKey('due_time')) {
+      context.handle(
+        _dueTimeMeta,
+        dueTime.isAcceptableOrUnknown(data['due_time']!, _dueTimeMeta),
+      );
+    }
+    if (data.containsKey('repeat_days')) {
+      context.handle(
+        _repeatDaysMeta,
+        repeatDays.isAcceptableOrUnknown(data['repeat_days']!, _repeatDaysMeta),
+      );
+    }
+    if (data.containsKey('assignee_id')) {
+      context.handle(
+        _assigneeIdMeta,
+        assigneeId.isAcceptableOrUnknown(data['assignee_id']!, _assigneeIdMeta),
+      );
+    }
+    if (data.containsKey('assignee_name')) {
+      context.handle(
+        _assigneeNameMeta,
+        assigneeName.isAcceptableOrUnknown(
+          data['assignee_name']!,
+          _assigneeNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('done_at')) {
+      context.handle(
+        _doneAtMeta,
+        doneAt.isAcceptableOrUnknown(data['done_at']!, _doneAtMeta),
+      );
+    }
+    if (data.containsKey('done_by_name')) {
+      context.handle(
+        _doneByNameMeta,
+        doneByName.isAcceptableOrUnknown(
+          data['done_by_name']!,
+          _doneByNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('activity_id')) {
+      context.handle(
+        _activityIdMeta,
+        activityId.isAcceptableOrUnknown(data['activity_id']!, _activityIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TaskRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TaskRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      farmId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}farm_id'],
+      )!,
+      serverVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}server_version'],
+      ),
+      syncState: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_state'],
+      )!,
+      localUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}local_updated_at'],
+      )!,
+      orchardId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}orchard_id'],
+      ),
+      orchardName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}orchard_name'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      activityTypeCode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activity_type_code'],
+      ),
+      activityTypeName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activity_type_name'],
+      ),
+      dueOn: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_on'],
+      )!,
+      dueTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_time'],
+      ),
+      repeatDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}repeat_days'],
+      ),
+      assigneeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}assignee_id'],
+      ),
+      assigneeName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}assignee_name'],
+      ),
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      doneAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}done_at'],
+      ),
+      doneByName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}done_by_name'],
+      ),
+      activityId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activity_id'],
+      ),
+    );
+  }
+
+  @override
+  $TasksTable createAlias(String alias) {
+    return $TasksTable(attachedDatabase, alias);
+  }
+}
+
+class TaskRow extends DataClass implements Insertable<TaskRow> {
+  final String id;
+  final String farmId;
+
+  /// Version do server cấp; null khi bản ghi chưa từng lên server.
+  final int? serverVersion;
+  final String syncState;
+  final DateTime localUpdatedAt;
+  final String? orchardId;
+  final String? orchardName;
+  final String title;
+  final String? activityTypeCode;
+  final String? activityTypeName;
+
+  /// yyyy-MM-dd và HH:mm theo giờ địa phương.
+  final String dueOn;
+  final String? dueTime;
+  final int? repeatDays;
+  final String? assigneeId;
+  final String? assigneeName;
+  final String? notes;
+
+  /// OPEN | DONE | CANCELLED
+  final String status;
+  final DateTime? doneAt;
+  final String? doneByName;
+  final String? activityId;
+  const TaskRow({
+    required this.id,
+    required this.farmId,
+    this.serverVersion,
+    required this.syncState,
+    required this.localUpdatedAt,
+    this.orchardId,
+    this.orchardName,
+    required this.title,
+    this.activityTypeCode,
+    this.activityTypeName,
+    required this.dueOn,
+    this.dueTime,
+    this.repeatDays,
+    this.assigneeId,
+    this.assigneeName,
+    this.notes,
+    required this.status,
+    this.doneAt,
+    this.doneByName,
+    this.activityId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['farm_id'] = Variable<String>(farmId);
+    if (!nullToAbsent || serverVersion != null) {
+      map['server_version'] = Variable<int>(serverVersion);
+    }
+    map['sync_state'] = Variable<String>(syncState);
+    map['local_updated_at'] = Variable<DateTime>(localUpdatedAt);
+    if (!nullToAbsent || orchardId != null) {
+      map['orchard_id'] = Variable<String>(orchardId);
+    }
+    if (!nullToAbsent || orchardName != null) {
+      map['orchard_name'] = Variable<String>(orchardName);
+    }
+    map['title'] = Variable<String>(title);
+    if (!nullToAbsent || activityTypeCode != null) {
+      map['activity_type_code'] = Variable<String>(activityTypeCode);
+    }
+    if (!nullToAbsent || activityTypeName != null) {
+      map['activity_type_name'] = Variable<String>(activityTypeName);
+    }
+    map['due_on'] = Variable<String>(dueOn);
+    if (!nullToAbsent || dueTime != null) {
+      map['due_time'] = Variable<String>(dueTime);
+    }
+    if (!nullToAbsent || repeatDays != null) {
+      map['repeat_days'] = Variable<int>(repeatDays);
+    }
+    if (!nullToAbsent || assigneeId != null) {
+      map['assignee_id'] = Variable<String>(assigneeId);
+    }
+    if (!nullToAbsent || assigneeName != null) {
+      map['assignee_name'] = Variable<String>(assigneeName);
+    }
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || doneAt != null) {
+      map['done_at'] = Variable<DateTime>(doneAt);
+    }
+    if (!nullToAbsent || doneByName != null) {
+      map['done_by_name'] = Variable<String>(doneByName);
+    }
+    if (!nullToAbsent || activityId != null) {
+      map['activity_id'] = Variable<String>(activityId);
+    }
+    return map;
+  }
+
+  TasksCompanion toCompanion(bool nullToAbsent) {
+    return TasksCompanion(
+      id: Value(id),
+      farmId: Value(farmId),
+      serverVersion: serverVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(serverVersion),
+      syncState: Value(syncState),
+      localUpdatedAt: Value(localUpdatedAt),
+      orchardId: orchardId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(orchardId),
+      orchardName: orchardName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(orchardName),
+      title: Value(title),
+      activityTypeCode: activityTypeCode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(activityTypeCode),
+      activityTypeName: activityTypeName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(activityTypeName),
+      dueOn: Value(dueOn),
+      dueTime: dueTime == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueTime),
+      repeatDays: repeatDays == null && nullToAbsent
+          ? const Value.absent()
+          : Value(repeatDays),
+      assigneeId: assigneeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(assigneeId),
+      assigneeName: assigneeName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(assigneeName),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      status: Value(status),
+      doneAt: doneAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(doneAt),
+      doneByName: doneByName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(doneByName),
+      activityId: activityId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(activityId),
+    );
+  }
+
+  factory TaskRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TaskRow(
+      id: serializer.fromJson<String>(json['id']),
+      farmId: serializer.fromJson<String>(json['farmId']),
+      serverVersion: serializer.fromJson<int?>(json['serverVersion']),
+      syncState: serializer.fromJson<String>(json['syncState']),
+      localUpdatedAt: serializer.fromJson<DateTime>(json['localUpdatedAt']),
+      orchardId: serializer.fromJson<String?>(json['orchardId']),
+      orchardName: serializer.fromJson<String?>(json['orchardName']),
+      title: serializer.fromJson<String>(json['title']),
+      activityTypeCode: serializer.fromJson<String?>(json['activityTypeCode']),
+      activityTypeName: serializer.fromJson<String?>(json['activityTypeName']),
+      dueOn: serializer.fromJson<String>(json['dueOn']),
+      dueTime: serializer.fromJson<String?>(json['dueTime']),
+      repeatDays: serializer.fromJson<int?>(json['repeatDays']),
+      assigneeId: serializer.fromJson<String?>(json['assigneeId']),
+      assigneeName: serializer.fromJson<String?>(json['assigneeName']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      status: serializer.fromJson<String>(json['status']),
+      doneAt: serializer.fromJson<DateTime?>(json['doneAt']),
+      doneByName: serializer.fromJson<String?>(json['doneByName']),
+      activityId: serializer.fromJson<String?>(json['activityId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'farmId': serializer.toJson<String>(farmId),
+      'serverVersion': serializer.toJson<int?>(serverVersion),
+      'syncState': serializer.toJson<String>(syncState),
+      'localUpdatedAt': serializer.toJson<DateTime>(localUpdatedAt),
+      'orchardId': serializer.toJson<String?>(orchardId),
+      'orchardName': serializer.toJson<String?>(orchardName),
+      'title': serializer.toJson<String>(title),
+      'activityTypeCode': serializer.toJson<String?>(activityTypeCode),
+      'activityTypeName': serializer.toJson<String?>(activityTypeName),
+      'dueOn': serializer.toJson<String>(dueOn),
+      'dueTime': serializer.toJson<String?>(dueTime),
+      'repeatDays': serializer.toJson<int?>(repeatDays),
+      'assigneeId': serializer.toJson<String?>(assigneeId),
+      'assigneeName': serializer.toJson<String?>(assigneeName),
+      'notes': serializer.toJson<String?>(notes),
+      'status': serializer.toJson<String>(status),
+      'doneAt': serializer.toJson<DateTime?>(doneAt),
+      'doneByName': serializer.toJson<String?>(doneByName),
+      'activityId': serializer.toJson<String?>(activityId),
+    };
+  }
+
+  TaskRow copyWith({
+    String? id,
+    String? farmId,
+    Value<int?> serverVersion = const Value.absent(),
+    String? syncState,
+    DateTime? localUpdatedAt,
+    Value<String?> orchardId = const Value.absent(),
+    Value<String?> orchardName = const Value.absent(),
+    String? title,
+    Value<String?> activityTypeCode = const Value.absent(),
+    Value<String?> activityTypeName = const Value.absent(),
+    String? dueOn,
+    Value<String?> dueTime = const Value.absent(),
+    Value<int?> repeatDays = const Value.absent(),
+    Value<String?> assigneeId = const Value.absent(),
+    Value<String?> assigneeName = const Value.absent(),
+    Value<String?> notes = const Value.absent(),
+    String? status,
+    Value<DateTime?> doneAt = const Value.absent(),
+    Value<String?> doneByName = const Value.absent(),
+    Value<String?> activityId = const Value.absent(),
+  }) => TaskRow(
+    id: id ?? this.id,
+    farmId: farmId ?? this.farmId,
+    serverVersion: serverVersion.present
+        ? serverVersion.value
+        : this.serverVersion,
+    syncState: syncState ?? this.syncState,
+    localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+    orchardId: orchardId.present ? orchardId.value : this.orchardId,
+    orchardName: orchardName.present ? orchardName.value : this.orchardName,
+    title: title ?? this.title,
+    activityTypeCode: activityTypeCode.present
+        ? activityTypeCode.value
+        : this.activityTypeCode,
+    activityTypeName: activityTypeName.present
+        ? activityTypeName.value
+        : this.activityTypeName,
+    dueOn: dueOn ?? this.dueOn,
+    dueTime: dueTime.present ? dueTime.value : this.dueTime,
+    repeatDays: repeatDays.present ? repeatDays.value : this.repeatDays,
+    assigneeId: assigneeId.present ? assigneeId.value : this.assigneeId,
+    assigneeName: assigneeName.present ? assigneeName.value : this.assigneeName,
+    notes: notes.present ? notes.value : this.notes,
+    status: status ?? this.status,
+    doneAt: doneAt.present ? doneAt.value : this.doneAt,
+    doneByName: doneByName.present ? doneByName.value : this.doneByName,
+    activityId: activityId.present ? activityId.value : this.activityId,
+  );
+  TaskRow copyWithCompanion(TasksCompanion data) {
+    return TaskRow(
+      id: data.id.present ? data.id.value : this.id,
+      farmId: data.farmId.present ? data.farmId.value : this.farmId,
+      serverVersion: data.serverVersion.present
+          ? data.serverVersion.value
+          : this.serverVersion,
+      syncState: data.syncState.present ? data.syncState.value : this.syncState,
+      localUpdatedAt: data.localUpdatedAt.present
+          ? data.localUpdatedAt.value
+          : this.localUpdatedAt,
+      orchardId: data.orchardId.present ? data.orchardId.value : this.orchardId,
+      orchardName: data.orchardName.present
+          ? data.orchardName.value
+          : this.orchardName,
+      title: data.title.present ? data.title.value : this.title,
+      activityTypeCode: data.activityTypeCode.present
+          ? data.activityTypeCode.value
+          : this.activityTypeCode,
+      activityTypeName: data.activityTypeName.present
+          ? data.activityTypeName.value
+          : this.activityTypeName,
+      dueOn: data.dueOn.present ? data.dueOn.value : this.dueOn,
+      dueTime: data.dueTime.present ? data.dueTime.value : this.dueTime,
+      repeatDays: data.repeatDays.present
+          ? data.repeatDays.value
+          : this.repeatDays,
+      assigneeId: data.assigneeId.present
+          ? data.assigneeId.value
+          : this.assigneeId,
+      assigneeName: data.assigneeName.present
+          ? data.assigneeName.value
+          : this.assigneeName,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      status: data.status.present ? data.status.value : this.status,
+      doneAt: data.doneAt.present ? data.doneAt.value : this.doneAt,
+      doneByName: data.doneByName.present
+          ? data.doneByName.value
+          : this.doneByName,
+      activityId: data.activityId.present
+          ? data.activityId.value
+          : this.activityId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaskRow(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('syncState: $syncState, ')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('orchardId: $orchardId, ')
+          ..write('orchardName: $orchardName, ')
+          ..write('title: $title, ')
+          ..write('activityTypeCode: $activityTypeCode, ')
+          ..write('activityTypeName: $activityTypeName, ')
+          ..write('dueOn: $dueOn, ')
+          ..write('dueTime: $dueTime, ')
+          ..write('repeatDays: $repeatDays, ')
+          ..write('assigneeId: $assigneeId, ')
+          ..write('assigneeName: $assigneeName, ')
+          ..write('notes: $notes, ')
+          ..write('status: $status, ')
+          ..write('doneAt: $doneAt, ')
+          ..write('doneByName: $doneByName, ')
+          ..write('activityId: $activityId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    farmId,
+    serverVersion,
+    syncState,
+    localUpdatedAt,
+    orchardId,
+    orchardName,
+    title,
+    activityTypeCode,
+    activityTypeName,
+    dueOn,
+    dueTime,
+    repeatDays,
+    assigneeId,
+    assigneeName,
+    notes,
+    status,
+    doneAt,
+    doneByName,
+    activityId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TaskRow &&
+          other.id == this.id &&
+          other.farmId == this.farmId &&
+          other.serverVersion == this.serverVersion &&
+          other.syncState == this.syncState &&
+          other.localUpdatedAt == this.localUpdatedAt &&
+          other.orchardId == this.orchardId &&
+          other.orchardName == this.orchardName &&
+          other.title == this.title &&
+          other.activityTypeCode == this.activityTypeCode &&
+          other.activityTypeName == this.activityTypeName &&
+          other.dueOn == this.dueOn &&
+          other.dueTime == this.dueTime &&
+          other.repeatDays == this.repeatDays &&
+          other.assigneeId == this.assigneeId &&
+          other.assigneeName == this.assigneeName &&
+          other.notes == this.notes &&
+          other.status == this.status &&
+          other.doneAt == this.doneAt &&
+          other.doneByName == this.doneByName &&
+          other.activityId == this.activityId);
+}
+
+class TasksCompanion extends UpdateCompanion<TaskRow> {
+  final Value<String> id;
+  final Value<String> farmId;
+  final Value<int?> serverVersion;
+  final Value<String> syncState;
+  final Value<DateTime> localUpdatedAt;
+  final Value<String?> orchardId;
+  final Value<String?> orchardName;
+  final Value<String> title;
+  final Value<String?> activityTypeCode;
+  final Value<String?> activityTypeName;
+  final Value<String> dueOn;
+  final Value<String?> dueTime;
+  final Value<int?> repeatDays;
+  final Value<String?> assigneeId;
+  final Value<String?> assigneeName;
+  final Value<String?> notes;
+  final Value<String> status;
+  final Value<DateTime?> doneAt;
+  final Value<String?> doneByName;
+  final Value<String?> activityId;
+  final Value<int> rowid;
+  const TasksCompanion({
+    this.id = const Value.absent(),
+    this.farmId = const Value.absent(),
+    this.serverVersion = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.localUpdatedAt = const Value.absent(),
+    this.orchardId = const Value.absent(),
+    this.orchardName = const Value.absent(),
+    this.title = const Value.absent(),
+    this.activityTypeCode = const Value.absent(),
+    this.activityTypeName = const Value.absent(),
+    this.dueOn = const Value.absent(),
+    this.dueTime = const Value.absent(),
+    this.repeatDays = const Value.absent(),
+    this.assigneeId = const Value.absent(),
+    this.assigneeName = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.status = const Value.absent(),
+    this.doneAt = const Value.absent(),
+    this.doneByName = const Value.absent(),
+    this.activityId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TasksCompanion.insert({
+    required String id,
+    required String farmId,
+    this.serverVersion = const Value.absent(),
+    this.syncState = const Value.absent(),
+    this.localUpdatedAt = const Value.absent(),
+    this.orchardId = const Value.absent(),
+    this.orchardName = const Value.absent(),
+    required String title,
+    this.activityTypeCode = const Value.absent(),
+    this.activityTypeName = const Value.absent(),
+    required String dueOn,
+    this.dueTime = const Value.absent(),
+    this.repeatDays = const Value.absent(),
+    this.assigneeId = const Value.absent(),
+    this.assigneeName = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.status = const Value.absent(),
+    this.doneAt = const Value.absent(),
+    this.doneByName = const Value.absent(),
+    this.activityId = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       farmId = Value(farmId),
+       title = Value(title),
+       dueOn = Value(dueOn);
+  static Insertable<TaskRow> custom({
+    Expression<String>? id,
+    Expression<String>? farmId,
+    Expression<int>? serverVersion,
+    Expression<String>? syncState,
+    Expression<DateTime>? localUpdatedAt,
+    Expression<String>? orchardId,
+    Expression<String>? orchardName,
+    Expression<String>? title,
+    Expression<String>? activityTypeCode,
+    Expression<String>? activityTypeName,
+    Expression<String>? dueOn,
+    Expression<String>? dueTime,
+    Expression<int>? repeatDays,
+    Expression<String>? assigneeId,
+    Expression<String>? assigneeName,
+    Expression<String>? notes,
+    Expression<String>? status,
+    Expression<DateTime>? doneAt,
+    Expression<String>? doneByName,
+    Expression<String>? activityId,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (farmId != null) 'farm_id': farmId,
+      if (serverVersion != null) 'server_version': serverVersion,
+      if (syncState != null) 'sync_state': syncState,
+      if (localUpdatedAt != null) 'local_updated_at': localUpdatedAt,
+      if (orchardId != null) 'orchard_id': orchardId,
+      if (orchardName != null) 'orchard_name': orchardName,
+      if (title != null) 'title': title,
+      if (activityTypeCode != null) 'activity_type_code': activityTypeCode,
+      if (activityTypeName != null) 'activity_type_name': activityTypeName,
+      if (dueOn != null) 'due_on': dueOn,
+      if (dueTime != null) 'due_time': dueTime,
+      if (repeatDays != null) 'repeat_days': repeatDays,
+      if (assigneeId != null) 'assignee_id': assigneeId,
+      if (assigneeName != null) 'assignee_name': assigneeName,
+      if (notes != null) 'notes': notes,
+      if (status != null) 'status': status,
+      if (doneAt != null) 'done_at': doneAt,
+      if (doneByName != null) 'done_by_name': doneByName,
+      if (activityId != null) 'activity_id': activityId,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TasksCompanion copyWith({
+    Value<String>? id,
+    Value<String>? farmId,
+    Value<int?>? serverVersion,
+    Value<String>? syncState,
+    Value<DateTime>? localUpdatedAt,
+    Value<String?>? orchardId,
+    Value<String?>? orchardName,
+    Value<String>? title,
+    Value<String?>? activityTypeCode,
+    Value<String?>? activityTypeName,
+    Value<String>? dueOn,
+    Value<String?>? dueTime,
+    Value<int?>? repeatDays,
+    Value<String?>? assigneeId,
+    Value<String?>? assigneeName,
+    Value<String?>? notes,
+    Value<String>? status,
+    Value<DateTime?>? doneAt,
+    Value<String?>? doneByName,
+    Value<String?>? activityId,
+    Value<int>? rowid,
+  }) {
+    return TasksCompanion(
+      id: id ?? this.id,
+      farmId: farmId ?? this.farmId,
+      serverVersion: serverVersion ?? this.serverVersion,
+      syncState: syncState ?? this.syncState,
+      localUpdatedAt: localUpdatedAt ?? this.localUpdatedAt,
+      orchardId: orchardId ?? this.orchardId,
+      orchardName: orchardName ?? this.orchardName,
+      title: title ?? this.title,
+      activityTypeCode: activityTypeCode ?? this.activityTypeCode,
+      activityTypeName: activityTypeName ?? this.activityTypeName,
+      dueOn: dueOn ?? this.dueOn,
+      dueTime: dueTime ?? this.dueTime,
+      repeatDays: repeatDays ?? this.repeatDays,
+      assigneeId: assigneeId ?? this.assigneeId,
+      assigneeName: assigneeName ?? this.assigneeName,
+      notes: notes ?? this.notes,
+      status: status ?? this.status,
+      doneAt: doneAt ?? this.doneAt,
+      doneByName: doneByName ?? this.doneByName,
+      activityId: activityId ?? this.activityId,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (farmId.present) {
+      map['farm_id'] = Variable<String>(farmId.value);
+    }
+    if (serverVersion.present) {
+      map['server_version'] = Variable<int>(serverVersion.value);
+    }
+    if (syncState.present) {
+      map['sync_state'] = Variable<String>(syncState.value);
+    }
+    if (localUpdatedAt.present) {
+      map['local_updated_at'] = Variable<DateTime>(localUpdatedAt.value);
+    }
+    if (orchardId.present) {
+      map['orchard_id'] = Variable<String>(orchardId.value);
+    }
+    if (orchardName.present) {
+      map['orchard_name'] = Variable<String>(orchardName.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (activityTypeCode.present) {
+      map['activity_type_code'] = Variable<String>(activityTypeCode.value);
+    }
+    if (activityTypeName.present) {
+      map['activity_type_name'] = Variable<String>(activityTypeName.value);
+    }
+    if (dueOn.present) {
+      map['due_on'] = Variable<String>(dueOn.value);
+    }
+    if (dueTime.present) {
+      map['due_time'] = Variable<String>(dueTime.value);
+    }
+    if (repeatDays.present) {
+      map['repeat_days'] = Variable<int>(repeatDays.value);
+    }
+    if (assigneeId.present) {
+      map['assignee_id'] = Variable<String>(assigneeId.value);
+    }
+    if (assigneeName.present) {
+      map['assignee_name'] = Variable<String>(assigneeName.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (doneAt.present) {
+      map['done_at'] = Variable<DateTime>(doneAt.value);
+    }
+    if (doneByName.present) {
+      map['done_by_name'] = Variable<String>(doneByName.value);
+    }
+    if (activityId.present) {
+      map['activity_id'] = Variable<String>(activityId.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TasksCompanion(')
+          ..write('id: $id, ')
+          ..write('farmId: $farmId, ')
+          ..write('serverVersion: $serverVersion, ')
+          ..write('syncState: $syncState, ')
+          ..write('localUpdatedAt: $localUpdatedAt, ')
+          ..write('orchardId: $orchardId, ')
+          ..write('orchardName: $orchardName, ')
+          ..write('title: $title, ')
+          ..write('activityTypeCode: $activityTypeCode, ')
+          ..write('activityTypeName: $activityTypeName, ')
+          ..write('dueOn: $dueOn, ')
+          ..write('dueTime: $dueTime, ')
+          ..write('repeatDays: $repeatDays, ')
+          ..write('assigneeId: $assigneeId, ')
+          ..write('assigneeName: $assigneeName, ')
+          ..write('notes: $notes, ')
+          ..write('status: $status, ')
+          ..write('doneAt: $doneAt, ')
+          ..write('doneByName: $doneByName, ')
+          ..write('activityId: $activityId, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $CachedResponsesTable extends CachedResponses
     with TableInfo<$CachedResponsesTable, CachedResponse> {
   @override
@@ -7303,6 +8439,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $CropCyclesTable cropCycles = $CropCyclesTable(this);
   late final $ActivitiesTable activities = $ActivitiesTable(this);
   late final $LedgerRecordsTable ledgerRecords = $LedgerRecordsTable(this);
+  late final $TasksTable tasks = $TasksTable(this);
   late final $CachedResponsesTable cachedResponses = $CachedResponsesTable(
     this,
   );
@@ -7321,6 +8458,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     cropCycles,
     activities,
     ledgerRecords,
+    tasks,
     cachedResponses,
     syncOutbox,
   ];
@@ -10391,6 +11529,511 @@ typedef $$LedgerRecordsTableProcessedTableManager =
       LedgerRecord,
       PrefetchHooks Function()
     >;
+typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
+  required String id,
+  required String farmId,
+  Value<int?> serverVersion,
+  Value<String> syncState,
+  Value<DateTime> localUpdatedAt,
+  Value<String?> orchardId,
+  Value<String?> orchardName,
+  required String title,
+  Value<String?> activityTypeCode,
+  Value<String?> activityTypeName,
+  required String dueOn,
+  Value<String?> dueTime,
+  Value<int?> repeatDays,
+  Value<String?> assigneeId,
+  Value<String?> assigneeName,
+  Value<String?> notes,
+  Value<String> status,
+  Value<DateTime?> doneAt,
+  Value<String?> doneByName,
+  Value<String?> activityId,
+  Value<int> rowid,
+});
+typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
+  Value<String> id,
+  Value<String> farmId,
+  Value<int?> serverVersion,
+  Value<String> syncState,
+  Value<DateTime> localUpdatedAt,
+  Value<String?> orchardId,
+  Value<String?> orchardName,
+  Value<String> title,
+  Value<String?> activityTypeCode,
+  Value<String?> activityTypeName,
+  Value<String> dueOn,
+  Value<String?> dueTime,
+  Value<int?> repeatDays,
+  Value<String?> assigneeId,
+  Value<String?> assigneeName,
+  Value<String?> notes,
+  Value<String> status,
+  Value<DateTime?> doneAt,
+  Value<String?> doneByName,
+  Value<String?> activityId,
+  Value<int> rowid,
+});
+
+class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
+  $$TasksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get farmId => $composableBuilder(
+    column: $table.farmId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get orchardId => $composableBuilder(
+    column: $table.orchardId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get orchardName => $composableBuilder(
+    column: $table.orchardName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activityTypeCode => $composableBuilder(
+    column: $table.activityTypeCode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activityTypeName => $composableBuilder(
+    column: $table.activityTypeName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dueOn => $composableBuilder(
+    column: $table.dueOn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dueTime => $composableBuilder(
+    column: $table.dueTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get repeatDays => $composableBuilder(
+    column: $table.repeatDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get assigneeId => $composableBuilder(
+    column: $table.assigneeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get assigneeName => $composableBuilder(
+    column: $table.assigneeName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get doneAt => $composableBuilder(
+    column: $table.doneAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get doneByName => $composableBuilder(
+    column: $table.doneByName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TasksTableOrderingComposer
+    extends Composer<_$AppDatabase, $TasksTable> {
+  $$TasksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get farmId => $composableBuilder(
+    column: $table.farmId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncState => $composableBuilder(
+    column: $table.syncState,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get orchardId => $composableBuilder(
+    column: $table.orchardId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get orchardName => $composableBuilder(
+    column: $table.orchardName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityTypeCode => $composableBuilder(
+    column: $table.activityTypeCode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityTypeName => $composableBuilder(
+    column: $table.activityTypeName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dueOn => $composableBuilder(
+    column: $table.dueOn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dueTime => $composableBuilder(
+    column: $table.dueTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get repeatDays => $composableBuilder(
+    column: $table.repeatDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get assigneeId => $composableBuilder(
+    column: $table.assigneeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get assigneeName => $composableBuilder(
+    column: $table.assigneeName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get doneAt => $composableBuilder(
+    column: $table.doneAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get doneByName => $composableBuilder(
+    column: $table.doneByName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TasksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TasksTable> {
+  $$TasksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get farmId =>
+      $composableBuilder(column: $table.farmId, builder: (column) => column);
+
+  GeneratedColumn<int> get serverVersion => $composableBuilder(
+    column: $table.serverVersion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get syncState =>
+      $composableBuilder(column: $table.syncState, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get localUpdatedAt => $composableBuilder(
+    column: $table.localUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get orchardId =>
+      $composableBuilder(column: $table.orchardId, builder: (column) => column);
+
+  GeneratedColumn<String> get orchardName => $composableBuilder(
+    column: $table.orchardName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get activityTypeCode => $composableBuilder(
+    column: $table.activityTypeCode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get activityTypeName => $composableBuilder(
+    column: $table.activityTypeName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dueOn =>
+      $composableBuilder(column: $table.dueOn, builder: (column) => column);
+
+  GeneratedColumn<String> get dueTime =>
+      $composableBuilder(column: $table.dueTime, builder: (column) => column);
+
+  GeneratedColumn<int> get repeatDays => $composableBuilder(
+    column: $table.repeatDays,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get assigneeId => $composableBuilder(
+    column: $table.assigneeId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get assigneeName => $composableBuilder(
+    column: $table.assigneeName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get doneAt =>
+      $composableBuilder(column: $table.doneAt, builder: (column) => column);
+
+  GeneratedColumn<String> get doneByName => $composableBuilder(
+    column: $table.doneByName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get activityId => $composableBuilder(
+    column: $table.activityId,
+    builder: (column) => column,
+  );
+}
+
+class $$TasksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TasksTable,
+          TaskRow,
+          $$TasksTableFilterComposer,
+          $$TasksTableOrderingComposer,
+          $$TasksTableAnnotationComposer,
+          $$TasksTableCreateCompanionBuilder,
+          $$TasksTableUpdateCompanionBuilder,
+          (TaskRow, BaseReferences<_$AppDatabase, $TasksTable, TaskRow>),
+          TaskRow,
+          PrefetchHooks Function()
+        > {
+  $$TasksTableTableManager(_$AppDatabase db, $TasksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TasksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TasksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TasksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> farmId = const Value.absent(),
+                Value<int?> serverVersion = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<DateTime> localUpdatedAt = const Value.absent(),
+                Value<String?> orchardId = const Value.absent(),
+                Value<String?> orchardName = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String?> activityTypeCode = const Value.absent(),
+                Value<String?> activityTypeName = const Value.absent(),
+                Value<String> dueOn = const Value.absent(),
+                Value<String?> dueTime = const Value.absent(),
+                Value<int?> repeatDays = const Value.absent(),
+                Value<String?> assigneeId = const Value.absent(),
+                Value<String?> assigneeName = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> doneAt = const Value.absent(),
+                Value<String?> doneByName = const Value.absent(),
+                Value<String?> activityId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TasksCompanion(
+                id: id,
+                farmId: farmId,
+                serverVersion: serverVersion,
+                syncState: syncState,
+                localUpdatedAt: localUpdatedAt,
+                orchardId: orchardId,
+                orchardName: orchardName,
+                title: title,
+                activityTypeCode: activityTypeCode,
+                activityTypeName: activityTypeName,
+                dueOn: dueOn,
+                dueTime: dueTime,
+                repeatDays: repeatDays,
+                assigneeId: assigneeId,
+                assigneeName: assigneeName,
+                notes: notes,
+                status: status,
+                doneAt: doneAt,
+                doneByName: doneByName,
+                activityId: activityId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String farmId,
+                Value<int?> serverVersion = const Value.absent(),
+                Value<String> syncState = const Value.absent(),
+                Value<DateTime> localUpdatedAt = const Value.absent(),
+                Value<String?> orchardId = const Value.absent(),
+                Value<String?> orchardName = const Value.absent(),
+                required String title,
+                Value<String?> activityTypeCode = const Value.absent(),
+                Value<String?> activityTypeName = const Value.absent(),
+                required String dueOn,
+                Value<String?> dueTime = const Value.absent(),
+                Value<int?> repeatDays = const Value.absent(),
+                Value<String?> assigneeId = const Value.absent(),
+                Value<String?> assigneeName = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> doneAt = const Value.absent(),
+                Value<String?> doneByName = const Value.absent(),
+                Value<String?> activityId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => TasksCompanion.insert(
+                id: id,
+                farmId: farmId,
+                serverVersion: serverVersion,
+                syncState: syncState,
+                localUpdatedAt: localUpdatedAt,
+                orchardId: orchardId,
+                orchardName: orchardName,
+                title: title,
+                activityTypeCode: activityTypeCode,
+                activityTypeName: activityTypeName,
+                dueOn: dueOn,
+                dueTime: dueTime,
+                repeatDays: repeatDays,
+                assigneeId: assigneeId,
+                assigneeName: assigneeName,
+                notes: notes,
+                status: status,
+                doneAt: doneAt,
+                doneByName: doneByName,
+                activityId: activityId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TasksTable, TaskRow>(table),
+                  BaseReferences<_$AppDatabase, $TasksTable, TaskRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TasksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TasksTable,
+      TaskRow,
+      $$TasksTableFilterComposer,
+      $$TasksTableOrderingComposer,
+      $$TasksTableAnnotationComposer,
+      $$TasksTableCreateCompanionBuilder,
+      $$TasksTableUpdateCompanionBuilder,
+      (TaskRow, BaseReferences<_$AppDatabase, $TasksTable, TaskRow>),
+      TaskRow,
+      PrefetchHooks Function()
+    >;
 typedef $$CachedResponsesTableCreateCompanionBuilder =
     CachedResponsesCompanion Function({
       required String key,
@@ -10909,6 +12552,8 @@ class $AppDatabaseManager {
       $$ActivitiesTableTableManager(_db, _db.activities);
   $$LedgerRecordsTableTableManager get ledgerRecords =>
       $$LedgerRecordsTableTableManager(_db, _db.ledgerRecords);
+  $$TasksTableTableManager get tasks =>
+      $$TasksTableTableManager(_db, _db.tasks);
   $$CachedResponsesTableTableManager get cachedResponses =>
       $$CachedResponsesTableTableManager(_db, _db.cachedResponses);
   $$SyncOutboxTableTableManager get syncOutbox =>

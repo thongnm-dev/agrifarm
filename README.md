@@ -74,7 +74,7 @@ Migration nằm ở `backend/migrations/` (goose, nhúng vào binary) và chạy
 ## Tiến độ Phase 2
 
 - [x] Thời tiết theo GPS từng vườn (adapter nhà cung cấp ở backend, bộ nhớ đệm 30 phút, dùng bản cũ khi nhà cung cấp lỗi), màn Dự báo thời tiết (Hôm nay / 7 ngày / Theo giờ), khối thời tiết trên Tổng quan và chi tiết vườn, gợi ý "Cân nhắc dời lịch phun thuốc" theo ngưỡng mưa/gió chỉnh được, nhập tọa độ vườn (vị trí hiện tại hoặc dán từ Google Maps) và sửa vườn
-- [ ] Nhắc việc: Công việc sắp tới, Nhắc nhở hôm nay
+- [x] Nhắc việc: việc cần làm theo vườn (giao người làm, giờ, lặp lại sau N ngày), "Công việc sắp tới" trên Tổng quan và chi tiết vườn, "Nhắc nhở hôm nay" ở danh sách vườn, "Ghi nhận" từ việc mở đúng form nhật ký và tự đánh dấu xong, màn Thông báo có số trên chuông; làm offline và đồng bộ như nhật ký
 - [ ] Nhà cung cấp, sổ công nợ phải thu/phải trả
 - [ ] Tồn kho nâng cao: nhiều kho, lô/hạn dùng, đơn đặt hàng
 - [ ] Báo cáo mở rộng
