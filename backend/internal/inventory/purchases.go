@@ -14,7 +14,12 @@ import (
 	"github.com/thongnm-dev/agrifarm/backend/internal/platform/httpx"
 )
 
-var ErrNotDraft = dbutil.ErrNotDraft
+var (
+	ErrNotDraft            = dbutil.ErrNotDraft
+	ErrPurchaseHasPayments = httpx.Conflict("HAS_PAYMENTS", "Phiếu nhập đã có lần trả tiền. Hãy xóa các lần trả tiền trước khi hủy")
+	ErrOverpaid            = httpx.NewError(422, "OVERPAID", "Số tiền trả vượt quá số còn nợ")
+	ErrNotOnCredit         = httpx.Conflict("NOT_ON_CREDIT", "Chỉ ghi trả tiền cho phiếu nhập mua chịu đã xác nhận")
+)
 
 type PurchaseItem struct {
 	ID           uuid.UUID       `json:"id"`
@@ -32,15 +37,30 @@ type Purchase struct {
 	ID               uuid.UUID       `json:"id"`
 	FarmID           uuid.UUID       `json:"farm_id"`
 	PurchasedOn      string          `json:"purchased_on"`
+	SupplierID       *uuid.UUID      `json:"supplier_id"`
 	SupplierName     *string         `json:"supplier_name"`
 	IsOpeningBalance bool            `json:"is_opening_balance"`
 	Status           string          `json:"status"`
 	TotalVND         decimal.Decimal `json:"total_vnd"`
 	PaidOn           *string         `json:"paid_on"`
-	Notes            *string         `json:"notes"`
-	Items            []PurchaseItem  `json:"items"`
-	Version          int64           `json:"version"`
-	CreatedAt        time.Time       `json:"created_at"`
+	OnCredit         bool            `json:"on_credit"`
+	DueOn            *string         `json:"due_on"`
+	// Chỉ phiếu mua chịu: đã trả nhà cung cấp và còn nợ.
+	PaidVND        decimal.Decimal   `json:"paid_vnd"`
+	OutstandingVND decimal.Decimal   `json:"outstanding_vnd"`
+	Payments       []SupplierPayment `json:"payments"`
+	Notes          *string           `json:"notes"`
+	Items          []PurchaseItem    `json:"items"`
+	Version        int64             `json:"version"`
+	CreatedAt      time.Time         `json:"created_at"`
+}
+
+type SupplierPayment struct {
+	ID        uuid.UUID       `json:"id"`
+	PaidOn    string          `json:"paid_on"`
+	AmountVND decimal.Decimal `json:"amount_vnd"`
+	Method    *string         `json:"method"`
+	Notes     *string         `json:"notes"`
 }
 
 type PurchaseItemInput struct {
@@ -52,15 +72,19 @@ type PurchaseItemInput struct {
 }
 
 type PurchaseInput struct {
-	ID               *uuid.UUID          `json:"id"`
-	PurchasedOn      string              `json:"purchased_on"`
-	IsOpeningBalance bool                `json:"is_opening_balance"`
-	SupplierName     *string             `json:"supplier_name"`
-	PaidOn           *string             `json:"paid_on"`
-	Notes            *string             `json:"notes"`
-	Items            []PurchaseItemInput `json:"items"`
-	Confirm          bool                `json:"confirm"`
-	Version          int64               `json:"version"`
+	ID               *uuid.UUID `json:"id"`
+	PurchasedOn      string     `json:"purchased_on"`
+	IsOpeningBalance bool       `json:"is_opening_balance"`
+	SupplierID       *uuid.UUID `json:"supplier_id"`
+	SupplierName     *string    `json:"supplier_name"`
+	PaidOn           *string    `json:"paid_on"`
+	// Mua chịu: chưa trả tiền lúc nhập, ghi vào công nợ phải trả của nhà cung cấp.
+	OnCredit bool                `json:"on_credit"`
+	DueOn    *string             `json:"due_on"`
+	Notes    *string             `json:"notes"`
+	Items    []PurchaseItemInput `json:"items"`
+	Confirm  bool                `json:"confirm"`
+	Version  int64               `json:"version"`
 }
 
 func (in *PurchaseInput) validate() error {
@@ -70,6 +94,14 @@ func (in *PurchaseInput) validate() error {
 	}
 	if p := dbutil.NZ(in.PaidOn); p != nil && !dbutil.ValidDate(*p) {
 		d["paid_on"] = "invalid_date"
+	}
+	if p := dbutil.NZ(in.DueOn); p != nil && !dbutil.ValidDate(*p) {
+		d["due_on"] = "invalid_date"
+	}
+	if in.OnCredit && in.IsOpeningBalance {
+		d["on_credit"] = "not_allowed_for_opening_balance"
+	} else if in.OnCredit && in.SupplierID == nil {
+		d["supplier_id"] = "required_for_credit"
 	}
 	if len(in.Items) == 0 {
 		d["items"] = "required"
@@ -85,6 +117,28 @@ func (in *PurchaseInput) validate() error {
 	if len(d) > 0 {
 		return httpx.Validation("Phiếu nhập chưa hợp lệ", d)
 	}
+	if !in.OnCredit {
+		in.DueOn = nil
+	} else {
+		in.PaidOn = nil // tiền ra khi trả nhà cung cấp, không phải lúc nhập
+	}
+	return nil
+}
+
+// resolveSupplier kiểm tra nhà cung cấp thuộc trang trại và lấy tên chuẩn để lưu kèm phiếu.
+func resolveSupplier(ctx context.Context, tx pgx.Tx, farmID uuid.UUID, in *PurchaseInput) error {
+	if in.SupplierID == nil {
+		return nil
+	}
+	var name string
+	err := tx.QueryRow(ctx, `SELECT name FROM suppliers WHERE id=$1 AND farm_id=$2 AND deleted_at IS NULL`, *in.SupplierID, farmID).Scan(&name)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return httpx.Validation("Nhà cung cấp không hợp lệ", map[string]string{"supplier_id": "not_found"})
+	}
+	if err != nil {
+		return err
+	}
+	in.SupplierName = &name
 	return nil
 }
 
@@ -102,9 +156,13 @@ func (s *Service) SavePurchase(ctx context.Context, farmID, userID uuid.UUID, in
 		if err != nil || existed {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `INSERT INTO purchases (id, farm_id, purchased_on, supplier_name, is_opening_balance, paid_on, notes, created_by)
-			VALUES ($1,$2,$3::date,$4,$5,$6::date,$7,$8)`, id, farmID, in.PurchasedOn, dbutil.NZ(in.SupplierName),
-			in.IsOpeningBalance, dbutil.NZ(in.PaidOn), dbutil.NZ(in.Notes), userID); err != nil {
+		if err := resolveSupplier(ctx, tx, farmID, &in); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO purchases (id, farm_id, purchased_on, supplier_id, supplier_name, is_opening_balance, paid_on,
+			on_credit, due_on, notes, created_by)
+			VALUES ($1,$2,$3::date,$4,$5,$6,$7::date,$8,$9::date,$10,$11)`, id, farmID, in.PurchasedOn, in.SupplierID, dbutil.NZ(in.SupplierName),
+			in.IsOpeningBalance, dbutil.NZ(in.PaidOn), in.OnCredit, dbutil.NZ(in.DueOn), dbutil.NZ(in.Notes), userID); err != nil {
 			return err
 		}
 		if err := s.writePurchaseItems(ctx, tx, farmID, id, in.Items); err != nil {
@@ -130,9 +188,13 @@ func (s *Service) UpdatePurchase(ctx context.Context, farmID, id uuid.UUID, in P
 		if err := lockDraft(ctx, tx, "purchases", farmID, id, in.Version); err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE purchases SET purchased_on=$3::date, supplier_name=$4, is_opening_balance=$5, paid_on=$6::date, notes=$7
-			WHERE id=$1 AND farm_id=$2`, id, farmID, in.PurchasedOn, dbutil.NZ(in.SupplierName), in.IsOpeningBalance,
-			dbutil.NZ(in.PaidOn), dbutil.NZ(in.Notes)); err != nil {
+		if err := resolveSupplier(ctx, tx, farmID, &in); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE purchases SET purchased_on=$3::date, supplier_id=$4, supplier_name=$5, is_opening_balance=$6,
+			paid_on=$7::date, on_credit=$8, due_on=$9::date, notes=$10
+			WHERE id=$1 AND farm_id=$2`, id, farmID, in.PurchasedOn, in.SupplierID, dbutil.NZ(in.SupplierName), in.IsOpeningBalance,
+			dbutil.NZ(in.PaidOn), in.OnCredit, dbutil.NZ(in.DueOn), dbutil.NZ(in.Notes)); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE purchase_items SET deleted_at=now() WHERE purchase_id=$1 AND deleted_at IS NULL`, id); err != nil {
@@ -285,6 +347,13 @@ func (s *Service) CancelPurchase(ctx context.Context, farmID, id uuid.UUID) (*Pu
 		if status == "CANCELLED" {
 			return nil
 		}
+		var hasPay bool
+		if err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM supplier_payments WHERE purchase_id=$1 AND deleted_at IS NULL)`, id).Scan(&hasPay); err != nil {
+			return err
+		}
+		if hasPay {
+			return ErrPurchaseHasPayments
+		}
 		if _, err := tx.Exec(ctx, `UPDATE purchases SET status='CANCELLED' WHERE id=$1`, id); err != nil {
 			return err
 		}
@@ -321,18 +390,24 @@ func (s *Service) CancelPurchase(ctx context.Context, farmID, id uuid.UUID) (*Pu
 	return s.GetPurchase(ctx, farmID, id)
 }
 
-const purchaseCols = `id, farm_id, purchased_on::text, supplier_name, is_opening_balance, status, total_vnd, paid_on::text, notes, version, created_at`
+const purchaseCols = `p.id, p.farm_id, p.purchased_on::text, p.supplier_id, p.supplier_name, p.is_opening_balance, p.status, p.total_vnd,
+	p.paid_on::text, p.on_credit, p.due_on::text, COALESCE((SELECT sum(amount_vnd) FROM supplier_payments sp
+		WHERE sp.purchase_id=p.id AND sp.deleted_at IS NULL), 0), p.notes, p.version, p.created_at`
 
 func scanPurchase(r pgx.Row) (Purchase, error) {
 	var p Purchase
-	err := r.Scan(&p.ID, &p.FarmID, &p.PurchasedOn, &p.SupplierName, &p.IsOpeningBalance, &p.Status, &p.TotalVND, &p.PaidOn,
-		&p.Notes, &p.Version, &p.CreatedAt)
+	err := r.Scan(&p.ID, &p.FarmID, &p.PurchasedOn, &p.SupplierID, &p.SupplierName, &p.IsOpeningBalance, &p.Status, &p.TotalVND, &p.PaidOn,
+		&p.OnCredit, &p.DueOn, &p.PaidVND, &p.Notes, &p.Version, &p.CreatedAt)
 	p.Items = []PurchaseItem{}
+	p.Payments = []SupplierPayment{}
+	if p.OnCredit && p.Status == "CONFIRMED" {
+		p.OutstandingVND = decimal.Max(p.TotalVND.Sub(p.PaidVND), decimal.Zero)
+	}
 	return p, err
 }
 
 func (s *Service) GetPurchase(ctx context.Context, farmID, id uuid.UUID) (*Purchase, error) {
-	p, err := scanPurchase(s.db.QueryRow(ctx, `SELECT `+purchaseCols+` FROM purchases WHERE id=$1 AND farm_id=$2 AND deleted_at IS NULL`, id, farmID))
+	p, err := scanPurchase(s.db.QueryRow(ctx, `SELECT `+purchaseCols+` FROM purchases p WHERE p.id=$1 AND p.farm_id=$2 AND p.deleted_at IS NULL`, id, farmID))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, httpx.ErrNotFound
 	}
@@ -349,6 +424,18 @@ func (s *Service) GetPurchase(ctx context.Context, farmID, id uuid.UUID) (*Purch
 	if err != nil {
 		return nil, err
 	}
+	prows, err := s.db.Query(ctx, `SELECT id, paid_on::text, amount_vnd, method, notes FROM supplier_payments
+		WHERE purchase_id=$1 AND deleted_at IS NULL ORDER BY paid_on, created_at`, id)
+	if err != nil {
+		return nil, err
+	}
+	p.Payments, err = pgx.CollectRows(prows, pgx.RowToStructByPos[SupplierPayment])
+	if err != nil {
+		return nil, err
+	}
+	if p.Payments == nil {
+		p.Payments = []SupplierPayment{}
+	}
 	return &p, nil
 }
 
@@ -356,8 +443,8 @@ func (s *Service) ListPurchases(ctx context.Context, farmID uuid.UUID, limit int
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
-	rows, err := s.db.Query(ctx, `SELECT `+purchaseCols+` FROM purchases WHERE farm_id=$1 AND deleted_at IS NULL
-		ORDER BY purchased_on DESC, created_at DESC LIMIT $2`, farmID, limit)
+	rows, err := s.db.Query(ctx, `SELECT `+purchaseCols+` FROM purchases p WHERE p.farm_id=$1 AND p.deleted_at IS NULL
+		ORDER BY p.purchased_on DESC, p.created_at DESC LIMIT $2`, farmID, limit)
 	if err != nil {
 		return nil, err
 	}

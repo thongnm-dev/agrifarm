@@ -111,6 +111,11 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                 label: const Text('Báo cáo'),
                 onPressed: () => context.push('/finance/report'),
               ),
+              ActionChip(
+                avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+                label: const Text('Công nợ'),
+                onPressed: () => context.push('/ledgers'),
+              ),
             ],
           ),
           const SizedBox(height: 8),

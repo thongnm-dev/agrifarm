@@ -7,6 +7,7 @@ import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
 import '../../activity/presentation/product_picker.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../ledger/presentation/supplier_picker.dart';
 import '../../shared_providers.dart';
 import '../data/purchase_repository.dart';
 
@@ -23,14 +24,10 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
   late bool _opening = widget.openingBalance;
   DateTime _date = DateTime.now();
   final List<PurchaseLineDraft> _lines = [];
-  final _supplier = TextEditingController();
+  Map<String, dynamic>? _supplier;
+  bool _credit = false;
+  DateTime? _due;
   bool _saving = false;
-
-  @override
-  void dispose() {
-    _supplier.dispose();
-    super.dispose();
-  }
 
   Future<void> _addLine() async {
     final p = await pickProduct(context);
@@ -113,6 +110,13 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vui lòng thêm ít nhất một sản phẩm')));
       return;
     }
+    final credit = _credit && !_opening;
+    if (credit && _supplier == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Mua chịu cần chọn nhà cung cấp để theo dõi công nợ')));
+      return;
+    }
     setState(() => _saving = true);
     await ref
         .read(purchaseRepositoryProvider)
@@ -121,7 +125,10 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
           purchasedOn: isoDate(_date),
           openingBalance: _opening,
           lines: List.of(_lines),
-          supplierName: _supplier.text.trim().isEmpty ? null : _supplier.text.trim(),
+          supplierId: _opening ? null : _supplier?['id'] as String?,
+          supplierName: _opening ? null : _supplier?['name'] as String?,
+          onCredit: credit,
+          dueOn: credit && _due != null ? isoDate(_due!) : null,
           confirm: confirm,
         );
     if (mounted) context.pop();
@@ -183,11 +190,47 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
             ),
           TextButton.icon(onPressed: _addLine, icon: const Icon(Icons.add), label: const Text('Thêm sản phẩm')),
           const SizedBox(height: 8),
-          if (!_opening)
-            TextField(
-              controller: _supplier,
-              decoration: const InputDecoration(labelText: 'Nơi mua'),
+          if (!_opening) ...[
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.store_outlined),
+              title: Text(_supplier?['name'] as String? ?? 'Chọn nhà cung cấp (nơi mua)'),
+              trailing: _supplier == null
+                  ? const Icon(Icons.chevron_right)
+                  : IconButton(icon: const Icon(Icons.close), onPressed: () => setState(() => _supplier = null)),
+              onTap: () async {
+                final s = await pickSupplier(context, ref);
+                if (s != null && mounted) setState(() => _supplier = s);
+              },
             ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Mua chịu (trả sau)'),
+              subtitle: const Text('Ghi vào công nợ phải trả, tiền chỉ tính ra khi trả nhà cung cấp'),
+              value: _credit,
+              onChanged: (v) => setState(() {
+                _credit = v;
+                _due ??= DateTime.now().add(const Duration(days: 30));
+              }),
+            ),
+            if (_credit)
+              InkWell(
+                onTap: () async {
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate: _due ?? DateTime.now(),
+                    firstDate: DateTime(2015),
+                    lastDate: DateTime.now().add(const Duration(days: 730)),
+                    locale: const Locale('vi'),
+                  );
+                  if (d != null) setState(() => _due = d);
+                },
+                child: InputDecorator(
+                  decoration: const InputDecoration(labelText: 'Hạn trả', suffixIcon: Icon(Icons.event)),
+                  child: Text(_due == null ? 'Không đặt hạn' : DateFormat('dd/MM/yyyy').format(_due!)),
+                ),
+              ),
+          ],
           const SizedBox(height: 16),
           Row(
             children: [

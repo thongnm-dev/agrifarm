@@ -59,20 +59,51 @@ class FinanceRepository {
     }
   }
 
-  Future<List<Map<String, dynamic>>> buyers(String farmId) async {
-    final c = await cachedGet('buyers:$farmId', '/farms/$farmId/buyers');
-    final local = await _pendingBuyers(farmId);
+  Future<List<Map<String, dynamic>>> buyers(String farmId) => _parties(farmId, 'buyers', 'buyer');
+
+  /// Nhà cung cấp vật tư (Phase 2): danh sách server + nhà cung cấp mới tạo trên máy chưa đẩy.
+  Future<List<Map<String, dynamic>>> suppliers(String farmId) => _parties(farmId, 'suppliers', 'supplier');
+
+  Future<List<Map<String, dynamic>>> _parties(String farmId, String list, String entity) async {
+    final c = await cachedGet('$list:$farmId', '/farms/$farmId/$list');
+    final local = await _pendingParties(farmId, entity);
     final server = (c?.value['items'] as List? ?? []).cast<Map<String, dynamic>>();
     return [...server, ...local.where((b) => server.every((s) => s['id'] != b['id']))];
   }
 
-  Future<List<Map<String, dynamic>>> _pendingBuyers(String farmId) async {
+  Future<List<Map<String, dynamic>>> _pendingParties(String farmId, String entity) async {
     final ops =
         await (_db.select(_db.syncOutbox)
-              ..where((t) => t.farmId.equals(farmId) & t.entityType.equals('buyer') & t.state.isNotValue('DONE')))
+              ..where((t) => t.farmId.equals(farmId) & t.entityType.equals(entity) & t.state.isNotValue('DONE')))
             .get();
     return [for (final o in ops) ((jsonDecode(o.payload) as Map)['body'] as Map).cast<String, dynamic>()];
   }
+
+  /// Sổ công nợ (Phase 2) cần mạng: số dư tính trên server từ chứng từ và các lần thanh toán.
+  Future<Map<String, dynamic>> ledgerSummary(String farmId, String side) => _api.get('/farms/$farmId/ledgers/$side');
+
+  Future<Map<String, dynamic>> ledgerDetail(String farmId, String side, String partyId) =>
+      _api.get('/farms/$farmId/ledgers/$side/$partyId');
+
+  /// Ghi một lần thu (phải thu) hoặc trả (phải trả) theo đối tác; server phân bổ vào chứng từ cũ nhất trước.
+  Future<Map<String, dynamic>> recordLedgerPayment(
+    String farmId,
+    String side,
+    String partyId, {
+    required double amount,
+    required String paidOn,
+    String? method,
+    String? notes,
+  }) => _api.post(
+    '/farms/$farmId/ledgers/$side/$partyId/payments',
+    body: {
+      'id': const Uuid().v4(),
+      'paid_on': paidOn,
+      'amount_vnd': amount.toStringAsFixed(0),
+      'method': method,
+      'notes': notes,
+    },
+  );
 
   // -------------------------------------------------------------------------
   // Ghi trên máy, đẩy lên sau
@@ -189,15 +220,22 @@ class FinanceRepository {
   }
 
   /// Người mua mới (tạo trước phiếu bán trong cùng hàng đợi nên luôn được đẩy trước).
-  Future<Map<String, dynamic>> createBuyer(String farmId, String name, {String? phone}) async {
+  Future<Map<String, dynamic>> createBuyer(String farmId, String name, {String? phone}) =>
+      _createParty(farmId, 'buyer', 'buyers', name, phone: phone);
+
+  /// Nhà cung cấp mới, tạo được khi mất mạng như người mua.
+  Future<Map<String, dynamic>> createSupplier(String farmId, String name, {String? phone}) =>
+      _createParty(farmId, 'supplier', 'suppliers', name, phone: phone);
+
+  Future<Map<String, dynamic>> _createParty(String farmId, String entity, String list, String name, {String? phone}) async {
     final id = const Uuid().v4();
     final body = {'id': id, 'name': name.trim(), 'phone': phone};
     await _db.enqueue(
       farmId: farmId,
-      entityType: 'buyer',
+      entityType: entity,
       entityId: id,
       operation: OutboxOps.create,
-      path: '/farms/$farmId/buyers',
+      path: '/farms/$farmId/$list',
       body: body,
     );
     return body;
@@ -346,6 +384,7 @@ class FinanceRepository {
       batches[LedgerKind.sale] = (sales['items'] as List? ?? []).cast<Map<String, dynamic>>();
       await cachedGet('buyers:$farmId', '/farms/$farmId/buyers');
     }
+    await cachedGet('suppliers:$farmId', '/farms/$farmId/suppliers');
     await _db.transaction(() async {
       for (final e in batches.entries) {
         for (final row in e.value) {

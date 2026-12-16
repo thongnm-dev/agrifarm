@@ -20,6 +20,7 @@ type CashFlow struct {
 	Out           []CategoryAmount `json:"out"`
 	Monthly       []CashMonth      `json:"monthly"`
 	ReceivableVND decimal.Decimal  `json:"receivable_vnd"` // còn phải thu của các phiếu bán đã xác nhận
+	PayableVND    decimal.Decimal  `json:"payable_vnd"`    // còn phải trả nhà cung cấp (phiếu nhập mua chịu)
 }
 
 type CashMonth struct {
@@ -36,6 +37,12 @@ const cashSQL = `(
 	WHERE f.status='CONFIRMED' AND f.deleted_at IS NULL
 		AND ((f.kind='EXPENSE' AND f.category <> 'MATERIAL') OR f.kind='STOCK_PURCHASE'
 			OR (f.kind='REVENUE' AND f.source_type='manual'))
+		-- Mua chịu: tiền chưa ra lúc nhập, tính theo từng lần trả nhà cung cấp bên dưới.
+		AND NOT (f.source_type='purchase' AND EXISTS (SELECT 1 FROM purchases pu WHERE pu.id=f.source_id AND pu.on_credit))
+	UNION ALL
+	SELECT sp.farm_id, NULL::uuid, sp.paid_on, 'OUT', 'STOCK_PURCHASE', sp.amount_vnd
+	FROM supplier_payments sp JOIN purchases pu ON pu.id=sp.purchase_id
+	WHERE sp.deleted_at IS NULL AND pu.deleted_at IS NULL AND pu.status='CONFIRMED'
 	UNION ALL
 	SELECT p.farm_id, s.orchard_id, p.paid_on, 'IN', 'SALE', p.amount_vnd
 	FROM payments p JOIN sales s ON s.id=p.sale_id
@@ -121,6 +128,13 @@ func (s *Service) CashFlow(ctx context.Context, farmID uuid.UUID, sc *Scope) (*C
 			ON p.sale_id = s.id
 		WHERE s.farm_id=$1 AND s.status='CONFIRMED' AND s.deleted_at IS NULL AND ($2::uuid IS NULL OR s.orchard_id=$2)`,
 		farmID, sc.OrchardID).Scan(&out.ReceivableVND)
+	if err != nil || sc.OrchardID != nil {
+		return out, err // nợ nhà cung cấp là của cả trang trại, không chia theo vườn
+	}
+	err = s.db.QueryRow(ctx, `SELECT COALESCE(sum(GREATEST(p.total_vnd - COALESCE(sp.paid, 0), 0)), 0)
+		FROM purchases p LEFT JOIN (SELECT purchase_id, sum(amount_vnd) AS paid FROM supplier_payments WHERE deleted_at IS NULL
+			GROUP BY purchase_id) sp ON sp.purchase_id = p.id
+		WHERE p.farm_id=$1 AND p.status='CONFIRMED' AND p.on_credit AND p.deleted_at IS NULL`, farmID).Scan(&out.PayableVND)
 	return out, err
 }
 

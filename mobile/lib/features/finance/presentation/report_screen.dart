@@ -247,12 +247,19 @@ extension on _FinanceReportScreenState {
       Text('Tiền ra', style: title),
       if (outs.isEmpty) const Text('Chưa có khoản chi trong kỳ', style: TextStyle(color: AppColors.textSecondary)),
       ...outs.map(line),
-      if (money(r['receivable_vnd']) > 0) ...[
+      if (money(r['receivable_vnd']) > 0 || money(r['payable_vnd']) > 0) ...[
         const Divider(height: 32),
-        Text(
-          'Còn phải thu từ các phiếu bán: ${formatVnd(money(r['receivable_vnd']))}',
-          style: const TextStyle(fontWeight: FontWeight.w600),
-        ),
+        if (money(r['receivable_vnd']) > 0)
+          Text(
+            'Còn phải thu từ các phiếu bán: ${formatVnd(money(r['receivable_vnd']))}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        if (money(r['payable_vnd']) > 0)
+          Text(
+            'Còn phải trả nhà cung cấp: ${formatVnd(money(r['payable_vnd']))}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+        TextButton(onPressed: () => context.push('/ledgers'), child: const Text('Xem sổ công nợ')),
       ],
     ];
   }

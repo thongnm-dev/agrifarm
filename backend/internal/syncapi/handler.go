@@ -266,6 +266,7 @@ WITH c(kind, root_id, parent_id, version, updated_at) AS (
 	UNION ALL SELECT 'sale', sale_id, NULL, version, updated_at FROM harvests WHERE sale_id IS NOT NULL AND farm_id=$1 AND version>$2
 	UNION ALL SELECT 'task', id, NULL, version, updated_at FROM farm_tasks WHERE farm_id=$1 AND version>$2
 	UNION ALL SELECT 'buyers', farm_id, NULL, version, updated_at FROM buyers WHERE farm_id=$1 AND version>$2
+	UNION ALL SELECT 'suppliers', farm_id, NULL, version, updated_at FROM suppliers WHERE farm_id=$1 AND version>$2
 	UNION ALL SELECT 'catalog', farm_id, NULL, version, updated_at FROM growth_stage_templates WHERE farm_id=$1 AND version>$2
 	UNION ALL SELECT 'catalog', farm_id, NULL, version, updated_at FROM activity_types WHERE farm_id=$1 AND version>$2
 	UNION ALL SELECT 'catalog', farm_id, NULL, version, updated_at FROM product_categories WHERE farm_id=$1 AND version>$2
@@ -277,7 +278,7 @@ FROM c WHERE root_id IS NOT NULL GROUP BY kind, root_id ORDER BY max(version) FE
 
 // Thứ tự áp dụng trên máy: danh mục trước, rồi bản ghi cha trước bản ghi tham chiếu tới nó.
 var typeOrder = map[string]int{
-	"catalog": 0, "buyers": 1, "orchard": 2, "orchard_block": 3, "crop_cycle": 4, "product": 5,
+	"catalog": 0, "buyers": 1, "suppliers": 1, "orchard": 2, "orchard_block": 3, "crop_cycle": 4, "product": 5,
 	"activity": 6, "harvest": 7, "sale": 8, "finance_txn": 9, "task": 10,
 }
 
@@ -397,6 +398,8 @@ func (h *Handler) hydrate(c *gin.Context, m *farm.Membership, cd candidate) (Cha
 		path = "/tasks/" + cd.id.String()
 	case "buyers":
 		path = "/buyers"
+	case "suppliers":
+		path = "/suppliers"
 	case "catalog":
 		path = "/catalog"
 	default:

@@ -226,11 +226,11 @@ class SyncService {
     switch (type) {
       case 'catalog':
         await _catalog.applyCatalog(farmId, data);
-      case 'buyers':
+      case 'buyers' || 'suppliers':
         await _db
             .into(_db.cachedResponses)
             .insertOnConflictUpdate(
-              CachedResponsesCompanion.insert(key: 'buyers:$farmId', body: jsonEncode(data), fetchedAt: DateTime.now()),
+              CachedResponsesCompanion.insert(key: '$type:$farmId', body: jsonEncode(data), fetchedAt: DateTime.now()),
             );
       default:
         await applyRow(type, data);

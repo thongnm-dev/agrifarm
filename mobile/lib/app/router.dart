@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/ledger/presentation/ledger_screens.dart';
 import '../features/activity/presentation/activity_form_screen.dart';
 import '../features/activity/presentation/activity_list.dart';
 import '../features/auth/domain/auth_state.dart';
@@ -116,6 +117,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/finance/report', builder: (_, _) => const FinanceReportScreen()),
+      GoRoute(
+        path: '/ledgers',
+        builder: (_, s) => LedgerScreen(initialSide: s.uri.queryParameters['side'] ?? LedgerSide.receivables),
+      ),
+      GoRoute(
+        path: '/ledgers/:side/:partyId',
+        builder: (_, s) => PartyLedgerScreen(side: s.pathParameters['side']!, partyId: s.pathParameters['partyId']!),
+      ),
       GoRoute(
         path: '/harvests/new',
         builder: (_, s) => HarvestFormScreen(orchardId: s.uri.queryParameters['orchard']),
