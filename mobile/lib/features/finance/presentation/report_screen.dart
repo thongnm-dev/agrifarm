@@ -61,6 +61,11 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
               );
             },
           ),
+          IconButton(
+            tooltip: 'Báo cáo mở rộng',
+            icon: const Icon(Icons.analytics_outlined),
+            onPressed: () => context.push('/finance/extended'),
+          ),
           TextButton.icon(
             onPressed: () => context.push(_orchardId == null ? '/seasons' : '/seasons?orchard=$_orchardId'),
             icon: const Icon(Icons.timeline),
