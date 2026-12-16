@@ -1,7 +1,7 @@
 # Giao tiếp thiết bị qua MQTT (Phase 1c)
 
 Tài liệu này mô tả hợp đồng giữa bộ điều khiển ESP32 và backend AgriFarm (ADR-007,
-ADR-009, ADR-015). Firmware mẫu sẽ theo đúng tài liệu này.
+ADR-009, ADR-015). Firmware mẫu ở `firmware/` theo đúng tài liệu này.
 
 Các mục ghi **[GIẢ ĐỊNH]** chờ chốt mẫu cảm biến và chu kỳ lấy mẫu (ADR mục 7.2 dòng 3).
 
@@ -186,7 +186,8 @@ Thiết bị phải tự kiểm tra lại trước khi chạy START, kể cả k
 ```
 
 Gửi ngay khi nhận lệnh. Mã lý do từ chối: `PANEL_NOT_AUTO`, `ESTOP`, `INTERLOCK`, `ZONE_RUNNING`,
-`UNKNOWN_VALVE`, `DURATION`. Nếu backend không nhận được ack trong `ttl_sec` + 5 giây, lệnh chuyển
+`UNKNOWN_VALVE`, `DURATION`, `DAILY_LIMIT` (đã chạm giới hạn số lần hoặc số phút tưới trong ngày),
+`UNKNOWN_ACTION`. Nếu backend không nhận được ack trong `ttl_sec` + 5 giây, lệnh chuyển
 `EXPIRED` (`NO_ACK`) và app báo thất bại; ack đến trễ sau đó vẫn được ghi lại.
 
 ### 7.3. event (thiết bị → cloud)
@@ -200,7 +201,8 @@ Gửi ngay khi nhận lệnh. Mã lý do từ chối: `PANEL_NOT_AUTO`, `ESTOP`,
   Luật tự động bật thì gửi `{"type": "RUN_START", "valve": "valve1", "auto": true, "duration_sec": 600}`;
   backend ghi nguồn `AUTO`.
 - Lý do kết thúc: `DONE`, `STOPPED`, `ESTOP`, `PANEL`, `MAX_LITERS`, `POWER`, `MOISTURE_REACHED`
-  (đủ độ ẩm), `NO_RISE` (độ ẩm không tăng), `RULE_OFF` (luật bị tắt hoặc tạm dừng giữa chừng).
+  (đủ độ ẩm), `NO_RISE` (độ ẩm không tăng), `RULE_OFF` (luật bị tắt hoặc tạm dừng giữa chừng),
+  `STALE` (luật dừng vì số đo độ ẩm quá cũ).
 - `{"type": "RULE_FAULT", "valve": "valve1", "reason": "NO_RISE"}`: luật tự động phát hiện bất thường.
   Backend tạm dừng luật với lý do cảm biến; người dùng phải bật lại trong app.
 

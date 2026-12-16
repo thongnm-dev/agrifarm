@@ -18,6 +18,8 @@ String commandReasonLabel(String? code) => switch (code) {
   'ZONE_RUNNING' => 'Vùng đang tưới',
   'UNKNOWN_VALVE' => 'Bộ điều khiển không có van này',
   'DURATION' => 'Thời gian tưới vượt giới hạn của bộ điều khiển',
+  'DAILY_LIMIT' => 'Đã đủ giới hạn tưới trong ngày',
+  'UNKNOWN_ACTION' => 'Bộ điều khiển không hiểu lệnh',
   'NO_ACK' => 'Bộ điều khiển không phản hồi trong 30 giây',
   'PUBLISH_FAILED' => 'Không gửi được lệnh tới bộ điều khiển',
   'EXPIRED' => 'Lệnh đến bộ điều khiển quá trễ nên bị bỏ',
@@ -38,6 +40,7 @@ String runEndLabel(String? code) => switch (code) {
   'MOISTURE_REACHED' => 'Đủ độ ẩm',
   'NO_RISE' => 'Độ ẩm không tăng',
   'RULE_OFF' => 'Luật tự động bị tắt',
+  'STALE' => 'Số đo độ ẩm quá cũ',
   _ => code,
 };
 
