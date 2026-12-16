@@ -36,6 +36,11 @@ Gói miễn phí của Open-Meteo chỉ cho dùng phi thương mại; khi phát 
 và `OPEN_METEO_API_KEY` của gói trả phí, hoặc thêm adapter nhà cung cấp khác (`backend/internal/weather`).
 `WEATHER_PROVIDER=none` tắt hẳn phần thời tiết.
 
+Trợ lý AI rà soát dữ liệu (Phase 5) dùng Claude (mặc định `claude-opus-5-5`) khi có `ANTHROPIC_API_KEY`.
+Không có khóa thì chỉ phần kiểm tra dữ liệu bằng luật chạy. Mỗi trang trại phải được chủ trang trại bật trong app;
+máy chủ chỉ gửi số liệu tổng hợp (tên trang trại, vườn, vật tư, số tiền, sản lượng), không gửi tên hay số điện thoại
+của người dùng, người mua, nhà cung cấp. `AI_DAILY_LIMIT` giới hạn số lượt hỏi mỗi trang trại mỗi ngày (mặc định 20).
+
 ## Phát triển backend
 
 ```bash

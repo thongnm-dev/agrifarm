@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thongnm-dev/agrifarm/backend/internal/activity"
+	"github.com/thongnm-dev/agrifarm/backend/internal/assistant"
 	"github.com/thongnm-dev/agrifarm/backend/internal/auth"
 	"github.com/thongnm-dev/agrifarm/backend/internal/config"
 	"github.com/thongnm-dev/agrifarm/backend/internal/cropcycle"
@@ -39,6 +40,8 @@ type Options struct {
 	Weather weather.Provider
 	// Now thay đồng hồ của dịch vụ thời tiết (dùng trong test).
 	Now func() time.Time
+	// LLM thay mô hình của trợ lý AI (dùng trong test). Mặc định: Claude nếu có ANTHROPIC_API_KEY.
+	LLM assistant.LLM
 }
 
 func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options) *gin.Engine {
@@ -97,6 +100,12 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 	taskH := task.NewHandler(task.NewService(db))
 	ledgerH := ledger.NewHandler(ledger.NewService(db, o.Now))
 	syncH := syncapi.NewHandler(db)
+	llm := o.LLM
+	if llm == nil && cfg.AnthropicAPIKey != "" {
+		llm = assistant.NewClaude(cfg.AnthropicAPIKey, cfg.AIModel)
+	}
+	assistantH := assistant.NewHandler(assistant.NewService(db, finSvc,
+		assistant.Options{LLM: llm, DailyLimit: cfg.AIDailyLimit, Now: o.Now, Log: log}))
 	syncH.SetRouter(r)
 
 	v1 := r.Group("/api/v1")
@@ -123,6 +132,7 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 	taskH.Register(farmScoped)
 	ledgerH.Register(farmScoped)
 	syncH.Register(farmScoped)
+	assistantH.Register(farmScoped)
 	return r
 }
 

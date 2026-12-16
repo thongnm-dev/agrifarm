@@ -1,0 +1,102 @@
+package server
+
+import (
+	"context"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/thongnm-dev/agrifarm/backend/internal/assistant"
+	"github.com/thongnm-dev/agrifarm/backend/internal/config"
+)
+
+type fakeLLM struct {
+	system, prompt string
+	calls          int
+}
+
+func (f *fakeLLM) Answer(_ context.Context, system, prompt string) (*assistant.Reply, error) {
+	f.calls++
+	f.system, f.prompt = system, prompt
+	return &assistant.Reply{Text: "Có 1 bản nháp cần xác nhận.", Model: "fake-model", InputTokens: 10, OutputTokens: 5}, nil
+}
+
+func TestAssistantNotConfigured(t *testing.T) {
+	h := setup(t)
+	c, _ := register(t, h, "0912000931")
+	f := c.do("POST", "/api/v1/farms", map[string]any{"name": "Trang trại"}, http.StatusCreated)
+	base := "/api/v1/farms/" + f["id"].(string)
+	st := c.do("GET", base+"/assistant", nil, http.StatusOK)
+	if st["available"] != false {
+		t.Fatalf("status = %v", st)
+	}
+	// Kiểm tra dữ liệu bằng luật vẫn chạy khi không có AI.
+	c.do("GET", base+"/assistant/checks", nil, http.StatusOK)
+	c.do("POST", base+"/assistant/ask", map[string]any{}, http.StatusServiceUnavailable)
+}
+
+func TestAssistantChecksAndAsk(t *testing.T) {
+	llm := &fakeLLM{}
+	h, _ := setupOpts(t, func(c *config.Config) { c.AIDailyLimit = 2 }, Options{LLM: llm})
+	c, _ := register(t, h, "0912000932")
+	f := c.do("POST", "/api/v1/farms", map[string]any{"name": "Trang trại Tư"}, http.StatusCreated)
+	base := "/api/v1/farms/" + f["id"].(string)
+	// Vườn không diện tích, không số cây, không mùa vụ; một khoản chi nháp cũ.
+	a := c.do("POST", base+"/orchards", map[string]any{"name": "Vườn A"}, http.StatusCreated)
+	c.do("POST", base+"/finance/transactions", map[string]any{"kind": "EXPENSE", "category": "FUEL", "orchard_id": a["id"],
+		"occurred_on": "2026-01-05", "amount_vnd": "500000"}, http.StatusCreated)
+
+	ch := c.do("GET", base+"/assistant/checks", nil, http.StatusOK)
+	codes := map[string]bool{}
+	for _, it := range ch["items"].([]any) {
+		codes[it.(map[string]any)["code"].(string)] = true
+	}
+	for _, want := range []string{"STALE_DRAFTS", "NO_OPEN_CYCLE", "MISSING_TREE_COUNT", "MISSING_AREA"} {
+		if !codes[want] {
+			t.Fatalf("missing finding %s in %v", want, codes)
+		}
+	}
+	if codes["NEGATIVE_STOCK"] || codes["SOLD_MORE_THAN_HARVESTED"] {
+		t.Fatalf("unexpected findings %v", codes)
+	}
+
+	// Chưa bật: không gọi AI.
+	c.do("POST", base+"/assistant/ask", map[string]any{"question": "Chi phí ra sao?"}, http.StatusConflict)
+	if llm.calls != 0 {
+		t.Fatal("llm called while disabled")
+	}
+	st := c.do("PUT", base+"/assistant/settings", map[string]any{"enabled": true}, http.StatusOK)
+	if st["enabled"] != true || st["consent_at"] == nil {
+		t.Fatalf("settings = %v", st)
+	}
+
+	r := c.do("POST", base+"/assistant/ask", map[string]any{"question": "Chi phí ra sao?", "orchard_id": a["id"]}, http.StatusOK)
+	expect(t, "answer", r["answer"], "Có 1 bản nháp cần xác nhận.")
+	if !strings.Contains(llm.prompt, "<question>\nChi phí ra sao?\n</question>") || !strings.Contains(llm.prompt, `"scope":"Vườn A"`) ||
+		!strings.Contains(llm.prompt, "STALE_DRAFTS") || !strings.Contains(llm.prompt, `"year_over_year"`) {
+		t.Fatalf("prompt = %s", llm.prompt)
+	}
+	// Không gửi số điện thoại người dùng.
+	if strings.Contains(llm.prompt, "0912000932") {
+		t.Fatal("phone number leaked into prompt")
+	}
+	c.do("POST", base+"/assistant/ask", map[string]any{}, http.StatusOK) // rà soát tổng quát
+	if !strings.Contains(llm.prompt, "rà soát tổng quát") {
+		t.Fatalf("review prompt = %s", llm.prompt)
+	}
+	c.do("POST", base+"/assistant/ask", map[string]any{}, http.StatusTooManyRequests) // giới hạn 2 lượt/ngày
+	c.do("POST", base+"/assistant/ask", map[string]any{"question": strings.Repeat("a", 501)}, http.StatusUnprocessableEntity)
+
+	hist := c.do("GET", base+"/assistant/history", nil, http.StatusOK)
+	if n := len(hist["items"].([]any)); n != 2 {
+		t.Fatalf("history = %d", n)
+	}
+
+	inv := c.do("POST", base+"/members/invitations", map[string]any{"phone": "0912000933", "role": "MANAGER"}, http.StatusCreated)
+	m, _ := register(t, h, "0912000933")
+	m.do("POST", "/api/v1/invitations/"+inv["id"].(string)+"/accept", nil, http.StatusOK)
+	m.do("GET", base+"/assistant/checks", nil, http.StatusOK)
+	m.do("PUT", base+"/assistant/settings", map[string]any{"enabled": false}, http.StatusForbidden) // chỉ chủ trang trại
+	c.do("PUT", base+"/assistant/settings", map[string]any{"enabled": false}, http.StatusOK)
+	c.do("POST", base+"/assistant/ask", map[string]any{}, http.StatusConflict)
+}

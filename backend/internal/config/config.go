@@ -32,6 +32,11 @@ type Config struct {
 	OpenMeteoURL    string
 	OpenMeteoAPIKey string
 	WeatherTTL      time.Duration
+
+	// Trợ lý AI (Phase 5). AnthropicAPIKey rỗng = tắt trợ lý AI (phần kiểm tra dữ liệu vẫn chạy).
+	AnthropicAPIKey string
+	AIModel         string
+	AIDailyLimit    int
 }
 
 func Load() (Config, error) {
@@ -52,6 +57,9 @@ func Load() (Config, error) {
 		OpenMeteoURL:    os.Getenv("OPEN_METEO_URL"),
 		OpenMeteoAPIKey: os.Getenv("OPEN_METEO_API_KEY"),
 		WeatherTTL:      getDuration("WEATHER_TTL", 30*time.Minute),
+		AnthropicAPIKey: os.Getenv("ANTHROPIC_API_KEY"),
+		AIModel:         os.Getenv("AI_MODEL"),
+		AIDailyLimit:    getInt("AI_DAILY_LIMIT", 20),
 	}
 	if cfg.DatabaseURL == "" {
 		return cfg, errors.New("DATABASE_URL is required")
@@ -79,6 +87,13 @@ func getDuration(key string, def time.Duration) time.Duration {
 	}
 	if n, err := strconv.Atoi(v); err == nil {
 		return time.Duration(n) * time.Second
+	}
+	return def
+}
+
+func getInt(key string, def int) int {
+	if n, err := strconv.Atoi(os.Getenv(key)); err == nil && n > 0 {
+		return n
 	}
 	return def
 }
