@@ -8,6 +8,7 @@ import '../../../app/theme.dart';
 import '../../../core/providers.dart';
 import '../../../core/sync/outbox.dart';
 import '../../../core/sync/sync_actions.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/widgets/empty_state.dart';
 
 final _outboxProvider = StreamProvider((ref) => ref.watch(databaseProvider).watchOpenOutbox());
@@ -71,14 +72,57 @@ class SyncStatusScreen extends ConsumerWidget {
                         if (op.lastError != null) op.lastError!,
                       ].join('\n'),
                     ),
-                    trailing: Text(
-                      stateLabel,
-                      style: TextStyle(color: color, fontWeight: FontWeight.w700),
-                    ),
+                    isThreeLine: op.lastError != null,
+                    trailing: op.state == 'PENDING'
+                        ? Text(stateLabel, style: TextStyle(color: color, fontWeight: FontWeight.w700))
+                        : PopupMenuButton<String>(
+                            tooltip: 'Xử lý',
+                            onSelected: (v) => _resolve(context, ref, op.seq, v, op.state),
+                            itemBuilder: (_) => [
+                              const PopupMenuItem(value: 'retry', child: Text('Thử lại')),
+                              PopupMenuItem(
+                                value: 'discard',
+                                child: Text(
+                                  op.state == 'CONFLICT' ? 'Giữ bản trên máy chủ' : 'Bỏ thay đổi trên máy',
+                                ),
+                              ),
+                            ],
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 12),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(stateLabel, style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+                                  Icon(Icons.more_vert, color: color),
+                                ],
+                              ),
+                            ),
+                          ),
                   );
                 },
               ),
       ),
     );
   }
+}
+
+Future<void> _resolve(BuildContext context, WidgetRef ref, int seq, String action, String state) async {
+  final sync = ref.read(syncServiceProvider);
+  if (action == 'retry') {
+    await sync.retry(seq);
+    if (context.mounted) await syncNow(ref, context);
+    return;
+  }
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(state == 'CONFLICT' ? 'Giữ bản trên máy chủ?' : 'Bỏ thay đổi này?'),
+      content: const Text('Thay đổi trên máy sẽ bị bỏ và không gửi lên máy chủ nữa.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Đồng ý')),
+      ],
+    ),
+  );
+  if (ok == true) await sync.discard(seq);
 }

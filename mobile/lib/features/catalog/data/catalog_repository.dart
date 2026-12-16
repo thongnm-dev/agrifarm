@@ -102,45 +102,50 @@ class CatalogRepository {
     final cat = await _api.get('/farms/$farmId/catalog');
     final prods = await _api.get('/farms/$farmId/products');
     await _db.transaction(() async {
-      await (_db.delete(_db.catalogItems)..where((t) => t.farmId.equals(farmId))).go();
-      Future<void> put(String key, String kind) async {
-        for (final it in (cat[key] as List? ?? []).cast<Map<String, dynamic>>()) {
-          await _db
-              .into(_db.catalogItems)
-              .insertOnConflictUpdate(
-                db.CatalogItemsCompanion.insert(
-                  id: it['id'] as String,
-                  farmId: farmId,
-                  kind: kind,
-                  code: Value(it['code'] as String?),
-                  name: it['name'] as String,
-                  sortOrder: Value((it['sort_order'] as num?)?.toInt() ?? 0),
-                ),
-              );
-        }
-      }
-
-      await put('activity_types', 'activity_type');
-      await put('growth_stage_templates', 'growth_stage');
-      await put('product_categories', 'product_category');
-      await put('harvest_grades', 'harvest_grade');
-      for (final u in (cat['units'] as List? ?? []).cast<Map<String, dynamic>>()) {
-        await _db
-            .into(_db.units)
-            .insertOnConflictUpdate(
-              db.UnitsCompanion.insert(
-                id: u['id'] as String,
-                code: u['code'] as String,
-                name: u['name'] as String,
-                dimension: u['dimension'] as String,
-                toCanonical: Value(u['to_canonical'] as String?),
-              ),
-            );
-      }
+      await applyCatalog(farmId, cat);
       for (final p in (prods['items'] as List? ?? []).cast<Map<String, dynamic>>()) {
         await saveServerProduct(p);
       }
     });
+  }
+
+  /// Thay danh mục trên máy bằng bản của server (GET /catalog).
+  Future<void> applyCatalog(String farmId, Map<String, dynamic> cat) async {
+    await (_db.delete(_db.catalogItems)..where((t) => t.farmId.equals(farmId))).go();
+    Future<void> put(String key, String kind) async {
+      for (final it in (cat[key] as List? ?? []).cast<Map<String, dynamic>>()) {
+        await _db
+            .into(_db.catalogItems)
+            .insertOnConflictUpdate(
+              db.CatalogItemsCompanion.insert(
+                id: it['id'] as String,
+                farmId: farmId,
+                kind: kind,
+                code: Value(it['code'] as String?),
+                name: it['name'] as String,
+                sortOrder: Value((it['sort_order'] as num?)?.toInt() ?? 0),
+              ),
+            );
+      }
+    }
+
+    await put('activity_types', 'activity_type');
+    await put('growth_stage_templates', 'growth_stage');
+    await put('product_categories', 'product_category');
+    await put('harvest_grades', 'harvest_grade');
+    for (final u in (cat['units'] as List? ?? []).cast<Map<String, dynamic>>()) {
+      await _db
+          .into(_db.units)
+          .insertOnConflictUpdate(
+            db.UnitsCompanion.insert(
+              id: u['id'] as String,
+              code: u['code'] as String,
+              name: u['name'] as String,
+              dimension: u['dimension'] as String,
+              toCanonical: Value(u['to_canonical'] as String?),
+            ),
+          );
+    }
   }
 
   Future<void> saveServerProduct(Map<String, dynamic> p) async {

@@ -8,6 +8,7 @@ import '../database/app_database.dart';
 /// Thao tác chờ đẩy lên server. `path` là đường dẫn REST tương đối với /api/v1.
 abstract final class OutboxOps {
   static const create = 'CREATE';
+  static const update = 'UPDATE';
 }
 
 extension OutboxWriter on AppDatabase {
@@ -18,13 +19,15 @@ extension OutboxWriter on AppDatabase {
     required String operation,
     required String path,
     required Map<String, dynamic> body,
+    String method = 'POST',
+    int? baseVersion,
   }) {
     return into(syncOutbox).insert(SyncOutboxCompanion.insert(
       farmId: farmId,
       entityType: entityType,
       entityId: entityId,
       operation: operation,
-      payload: jsonEncode({'path': path, 'body': body}),
+      payload: jsonEncode({'method': method, 'path': path, 'body': body, 'base_version': ?baseVersion}),
       idempotencyKey: const Uuid().v4(),
     ));
   }
