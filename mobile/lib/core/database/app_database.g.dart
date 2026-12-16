@@ -435,6 +435,28 @@ class $OrchardsTable extends Orchards with TableInfo<$OrchardsTable, Orchard> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<String> latitude = GeneratedColumn<String>(
+    'latitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<String> longitude = GeneratedColumn<String>(
+    'longitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
   late final GeneratedColumn<String> notes = GeneratedColumn<String>(
@@ -514,6 +536,8 @@ class $OrchardsTable extends Orchards with TableInfo<$OrchardsTable, Orchard> {
     areaHa,
     plantedOn,
     address,
+    latitude,
+    longitude,
     notes,
     status,
     displayStatus,
@@ -611,6 +635,18 @@ class $OrchardsTable extends Orchards with TableInfo<$OrchardsTable, Orchard> {
         address.isAcceptableOrUnknown(data['address']!, _addressMeta),
       );
     }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    }
     if (data.containsKey('notes')) {
       context.handle(
         _notesMeta,
@@ -706,6 +742,14 @@ class $OrchardsTable extends Orchards with TableInfo<$OrchardsTable, Orchard> {
         DriftSqlType.string,
         data['${effectivePrefix}address'],
       ),
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}latitude'],
+      ),
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}longitude'],
+      ),
       notes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
@@ -755,6 +799,10 @@ class Orchard extends DataClass implements Insertable<Orchard> {
   final String? areaHa;
   final String? plantedOn;
   final String? address;
+
+  /// Tọa độ GPS (độ thập phân, chuỗi) dùng để lấy dự báo thời tiết theo vườn (ADR-013).
+  final String? latitude;
+  final String? longitude;
   final String? notes;
   final String status;
 
@@ -775,6 +823,8 @@ class Orchard extends DataClass implements Insertable<Orchard> {
     this.areaHa,
     this.plantedOn,
     this.address,
+    this.latitude,
+    this.longitude,
     this.notes,
     required this.status,
     this.displayStatus,
@@ -807,6 +857,12 @@ class Orchard extends DataClass implements Insertable<Orchard> {
     }
     if (!nullToAbsent || address != null) {
       map['address'] = Variable<String>(address);
+    }
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<String>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<String>(longitude);
     }
     if (!nullToAbsent || notes != null) {
       map['notes'] = Variable<String>(notes);
@@ -844,6 +900,12 @@ class Orchard extends DataClass implements Insertable<Orchard> {
       address: address == null && nullToAbsent
           ? const Value.absent()
           : Value(address),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
       notes: notes == null && nullToAbsent
           ? const Value.absent()
           : Value(notes),
@@ -874,6 +936,8 @@ class Orchard extends DataClass implements Insertable<Orchard> {
       areaHa: serializer.fromJson<String?>(json['areaHa']),
       plantedOn: serializer.fromJson<String?>(json['plantedOn']),
       address: serializer.fromJson<String?>(json['address']),
+      latitude: serializer.fromJson<String?>(json['latitude']),
+      longitude: serializer.fromJson<String?>(json['longitude']),
       notes: serializer.fromJson<String?>(json['notes']),
       status: serializer.fromJson<String>(json['status']),
       displayStatus: serializer.fromJson<String?>(json['displayStatus']),
@@ -897,6 +961,8 @@ class Orchard extends DataClass implements Insertable<Orchard> {
       'areaHa': serializer.toJson<String?>(areaHa),
       'plantedOn': serializer.toJson<String?>(plantedOn),
       'address': serializer.toJson<String?>(address),
+      'latitude': serializer.toJson<String?>(latitude),
+      'longitude': serializer.toJson<String?>(longitude),
       'notes': serializer.toJson<String?>(notes),
       'status': serializer.toJson<String>(status),
       'displayStatus': serializer.toJson<String?>(displayStatus),
@@ -918,6 +984,8 @@ class Orchard extends DataClass implements Insertable<Orchard> {
     Value<String?> areaHa = const Value.absent(),
     Value<String?> plantedOn = const Value.absent(),
     Value<String?> address = const Value.absent(),
+    Value<String?> latitude = const Value.absent(),
+    Value<String?> longitude = const Value.absent(),
     Value<String?> notes = const Value.absent(),
     String? status,
     Value<String?> displayStatus = const Value.absent(),
@@ -940,6 +1008,8 @@ class Orchard extends DataClass implements Insertable<Orchard> {
     areaHa: areaHa.present ? areaHa.value : this.areaHa,
     plantedOn: plantedOn.present ? plantedOn.value : this.plantedOn,
     address: address.present ? address.value : this.address,
+    latitude: latitude.present ? latitude.value : this.latitude,
+    longitude: longitude.present ? longitude.value : this.longitude,
     notes: notes.present ? notes.value : this.notes,
     status: status ?? this.status,
     displayStatus: displayStatus.present
@@ -968,6 +1038,8 @@ class Orchard extends DataClass implements Insertable<Orchard> {
       areaHa: data.areaHa.present ? data.areaHa.value : this.areaHa,
       plantedOn: data.plantedOn.present ? data.plantedOn.value : this.plantedOn,
       address: data.address.present ? data.address.value : this.address,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
       notes: data.notes.present ? data.notes.value : this.notes,
       status: data.status.present ? data.status.value : this.status,
       displayStatus: data.displayStatus.present
@@ -997,6 +1069,8 @@ class Orchard extends DataClass implements Insertable<Orchard> {
           ..write('areaHa: $areaHa, ')
           ..write('plantedOn: $plantedOn, ')
           ..write('address: $address, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('notes: $notes, ')
           ..write('status: $status, ')
           ..write('displayStatus: $displayStatus, ')
@@ -1020,6 +1094,8 @@ class Orchard extends DataClass implements Insertable<Orchard> {
     areaHa,
     plantedOn,
     address,
+    latitude,
+    longitude,
     notes,
     status,
     displayStatus,
@@ -1042,6 +1118,8 @@ class Orchard extends DataClass implements Insertable<Orchard> {
           other.areaHa == this.areaHa &&
           other.plantedOn == this.plantedOn &&
           other.address == this.address &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
           other.notes == this.notes &&
           other.status == this.status &&
           other.displayStatus == this.displayStatus &&
@@ -1062,6 +1140,8 @@ class OrchardsCompanion extends UpdateCompanion<Orchard> {
   final Value<String?> areaHa;
   final Value<String?> plantedOn;
   final Value<String?> address;
+  final Value<String?> latitude;
+  final Value<String?> longitude;
   final Value<String?> notes;
   final Value<String> status;
   final Value<String?> displayStatus;
@@ -1081,6 +1161,8 @@ class OrchardsCompanion extends UpdateCompanion<Orchard> {
     this.areaHa = const Value.absent(),
     this.plantedOn = const Value.absent(),
     this.address = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.notes = const Value.absent(),
     this.status = const Value.absent(),
     this.displayStatus = const Value.absent(),
@@ -1101,6 +1183,8 @@ class OrchardsCompanion extends UpdateCompanion<Orchard> {
     this.areaHa = const Value.absent(),
     this.plantedOn = const Value.absent(),
     this.address = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.notes = const Value.absent(),
     this.status = const Value.absent(),
     this.displayStatus = const Value.absent(),
@@ -1123,6 +1207,8 @@ class OrchardsCompanion extends UpdateCompanion<Orchard> {
     Expression<String>? areaHa,
     Expression<String>? plantedOn,
     Expression<String>? address,
+    Expression<String>? latitude,
+    Expression<String>? longitude,
     Expression<String>? notes,
     Expression<String>? status,
     Expression<String>? displayStatus,
@@ -1143,6 +1229,8 @@ class OrchardsCompanion extends UpdateCompanion<Orchard> {
       if (areaHa != null) 'area_ha': areaHa,
       if (plantedOn != null) 'planted_on': plantedOn,
       if (address != null) 'address': address,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
       if (notes != null) 'notes': notes,
       if (status != null) 'status': status,
       if (displayStatus != null) 'display_status': displayStatus,
@@ -1165,6 +1253,8 @@ class OrchardsCompanion extends UpdateCompanion<Orchard> {
     Value<String?>? areaHa,
     Value<String?>? plantedOn,
     Value<String?>? address,
+    Value<String?>? latitude,
+    Value<String?>? longitude,
     Value<String?>? notes,
     Value<String>? status,
     Value<String?>? displayStatus,
@@ -1185,6 +1275,8 @@ class OrchardsCompanion extends UpdateCompanion<Orchard> {
       areaHa: areaHa ?? this.areaHa,
       plantedOn: plantedOn ?? this.plantedOn,
       address: address ?? this.address,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
       notes: notes ?? this.notes,
       status: status ?? this.status,
       displayStatus: displayStatus ?? this.displayStatus,
@@ -1231,6 +1323,12 @@ class OrchardsCompanion extends UpdateCompanion<Orchard> {
     if (address.present) {
       map['address'] = Variable<String>(address.value);
     }
+    if (latitude.present) {
+      map['latitude'] = Variable<String>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<String>(longitude.value);
+    }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
@@ -1269,6 +1367,8 @@ class OrchardsCompanion extends UpdateCompanion<Orchard> {
           ..write('areaHa: $areaHa, ')
           ..write('plantedOn: $plantedOn, ')
           ..write('address: $address, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('notes: $notes, ')
           ..write('status: $status, ')
           ..write('displayStatus: $displayStatus, ')
@@ -7421,6 +7521,8 @@ typedef $$OrchardsTableCreateCompanionBuilder = OrchardsCompanion Function({
   Value<String?> areaHa,
   Value<String?> plantedOn,
   Value<String?> address,
+  Value<String?> latitude,
+  Value<String?> longitude,
   Value<String?> notes,
   Value<String> status,
   Value<String?> displayStatus,
@@ -7441,6 +7543,8 @@ typedef $$OrchardsTableUpdateCompanionBuilder = OrchardsCompanion Function({
   Value<String?> areaHa,
   Value<String?> plantedOn,
   Value<String?> address,
+  Value<String?> latitude,
+  Value<String?> longitude,
   Value<String?> notes,
   Value<String> status,
   Value<String?> displayStatus,
@@ -7511,6 +7615,16 @@ class $$OrchardsTableFilterComposer
 
   ColumnFilters<String> get address => $composableBuilder(
     column: $table.address,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get longitude => $composableBuilder(
+    column: $table.longitude,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7609,6 +7723,16 @@ class $$OrchardsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get notes => $composableBuilder(
     column: $table.notes,
     builder: (column) => ColumnOrderings(column),
@@ -7688,6 +7812,12 @@ class $$OrchardsTableAnnotationComposer
   GeneratedColumn<String> get address =>
       $composableBuilder(column: $table.address, builder: (column) => column);
 
+  GeneratedColumn<String> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<String> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
@@ -7752,6 +7882,8 @@ class $$OrchardsTableTableManager
                 Value<String?> areaHa = const Value.absent(),
                 Value<String?> plantedOn = const Value.absent(),
                 Value<String?> address = const Value.absent(),
+                Value<String?> latitude = const Value.absent(),
+                Value<String?> longitude = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String?> displayStatus = const Value.absent(),
@@ -7771,6 +7903,8 @@ class $$OrchardsTableTableManager
                 areaHa: areaHa,
                 plantedOn: plantedOn,
                 address: address,
+                latitude: latitude,
+                longitude: longitude,
                 notes: notes,
                 status: status,
                 displayStatus: displayStatus,
@@ -7792,6 +7926,8 @@ class $$OrchardsTableTableManager
                 Value<String?> areaHa = const Value.absent(),
                 Value<String?> plantedOn = const Value.absent(),
                 Value<String?> address = const Value.absent(),
+                Value<String?> latitude = const Value.absent(),
+                Value<String?> longitude = const Value.absent(),
                 Value<String?> notes = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<String?> displayStatus = const Value.absent(),
@@ -7811,6 +7947,8 @@ class $$OrchardsTableTableManager
                 areaHa: areaHa,
                 plantedOn: plantedOn,
                 address: address,
+                latitude: latitude,
+                longitude: longitude,
                 notes: notes,
                 status: status,
                 displayStatus: displayStatus,

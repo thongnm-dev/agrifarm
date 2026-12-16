@@ -15,6 +15,8 @@ import '../../iot/presentation/orchard_iot.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
+import '../../weather/data/weather_repository.dart';
+import '../../weather/presentation/weather_widgets.dart';
 
 /// Phạm vi đang xem trên Tổng quan: null = Tất cả vườn. Nhớ trong phiên làm việc.
 final dashboardScopeProvider = NotifierProvider<_Scope, String?>(_Scope.new);
@@ -26,7 +28,7 @@ class _Scope extends Notifier<String?> {
 }
 
 /// WF-02 Tổng quan: thẻ phạm vi, lối tắt, thu chi mùa vụ, giai đoạn hiện tại,
-/// biểu đồ chi phí và doanh thu, hoạt động gần đây. Khối thời tiết/cảm biến ẩn khi chưa có nguồn dữ liệu.
+/// biểu đồ chi phí và doanh thu, hoạt động gần đây. Khối thời tiết (theo GPS vườn) và cảm biến ẩn khi chưa có dữ liệu.
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
 
@@ -77,6 +79,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       onRefresh: () async {
         await syncNow(ref, context);
         ref.invalidate(dashboardDataProvider((orchardId: scope, chart: _chart)));
+        ref.invalidate(weatherOverviewProvider);
+        if (scope != null) ref.invalidate(orchardWeatherProvider(scope));
       },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -117,6 +121,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          if (scope == null)
+            const FarmWeatherCard()
+          else
+            OrchardWeatherCard(orchardId: scope, hasLocation: selected?.hasLocation ?? false),
           if (scope == null) const FarmMoistureCard() else OrchardIotCard(orchardId: scope),
           // Lối tắt; khi đang chọn một vườn thì mở đúng phần của vườn đó.
           Wrap(

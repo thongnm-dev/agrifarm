@@ -28,6 +28,8 @@ class Orchard {
     this.areaHa,
     this.plantedOn,
     this.address,
+    this.latitude,
+    this.longitude,
     this.notes,
     this.blockCount = 0,
     this.treeCount = 0,
@@ -46,11 +48,15 @@ class Orchard {
   final String? areaHa;
   final String? plantedOn;
   final String? address;
+  final String? latitude;
+  final String? longitude;
   final String? notes;
   final int blockCount;
   final int treeCount;
   final int bearingCount;
   final int? serverVersion;
+
+  bool get hasLocation => latitude != null && longitude != null;
 }
 
 class OrchardBlock {
@@ -86,8 +92,23 @@ class OrchardDraft {
     this.areaHa,
     this.plantedOn,
     this.address,
+    this.latitude,
+    this.longitude,
     this.notes,
   });
+
+  /// Bản nháp từ vườn đang có, dùng cho form sửa.
+  factory OrchardDraft.fromOrchard(Orchard o) => OrchardDraft(
+        name: o.name,
+        code: o.code,
+        plantingAreaCode: o.plantingAreaCode,
+        areaHa: o.areaHa,
+        plantedOn: o.plantedOn,
+        address: o.address,
+        latitude: o.latitude,
+        longitude: o.longitude,
+        notes: o.notes,
+      );
 
   final String name;
   final String? code;
@@ -95,6 +116,8 @@ class OrchardDraft {
   final String? areaHa;
   final String? plantedOn;
   final String? address;
+  final String? latitude;
+  final String? longitude;
   final String? notes;
 
   Map<String, dynamic> toJson() => {
@@ -104,8 +127,21 @@ class OrchardDraft {
         'area_ha': areaHa,
         'planted_on': plantedOn,
         'address': address,
+        'latitude': latitude,
+        'longitude': longitude,
         'notes': notes,
       };
+}
+
+/// Đọc cặp tọa độ "vĩ độ, kinh độ" (dán từ Google Maps) hoặc một số độ thập phân.
+/// Trả về null nếu không hợp lệ hoặc nằm ngoài phạm vi.
+({String lat, String lon})? parseLatLon(String text) {
+  final parts = text.trim().split(RegExp(r'[,;\s]+')).where((p) => p.isNotEmpty).toList();
+  if (parts.length != 2) return null;
+  final lat = double.tryParse(parts[0]);
+  final lon = double.tryParse(parts[1]);
+  if (lat == null || lon == null || lat.abs() > 90 || lon.abs() > 180) return null;
+  return (lat: lat.toStringAsFixed(6), lon: lon.toStringAsFixed(6));
 }
 
 /// Dữ liệu form WF-20 (thêm khu vực).

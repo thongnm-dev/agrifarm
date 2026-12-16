@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
@@ -59,6 +61,8 @@ class OrchardRepository {
             areaHa: Value(d.areaHa),
             plantedOn: Value(d.plantedOn),
             address: Value(d.address),
+            latitude: Value(d.latitude),
+            longitude: Value(d.longitude),
             notes: Value(d.notes),
             syncState: Value(SyncState.pending.code),
           ));
@@ -72,6 +76,52 @@ class OrchardRepository {
       );
     });
     return id;
+  }
+
+  /// Sửa vườn trên máy rồi đưa thao tác PUT vào hàng đợi.
+  /// Nếu vườn còn thao tác chưa đẩy (tạo hoặc sửa trước đó) thì gộp vào thao tác đó,
+  /// để không gửi nhiều lần sửa với cùng base_version.
+  Future<void> updateOrchard(Orchard o, OrchardDraft d) async {
+    await _db.transaction(() async {
+      await (_db.update(_db.orchards)..where((t) => t.id.equals(o.id))).write(db.OrchardsCompanion(
+            name: Value(d.name),
+            code: Value(d.code),
+            plantingAreaCode: Value(d.plantingAreaCode),
+            areaHa: Value(d.areaHa),
+            plantedOn: Value(d.plantedOn),
+            address: Value(d.address),
+            latitude: Value(d.latitude),
+            longitude: Value(d.longitude),
+            notes: Value(d.notes),
+            syncState: Value(SyncState.pending.code),
+          ));
+      final pending = await (_db.select(_db.syncOutbox)
+            ..where((t) =>
+                t.entityType.equals('orchard') &
+                t.entityId.equals(o.id) &
+                t.state.equals(SyncState.pending.code))
+            ..orderBy([(t) => OrderingTerm.desc(t.seq)])
+            ..limit(1))
+          .getSingleOrNull();
+      if (pending != null) {
+        final p = jsonDecode(pending.payload) as Map<String, dynamic>;
+        p['body'] = {...(p['body'] as Map<String, dynamic>), ...d.toJson(), 'status': o.status};
+        if (pending.operation == OutboxOps.create) (p['body'] as Map<String, dynamic>).remove('status');
+        await (_db.update(_db.syncOutbox)..where((t) => t.seq.equals(pending.seq)))
+            .write(db.SyncOutboxCompanion(payload: Value(jsonEncode(p))));
+        return;
+      }
+      await _db.enqueue(
+        farmId: o.farmId,
+        entityType: 'orchard',
+        entityId: o.id,
+        operation: OutboxOps.update,
+        method: 'PUT',
+        path: '/farms/${o.farmId}/orchards/${o.id}',
+        body: {...d.toJson(), 'status': o.status},
+        baseVersion: o.serverVersion,
+      );
+    });
   }
 
   Future<String> createBlock(
@@ -145,6 +195,8 @@ class OrchardRepository {
           areaHa: Value(o['area_ha'] as String?),
           plantedOn: Value(o['planted_on'] as String?),
           address: Value(o['address'] as String?),
+          latitude: Value(_coord(o['latitude'])),
+          longitude: Value(_coord(o['longitude'])),
           notes: Value(o['notes'] as String?),
           status: Value(o['status'] as String),
           displayStatus: Value(o['display_status'] as String?),
@@ -178,6 +230,9 @@ class OrchardRepository {
         ));
   }
 
+  /// Server trả NUMERIC dạng chuỗi ("12.681234"); giữ nguyên chuỗi.
+  static String? _coord(Object? v) => v?.toString();
+
   Orchard _toOrchard(db.Orchard r) => Orchard(
         id: r.id,
         farmId: r.farmId,
@@ -191,6 +246,8 @@ class OrchardRepository {
         areaHa: r.areaHa,
         plantedOn: r.plantedOn,
         address: r.address,
+        latitude: r.latitude,
+        longitude: r.longitude,
         notes: r.notes,
         blockCount: r.blockCount,
         treeCount: r.treeCount,

@@ -34,6 +34,7 @@ import '../features/sales/presentation/sale_form_screen.dart';
 import '../features/settings/presentation/diary_export_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
 import '../features/sync/presentation/sync_status_screen.dart';
+import '../features/weather/presentation/weather_screen.dart';
 import 'app_shell.dart';
 
 /// Màn chờ khi đang đọc phiên đăng nhập.
@@ -88,6 +89,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
       GoRoute(path: '/orchards/new', builder: (_, _) => const OrchardFormScreen()),
+      GoRoute(
+        path: '/orchards/:id/edit',
+        builder: (_, s) => OrchardFormScreen(orchardId: s.pathParameters['id']),
+      ),
+      GoRoute(path: '/weather', builder: (_, s) => WeatherScreen(orchardId: s.uri.queryParameters['orchard'])),
+      GoRoute(path: '/weather/advisory-rule', builder: (_, _) => const AdvisoryRuleScreen()),
       GoRoute(
         path: '/activities/new',
         builder: (_, s) =>

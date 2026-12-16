@@ -47,6 +47,7 @@ dependencies:
   intl: ^0.20.3
   sqlite3: ^3.9.3
   share_plus: ^13.3.1
+  geolocator: ^14.2.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

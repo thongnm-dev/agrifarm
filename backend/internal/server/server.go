@@ -23,6 +23,7 @@ import (
 	"github.com/thongnm-dev/agrifarm/backend/internal/orchard"
 	"github.com/thongnm-dev/agrifarm/backend/internal/sales"
 	"github.com/thongnm-dev/agrifarm/backend/internal/syncapi"
+	"github.com/thongnm-dev/agrifarm/backend/internal/weather"
 )
 
 // Options là phần phụ thuộc tùy chọn: cầu nối MQTT để gửi lệnh tưới và context sống của tiến trình
@@ -32,6 +33,10 @@ type Options struct {
 	Context   context.Context
 	// RuleLoopEvery: chu kỳ đối soát luật tưới (tạm dừng theo giai đoạn, gửi cấu hình). Mặc định 30 giây.
 	RuleLoopEvery time.Duration
+	// Weather thay nhà cung cấp thời tiết lấy từ cấu hình (dùng trong test).
+	Weather weather.Provider
+	// Now thay đồng hồ của dịch vụ thời tiết (dùng trong test).
+	Now func() time.Time
 }
 
 func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options) *gin.Engine {
@@ -82,6 +87,11 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 	go iotSvc.RunRuleLoop(o.Context, log, every)
 	iotH := iot.NewHandler(iotSvc, hub)
 	iot.NewEMQXHooks(db, cfg.EMQXHookSecret, cfg.MQTTUsername, cfg.MQTTPassword, log).Register(r)
+	wp := o.Weather
+	if wp == nil {
+		wp = weatherProvider(cfg)
+	}
+	weatherH := weather.NewHandler(weather.NewService(db, wp, weather.Options{TTL: cfg.WeatherTTL, Now: o.Now, Log: log}))
 	syncH := syncapi.NewHandler(db)
 	syncH.SetRouter(r)
 
@@ -105,8 +115,18 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 	harvestH.Register(farmScoped)
 	salesH.Register(farmScoped)
 	iotH.Register(farmScoped)
+	weatherH.Register(farmScoped)
 	syncH.Register(farmScoped)
 	return r
+}
+
+func weatherProvider(cfg config.Config) weather.Provider {
+	switch cfg.WeatherProvider {
+	case "", "none":
+		return nil
+	default: // "open-meteo"
+		return weather.NewOpenMeteo(cfg.OpenMeteoURL, cfg.OpenMeteoAPIKey)
+	}
 }
 
 func requestLogger(log *slog.Logger) gin.HandlerFunc {
