@@ -18,7 +18,7 @@ import (
 
 // Publisher gửi thông điệp MQTT tới thiết bị (cầu nối MQTT; test dùng bản giả).
 type Publisher interface {
-	Publish(topic string, payload []byte) error
+	Publish(topic string, payload []byte, retained bool) error
 }
 
 // commandTTL: lệnh chỉ có hiệu lực trong ngần này giây kể từ lúc thiết bị nhận (ADR-009 quy tắc 5).
@@ -226,7 +226,7 @@ func (s *Service) StopAll(ctx context.Context, farmID, userID uuid.UUID) ([]Comm
 // send phát lệnh qua MQTT. Lỗi phát thì lệnh bị đánh dấu REJECTED ngay, không bao giờ để chờ gửi lại.
 func (s *Service) send(ctx context.Context, farmID, cmdID uuid.UUID, serial string, msg map[string]any) (*Command, error) {
 	b, _ := json.Marshal(msg)
-	if err := s.pub.Publish(TopicPrefix+serial+"/cmd", b); err != nil {
+	if err := s.pub.Publish(TopicPrefix+serial+"/cmd", b, false); err != nil {
 		_, _ = s.db.Exec(ctx, `UPDATE irrigation_commands SET status='REJECTED', reason='PUBLISH_FAILED', resolved_at=now() WHERE id=$1`, cmdID)
 		return nil, ErrIoTUnavailable
 	}
@@ -265,6 +265,10 @@ type EventMessage struct {
 	DurationSec *int             `json:"duration_sec"`
 	Liters      *decimal.Decimal `json:"liters"`
 	Reason      string           `json:"reason"`
+	// Luật tự động: RUN_START do luật bật (auto=true, rule_id); RULE_FAULT khi bộ điều khiển phát hiện bất thường.
+	Auto   bool       `json:"auto"`
+	RuleID *uuid.UUID `json:"rule_id"`
+	Detail string     `json:"detail"`
 }
 
 func (in *Ingestor) HandleAck(ctx context.Context, serial string, payload []byte) error {
@@ -314,7 +318,7 @@ func (in *Ingestor) HandleEvent(ctx context.Context, serial string, payload []by
 	if err := json.Unmarshal(payload, &msg); err != nil {
 		return fmt.Errorf("event %s: %w", serial, err)
 	}
-	if msg.Type != "RUN_START" && msg.Type != "RUN_END" {
+	if msg.Type != "RUN_START" && msg.Type != "RUN_END" && msg.Type != "RULE_FAULT" {
 		return nil
 	}
 	now := in.now()
@@ -338,15 +342,35 @@ func (in *Ingestor) HandleEvent(ctx context.Context, serial string, payload []by
 			source := "LOCAL"
 			var by *uuid.UUID
 			var planned *int
+			var ruleID *uuid.UUID
 			if msg.CmdID != nil {
 				_ = tx.QueryRow(ctx, `SELECT source, requested_by, duration_sec FROM irrigation_commands WHERE id=$1 AND device_id=$2`,
 					*msg.CmdID, d.id).Scan(&source, &by, &planned)
+			} else if msg.Auto {
+				source = "AUTO"
+				planned = msg.DurationSec
+				if r, err := ruleForZone(ctx, tx, *d.farmID, zoneID); err != nil {
+					return err
+				} else if r != nil {
+					ruleID = &r.ID
+				}
 			}
-			if _, err := tx.Exec(ctx, `INSERT INTO irrigation_runs (id, farm_id, zone_id, command_id, source, started_by, started_at, planned_sec)
-				VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (zone_id) WHERE ended_at IS NULL DO NOTHING`,
-				uuid.New(), *d.farmID, zoneID, msg.CmdID, source, by, now, planned); err != nil {
+			if _, err := tx.Exec(ctx, `INSERT INTO irrigation_runs (id, farm_id, zone_id, command_id, source, started_by, started_at,
+				planned_sec, rule_id) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT (zone_id) WHERE ended_at IS NULL DO NOTHING`,
+				uuid.New(), *d.farmID, zoneID, msg.CmdID, source, by, now, planned, ruleID); err != nil {
 				return err
 			}
+		case "RULE_FAULT":
+			// ADR-009 quy tắc 3: tưới mà độ ẩm không tăng → dừng và báo lỗi cảm biến; bật lại phải chủ động.
+			r, err := ruleForZone(ctx, tx, *d.farmID, zoneID)
+			if err != nil || r == nil {
+				return err
+			}
+			detail := msg.Detail
+			if detail == "" {
+				detail = ruleFaultText(msg.Reason, r.NoRiseSec)
+			}
+			return pauseRuleTx(ctx, tx, r, PauseSensorFault, nil, detail)
 		case "RUN_END":
 			reason := msg.Reason
 			if reason == "" {

@@ -35,12 +35,60 @@ type sim struct {
 	pumpOn    bool
 	valves    map[string]*run // van đang mở → lần tưới hiện tại
 	soil      map[string]float64
+	cfg       *deviceConfig            // cấu hình luật tưới nhận qua topic config
+	zones     map[string]*zoneCounters // bộ đếm tại chỗ theo van
 }
 
 type run struct {
-	cmdID   string
-	started time.Time
-	timer   *time.Timer
+	cmdID    string
+	started  time.Time
+	timer    *time.Timer
+	auto     bool
+	startVWC float64
+}
+
+// Cấu hình từ topic config (docs/iot/MQTT.md mục 8). Số thập phân được gửi dạng chuỗi.
+type deviceConfig struct {
+	Version     int `json:"version"`
+	TZOffsetMin int `json:"tz_offset_min"`
+	Pumps       []struct {
+		Ch      string `json:"ch"`
+		MaxOpen int    `json:"max_open"`
+	} `json:"pumps"`
+	Zones []struct {
+		Valve          string `json:"valve"`
+		Pump           string `json:"pump"`
+		MaxRunSec      int    `json:"max_run_sec"`
+		DailyMaxSec    int    `json:"daily_max_sec"`
+		DailyMaxStarts int    `json:"daily_max_starts"`
+		Auto           *struct {
+			StartBelow float64 `json:"start_below,string"`
+			StopAbove  float64 `json:"stop_above,string"`
+			RunSec     int     `json:"run_sec"`
+			MinGapSec  int     `json:"min_gap_sec"`
+			NoRiseSec  int     `json:"no_rise_sec"`
+			Windows    []struct {
+				From string `json:"from"`
+				To   string `json:"to"`
+			} `json:"windows"`
+			Sensors []struct {
+				Ch     string  `json:"ch"`
+				RawDry float64 `json:"raw_dry,string"`
+				VWCDry float64 `json:"vwc_dry,string"`
+				RawWet float64 `json:"raw_wet,string"`
+				VWCWet float64 `json:"vwc_wet,string"`
+			} `json:"sensors"`
+		} `json:"auto"`
+	} `json:"zones"`
+}
+
+// zoneCounters: giới hạn theo ngày và khoảng nghỉ được đếm ngay trên thiết bị (không cần mạng).
+type zoneCounters struct {
+	day     string
+	starts  int
+	usedSec int
+	lastEnd time.Time
+	faulted bool // đã báo RULE_FAULT: không tự tưới nữa cho tới khi nhận cấu hình mới
 }
 
 var valveSoil = map[string]string{"valve1": "soil1", "valve2": "soil2"}
@@ -60,7 +108,7 @@ func main() {
 	s := &sim{
 		base: "af/v1/" + *serial + "/", mode: *mode, sampleSec: int(interval.Seconds()), maxOpen: *maxOpen,
 		maxRun: time.Hour, flowLPM: 30, valves: map[string]*run{},
-		soil: map[string]float64{"soil1": 2300, "soil2": 2100},
+		soil: map[string]float64{"soil1": 2300, "soil2": 2100}, zones: map[string]*zoneCounters{},
 	}
 	offline, _ := json.Marshal(map[string]any{"online": false})
 	opts := mqtt.NewClientOptions().AddBroker(*broker).SetClientID(*serial).
@@ -68,6 +116,7 @@ func main() {
 		SetWill(s.base+"status", string(offline), 1, true).
 		SetOnConnectHandler(func(c mqtt.Client) {
 			c.Subscribe(s.base+"cmd", 1, s.onCommand)
+			c.Subscribe(s.base+"config", 1, s.onConfig)
 			s.publishStatus()
 		})
 	s.c = mqtt.NewClient(opts)
@@ -82,6 +131,7 @@ func main() {
 	defer tick.Stop()
 	for {
 		s.sendTelemetry()
+		s.evaluateRules()
 		select {
 		case <-tick.C:
 		case <-stop:
@@ -143,8 +193,9 @@ func (s *sim) publishStatus() {
 			{"ch": "air_t", "type": "AIR_TEMP"}, {"ch": "air_h", "type": "AIR_HUMIDITY"}, {"ch": "rain", "type": "RAIN"},
 		},
 		"mode": s.mode, "estop": false,
-		"actuators": []map[string]string{{"ch": "pump1", "type": "PUMP"}, {"ch": "valve1", "type": "VALVE"}, {"ch": "valve2", "type": "VALVE"}},
-		"outputs":   outputs,
+		"actuators":      []map[string]string{{"ch": "pump1", "type": "PUMP"}, {"ch": "valve1", "type": "VALVE"}, {"ch": "valve2", "type": "VALVE"}},
+		"outputs":        outputs,
+		"config_version": s.configVersion(),
 	}, true)
 }
 
@@ -186,21 +237,8 @@ func (s *sim) onCommand(_ mqtt.Client, m mqtt.Message) {
 		case dur <= 0 || dur > s.maxRun:
 			ack(false, "DURATION")
 		default:
-			// Trình tự an toàn: mở van trước, rồi mới chạy bơm (ADR-009 quy tắc 7).
-			r := &run{cmdID: cmd.CmdID, started: time.Now()}
-			s.valves[cmd.Valve] = r
-			s.pumpOn = true
-			valve := cmd.Valve
-			r.timer = time.AfterFunc(dur, func() {
-				s.mu.Lock()
-				defer s.mu.Unlock()
-				if s.valves[valve] == r {
-					s.closeValve(valve, "DONE")
-				}
-			})
 			ack(true, "")
-			s.publish(s.base+"event", map[string]any{"type": "RUN_START", "valve": cmd.Valve, "cmd_id": cmd.CmdID}, false)
-			s.publishStatus()
+			s.openValve(cmd.Valve, &run{cmdID: cmd.CmdID}, dur)
 		}
 	case "STOP":
 		if s.valves[cmd.Valve] != nil {
@@ -217,6 +255,168 @@ func (s *sim) onCommand(_ mqtt.Client, m mqtt.Message) {
 	}
 }
 
+// openValve: trình tự an toàn mở van trước, rồi mới chạy bơm (ADR-009 quy tắc 7). Gọi khi đang giữ s.mu.
+func (s *sim) openValve(valve string, r *run, dur time.Duration) {
+	r.started = time.Now()
+	s.valves[valve] = r
+	s.pumpOn = true
+	s.counters(valve).starts++
+	r.timer = time.AfterFunc(dur, func() {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.valves[valve] == r {
+			s.closeValve(valve, "DONE")
+		}
+	})
+	ev := map[string]any{"type": "RUN_START", "valve": valve}
+	if r.cmdID != "" {
+		ev["cmd_id"] = r.cmdID
+	}
+	if r.auto {
+		ev["auto"] = true
+		ev["duration_sec"] = int(dur.Seconds())
+	}
+	s.publish(s.base+"event", ev, false)
+	s.publishStatus()
+}
+
+func (s *sim) counters(valve string) *zoneCounters {
+	tz := 7 * 60
+	if s.cfg != nil {
+		tz = s.cfg.TZOffsetMin
+	}
+	day := time.Now().UTC().Add(time.Duration(tz) * time.Minute).Format("2006-01-02")
+	c := s.zones[valve]
+	if c == nil {
+		c = &zoneCounters{}
+		s.zones[valve] = c
+	}
+	if c.day != day {
+		c.day, c.starts, c.usedSec = day, 0, 0
+	}
+	return c
+}
+
+func (s *sim) onConfig(_ mqtt.Client, m mqtt.Message) {
+	var cfg deviceConfig
+	if json.Unmarshal(m.Payload(), &cfg) != nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.cfg = &cfg
+	for _, c := range s.zones {
+		c.faulted = false
+	}
+	// Van đang tưới tự động mà luật bị tắt hoặc tạm dừng: dừng ngay.
+	for _, z := range cfg.Zones {
+		if r := s.valves[z.Valve]; r != nil && r.auto && z.Auto == nil {
+			s.closeValve(z.Valve, "RULE_OFF")
+		}
+	}
+	log.Printf("config v%d applied", cfg.Version)
+	s.publishStatus()
+}
+
+func inWindows(now time.Time, tzMin int, windows []struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}) bool {
+	if len(windows) == 0 {
+		return true
+	}
+	local := now.UTC().Add(time.Duration(tzMin) * time.Minute)
+	cur := local.Hour()*60 + local.Minute()
+	for _, w := range windows {
+		f, err1 := time.Parse("15:04", w.From)
+		t, err2 := time.Parse("15:04", w.To)
+		if err1 != nil || err2 != nil {
+			continue
+		}
+		from, to := f.Hour()*60+f.Minute(), t.Hour()*60+t.Minute()
+		if (from < to && cur >= from && cur < to) || (from > to && (cur >= from || cur < to)) {
+			return true
+		}
+	}
+	return false
+}
+
+// evaluateRules chạy luật tưới tại chỗ sau mỗi lần đo (bộ điều khiển thật làm việc này trong firmware).
+func (s *sim) evaluateRules() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cfg == nil {
+		return
+	}
+	now := time.Now()
+	maxOpen := map[string]int{}
+	for _, p := range s.cfg.Pumps {
+		maxOpen[p.Ch] = p.MaxOpen
+	}
+	for _, z := range s.cfg.Zones {
+		a := z.Auto
+		if a == nil || len(a.Sensors) == 0 {
+			continue
+		}
+		var vals []float64
+		for _, sc := range a.Sensors {
+			raw, ok := s.soil[sc.Ch]
+			if !ok || sc.RawWet == sc.RawDry {
+				continue
+			}
+			vals = append(vals, sc.VWCDry+(raw-sc.RawDry)*(sc.VWCWet-sc.VWCDry)/(sc.RawWet-sc.RawDry))
+		}
+		if len(vals) == 0 {
+			continue
+		}
+		vwc := medianF(vals)
+		c := s.counters(z.Valve)
+		if r := s.valves[z.Valve]; r != nil {
+			if !r.auto {
+				continue
+			}
+			switch {
+			case vwc >= a.StopAbove:
+				s.closeValve(z.Valve, "MOISTURE_REACHED")
+			case now.Sub(r.started) >= time.Duration(a.NoRiseSec)*time.Second && vwc < r.startVWC+1:
+				// ADR-009 quy tắc 3: tưới mà độ ẩm không tăng → dừng và báo.
+				s.closeValve(z.Valve, "NO_RISE")
+				c.faulted = true
+				s.publish(s.base+"event", map[string]any{"type": "RULE_FAULT", "valve": z.Valve, "reason": "NO_RISE"}, false)
+			}
+			continue
+		}
+		dur := time.Duration(a.RunSec) * time.Second
+		limit := maxOpen[z.Pump]
+		if limit == 0 {
+			limit = 1
+		}
+		switch {
+		case c.faulted, s.mode != "AUTO", vwc >= a.StartBelow,
+			!inWindows(now, s.cfg.TZOffsetMin, a.Windows),
+			!c.lastEnd.IsZero() && now.Sub(c.lastEnd) < time.Duration(a.MinGapSec)*time.Second,
+			c.starts >= z.DailyMaxStarts, c.usedSec+a.RunSec > z.DailyMaxSec,
+			len(s.valves) >= limit, len(s.valves) >= s.maxOpen:
+			continue
+		}
+		log.Printf("auto start %s: VWC %.1f%% < %.1f%%", z.Valve, vwc, a.StartBelow)
+		s.openValve(z.Valve, &run{auto: true, startVWC: vwc}, dur)
+	}
+}
+
+func medianF(v []float64) float64 {
+	s := append([]float64(nil), v...)
+	for i := 1; i < len(s); i++ {
+		for j := i; j > 0 && s[j] < s[j-1]; j-- {
+			s[j], s[j-1] = s[j-1], s[j]
+		}
+	}
+	if len(s)%2 == 1 {
+		return s[len(s)/2]
+	}
+	return (s[len(s)/2-1] + s[len(s)/2]) / 2
+}
+
 // closeValve: dừng bơm trước nếu không còn van nào mở, rồi đóng van. Gọi khi đang giữ s.mu.
 func (s *sim) closeValve(valve, reason string) {
 	r := s.valves[valve]
@@ -229,8 +429,15 @@ func (s *sim) closeValve(valve, reason string) {
 	}
 	delete(s.valves, valve)
 	secs := int(time.Since(r.started).Seconds())
-	s.publish(s.base+"event", map[string]any{"type": "RUN_END", "valve": valve, "cmd_id": r.cmdID,
-		"duration_sec": secs, "liters": math.Round(s.flowLPM*float64(secs)/60*10) / 10, "reason": reason}, false)
+	c := s.counters(valve)
+	c.usedSec += secs
+	c.lastEnd = time.Now()
+	ev := map[string]any{"type": "RUN_END", "valve": valve,
+		"duration_sec": secs, "liters": math.Round(s.flowLPM*float64(secs)/60*10) / 10, "reason": reason}
+	if r.cmdID != "" {
+		ev["cmd_id"] = r.cmdID
+	}
+	s.publish(s.base+"event", ev, false)
 	s.publishStatus()
 }
 
@@ -242,6 +449,13 @@ func (s *sim) publish(topic string, v any, retained bool) {
 		return
 	}
 	fmt.Printf("→ %s %s\n", topic, b)
+}
+
+func (s *sim) configVersion() any {
+	if s.cfg == nil {
+		return nil
+	}
+	return s.cfg.Version
 }
 
 func clamp(v, lo, hi float64) float64 { return math.Max(lo, math.Min(hi, v)) }

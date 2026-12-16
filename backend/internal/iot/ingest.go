@@ -30,6 +30,8 @@ type StatusMessage struct {
 	EStop     *bool             `json:"estop"`
 	Actuators []announcedSensor `json:"actuators"`
 	Outputs   map[string]bool   `json:"outputs"`
+	// Phiên bản cấu hình luật tưới (topic config) thiết bị đang áp dụng.
+	ConfigVersion *int `json:"config_version"`
 }
 
 // TelemetryMessage: topic af/v1/{serial}/telemetry, QoS 1.
@@ -127,6 +129,15 @@ func (in *Ingestor) HandleStatus(ctx context.Context, serial string, payload []b
 		}
 		if d.farmID == nil {
 			return nil
+		}
+		if msg.ConfigVersion != nil {
+			// Thiết bị báo phiên bản cũ hơn bản cần có (mất cấu hình retained, vừa nạp lại firmware...):
+			// đánh dấu chưa gửi để vòng đối soát gửi lại.
+			if _, err := tx.Exec(ctx, `UPDATE devices SET config_applied_version=$2, config_applied_at=$3,
+				config_sent_version=CASE WHEN $2 < config_version THEN LEAST(config_sent_version, $2) ELSE config_sent_version END
+				WHERE id=$1`, d.id, *msg.ConfigVersion, now); err != nil {
+				return err
+			}
 		}
 		// Van đã đóng mà nhật ký tưới vẫn mở (lỡ sự kiện RUN_END khi mất mạng): đóng theo trạng thái thật.
 		if msg.Outputs != nil {

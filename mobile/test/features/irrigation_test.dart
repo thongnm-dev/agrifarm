@@ -6,6 +6,7 @@ import 'package:agrifarm/features/iot/data/irrigation_repository.dart';
 import 'package:agrifarm/features/iot/domain/iot.dart';
 import 'package:agrifarm/features/iot/domain/irrigation.dart';
 import 'package:agrifarm/features/iot/presentation/irrigation_widgets.dart';
+import 'package:agrifarm/features/iot/presentation/rule_screens.dart';
 import 'package:agrifarm/features/members/domain/member.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,7 +22,9 @@ Map<String, dynamic> zoneJson({
   String? blocked,
   int usedToday = 0,
   Map<String, dynamic>? pending,
+  Map<String, dynamic>? rule,
 }) => {
+  'rule': rule,
   'id': id,
   'name': 'Vùng tưới 1',
   'orchard_id': 'o1',
@@ -222,6 +225,119 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Mất mạng'), findsOneWidget);
       expect(find.widgetWithText(FilledButton, 'Bật'), findsNothing);
+    });
+  });
+
+  group('luật tưới tự động', () {
+    Map<String, dynamic> viewJson({Map<String, dynamic>? rule, String state = 'NONE'}) => {
+      'rule': rule,
+      'state': state,
+      'stages': [
+        {'code': 'POST_HARVEST', 'name': 'Phục hồi sau thu hoạch'},
+        {'code': 'FLOWERING_PREPARATION', 'name': 'Chuẩn bị làm bông'},
+        {'code': 'FLOWER_INDUCTION', 'name': 'Kích thích ra hoa'},
+        {'code': 'FRUIT_DEVELOPMENT', 'name': 'Nuôi trái'},
+      ],
+      'default_stages': ['POST_HARVEST', 'FRUIT_DEVELOPMENT'],
+      'current_stages': [
+        {'code': 'FLOWER_INDUCTION', 'name': 'Kích thích ra hoa'},
+      ],
+      'usable_sensors': 1,
+      'max_run_sec': 900,
+    };
+
+    test('đọc luật và tóm tắt trên vùng', () {
+      final v = RuleView.fromJson(viewJson(state: 'PAUSED', rule: {
+        'id': 'r1',
+        'zone_id': 'z1',
+        'enabled': true,
+        'start_below': '25',
+        'stop_above': '35',
+        'run_sec': 600,
+        'min_gap_sec': 3600,
+        'no_rise_sec': 1200,
+        'windows': [
+          {'from': '05:00', 'to': '09:00'},
+        ],
+        'allowed_stages': ['POST_HARVEST'],
+        'paused_reason': 'STAGE',
+        'paused_stage': 'FLOWER_INDUCTION',
+        'paused_stage_name': 'Kích thích ra hoa',
+        'paused_detail': 'Vườn chuyển sang giai đoạn Kích thích ra hoa, tưới tự động tạm dừng. Bật lại khi cần.',
+        'paused_at': '2026-12-16T08:00:00Z',
+      }));
+      expect(v.rule!.startBelow, 25);
+      expect(v.rule!.windows.single.label, '05:00–09:00');
+      expect(v.currentStages.single.code, 'FLOWER_INDUCTION');
+      expect(ruleStateLabel(v.state), 'Tạm dừng');
+
+      final z = IrrigationZone.fromJson(zoneJson(rule: {
+        'id': 'r1',
+        'state': 'ACTIVE',
+        'enabled': true,
+        'start_below': '25',
+        'stop_above': '35',
+      }));
+      expect(z.rule!.state, 'ACTIVE');
+      expect(z.rule!.paused, isFalse);
+      expect(runEndLabel('NO_RISE'), 'Độ ẩm không tăng');
+    });
+
+    Widget form(RuleView v) => ProviderScope(
+      overrides: [currentFarmProvider.overrideWithValue(const Farm(id: 'f1', name: 'Trang trại', role: 'OWNER'))],
+      child: MaterialApp(theme: buildTheme(), home: Scaffold(body: RuleForm(zoneId: 'z1', view: v))),
+    );
+
+    testWidgets('luật mới: không gợi ý ngưỡng, mặc định bỏ giai đoạn xiết nước', (tester) async {
+      tester.view.physicalSize = const Size(1080, 4000);
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(form(RuleView.fromJson(viewJson())));
+      await tester.pumpAndSettle();
+      final fields = tester.widgetList<TextField>(find.byType(TextField)).toList();
+      expect(fields[0].controller!.text, isEmpty);
+      expect(fields[1].controller!.text, isEmpty);
+      expect(fields[2].controller!.text, '10');
+      FilterChip chip(String name) => tester.widget<FilterChip>(find.widgetWithText(FilterChip, name));
+      expect(chip('Nuôi trái').selected, isTrue);
+      expect(chip('Kích thích ra hoa').selected, isFalse);
+      expect(find.textContaining('Hiện tại: Kích thích ra hoa'), findsOneWidget);
+      expect(find.textContaining('đã cho phép tưới tự động trong giai đoạn'), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilterChip, 'Kích thích ra hoa'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('đã cho phép tưới tự động trong giai đoạn'), findsOneWidget);
+    });
+
+    testWidgets('vùng có luật tạm dừng: báo trên tab IoT', (tester) async {
+      final list = ZoneList.fromJson({
+        'items': [
+          zoneJson(rule: {
+            'id': 'r1',
+            'state': 'PAUSED',
+            'enabled': true,
+            'start_below': '25',
+            'stop_above': '35',
+            'paused_reason': 'SENSOR_FAULT',
+            'paused_detail': 'Đã tưới 20 phút mà độ ẩm đất không tăng.',
+          }),
+        ],
+        'can_control': true,
+      });
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          currentFarmProvider.overrideWithValue(const Farm(id: 'f1', name: 'Trang trại', role: 'OWNER')),
+          zonesProvider.overrideWith((ref) async => Cached(list, DateTime.now())),
+        ],
+        child: MaterialApp(
+          theme: buildTheme(),
+          home: Scaffold(body: ListView(children: [IrrigationSection(orchardId: 'o1', devices: [controller()])])),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('Tưới tự động Vùng tưới 1 đang tạm dừng'), findsOneWidget);
+      expect(find.text('Đã tưới 20 phút mà độ ẩm đất không tăng.'), findsOneWidget);
+      expect(find.text('Tự động: tạm dừng'), findsOneWidget);
     });
   });
 }

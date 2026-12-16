@@ -18,12 +18,13 @@ import (
 
 // fakePublisher ghi lại lệnh gửi xuống thiết bị thay cho broker MQTT.
 type fakePublisher struct {
-	mu   sync.Mutex
-	msgs []map[string]any
-	fail bool
+	mu      sync.Mutex
+	msgs    []map[string]any
+	configs []map[string]any // cấu hình luật tưới (retained), tách khỏi lệnh
+	fail    bool
 }
 
-func (p *fakePublisher) Publish(topic string, payload []byte) error {
+func (p *fakePublisher) Publish(topic string, payload []byte, retained bool) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.fail {
@@ -32,8 +33,21 @@ func (p *fakePublisher) Publish(topic string, payload []byte) error {
 	var m map[string]any
 	_ = json.Unmarshal(payload, &m)
 	m["_topic"] = topic
+	if retained {
+		p.configs = append(p.configs, m)
+		return nil
+	}
 	p.msgs = append(p.msgs, m)
 	return nil
+}
+
+func (p *fakePublisher) lastConfig() map[string]any {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if len(p.configs) == 0 {
+		return nil
+	}
+	return p.configs[len(p.configs)-1]
 }
 
 func (p *fakePublisher) last() map[string]any {

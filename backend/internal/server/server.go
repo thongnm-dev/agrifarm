@@ -30,6 +30,8 @@ import (
 type Options struct {
 	Publisher iot.Publisher
 	Context   context.Context
+	// RuleLoopEvery: chu kỳ đối soát luật tưới (tạm dừng theo giai đoạn, gửi cấu hình). Mặc định 30 giây.
+	RuleLoopEvery time.Duration
 }
 
 func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options) *gin.Engine {
@@ -73,6 +75,11 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 	}
 	hub := iot.NewHub()
 	go hub.Listen(o.Context, db, log)
+	every := o.RuleLoopEvery
+	if every <= 0 {
+		every = 30 * time.Second
+	}
+	go iotSvc.RunRuleLoop(o.Context, log, every)
 	iotH := iot.NewHandler(iotSvc, hub)
 	iot.NewEMQXHooks(db, cfg.EMQXHookSecret, cfg.MQTTUsername, cfg.MQTTPassword, log).Register(r)
 	syncH := syncapi.NewHandler(db)

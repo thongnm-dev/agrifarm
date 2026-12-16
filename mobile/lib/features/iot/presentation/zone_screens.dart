@@ -11,6 +11,7 @@ import '../data/irrigation_repository.dart';
 import '../domain/iot.dart';
 import '../domain/irrigation.dart';
 import 'irrigation_widgets.dart';
+import 'rule_screens.dart';
 
 void _snack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -126,6 +127,7 @@ class ZoneDetailScreen extends ConsumerWidget {
                   ]),
                 ),
               ),
+              ZoneRuleCard(zone: z, canControl: canControl && !c.stale),
               const Padding(
                 padding: EdgeInsets.fromLTRB(4, 16, 4, 8),
                 child: Text('LỊCH SỬ TƯỚI',

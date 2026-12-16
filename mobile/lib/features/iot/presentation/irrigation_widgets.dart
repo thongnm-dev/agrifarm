@@ -11,6 +11,7 @@ import '../data/iot_repository.dart';
 import '../data/irrigation_repository.dart';
 import '../domain/iot.dart';
 import '../domain/irrigation.dart';
+import 'rule_screens.dart';
 
 String irrigationError(Object e) {
   if (e is ApiException && e.isNetwork) return 'Không có mạng. Lệnh tưới không được gửi và không tự gửi lại sau.';
@@ -255,7 +256,10 @@ class ZoneTile extends ConsumerWidget {
                 style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 4),
-              ZoneStatusChip(zone: z),
+              Wrap(spacing: 6, runSpacing: 4, children: [
+                ZoneStatusChip(zone: z),
+                if (z.rule != null && z.rule!.enabled) RuleChip(rule: z.rule!),
+              ]),
             ]),
           ),
           if (canControl && !offline) _ZoneAction(zone: z),
@@ -346,6 +350,11 @@ class IrrigationSection extends ConsumerWidget {
               icon: const Icon(Icons.stop_circle_outlined, size: 18),
               label: const Text('Dừng tất cả'),
             ),
+          IconButton(
+            tooltip: 'Nhật ký tưới',
+            onPressed: () => context.push('/iot/irrigation-log'),
+            icon: const Icon(Icons.history),
+          ),
           if (list.canControl)
             IconButton(
               tooltip: 'Máy bơm và vùng tưới',
@@ -361,6 +370,16 @@ class IrrigationSection extends ConsumerWidget {
               style: const TextStyle(fontSize: 12, color: AppColors.warning)),
         ),
       PanelWarnings(devices: controllers),
+      for (final z in zones.where((z) => z.rule?.paused ?? false))
+        Card(
+          color: AppColors.warning.withValues(alpha: 0.10),
+          child: ListTile(
+            leading: const Icon(Icons.pause_circle_outline, color: AppColors.warning),
+            title: Text('Tưới tự động ${z.name} đang tạm dừng'),
+            subtitle: z.rule!.pausedDetail == null ? null : Text(z.rule!.pausedDetail!),
+            onTap: () => context.push('/iot/zones/${z.id}'),
+          ),
+        ),
       Card(
         child: Column(children: [
           if (zones.isEmpty)
@@ -389,8 +408,9 @@ class IrrigationSection extends ConsumerWidget {
 
 /// Dòng lịch sử một lần tưới.
 class RunTile extends StatelessWidget {
-  const RunTile({super.key, required this.run});
+  const RunTile({super.key, required this.run, this.showZone = false});
   final IrrigationRun run;
+  final bool showZone;
 
   @override
   Widget build(BuildContext context) {
@@ -401,7 +421,7 @@ class RunTile extends StatelessWidget {
     return ListTile(
       dense: true,
       leading: Icon(r.open ? Icons.water_drop : Icons.history, color: r.open ? AppColors.secondary : AppColors.textSecondary),
-      title: Text([when, dur, ?liters].where((s) => s.isNotEmpty).join(' · ')),
+      title: Text([if (showZone) r.zoneName, when, dur, ?liters].where((s) => s.isNotEmpty).join(' · ')),
       subtitle: Text([
         runSourceLabels[r.source] ?? r.source,
         ?r.startedBy,
