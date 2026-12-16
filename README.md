@@ -51,3 +51,9 @@ Migration nằm ở `backend/migrations/` (goose, nhúng vào binary) và chạy
 - [x] Mùa vụ, giai đoạn sinh trưởng, sản phẩm và quy đổi đơn vị, kho (bình quân gia quyền, kiểm kê), phiếu nhập, form hoạt động (nháp, xác nhận, hủy) và phân bổ chi phí theo vườn
 - [x] Thu chi (tổng theo kỳ, báo cáo theo danh mục, theo vườn, theo tháng), thu hoạch và cảnh báo cách ly, phiếu bán và thanh toán, Tổng quan
 - [x] Giao thức đồng bộ `/sync/push` `/sync/pull` (ADR-016), mã hóa CSDL trên máy
+
+## Tiến độ Phase 1b
+
+- [x] Thành viên và vai trò (mời theo số điện thoại, đổi vai trò, gỡ, rời trang trại, chuyển trang trại), giao diện theo quyền, gộp sản phẩm trùng
+- [ ] Phân bổ chi phí chung, báo cáo dòng tiền, báo cáo mùa vụ và giá thành/kg
+- [ ] Xuất nhật ký canh tác (PDF/Excel)

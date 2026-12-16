@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../core/sync/sync_actions.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../../finance/domain/finance.dart';
 import 'orchard_card.dart';
 import 'orchard_providers.dart';
 
@@ -14,6 +16,7 @@ class OrchardListScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final orchards = ref.watch(orchardsProvider);
+    final manage = canConfirm(ref.watch(currentFarmProvider).role);
     return RefreshIndicator(
       onRefresh: () => syncNow(ref, context),
       child: orchards.when(
@@ -26,12 +29,16 @@ class OrchardListScreen extends ConsumerWidget {
               EmptyState(
                 icon: Icons.park_outlined,
                 title: 'Chưa có vườn nào',
-                message: 'Thêm vườn đầu tiên để bắt đầu ghi nhật ký chăm sóc.',
-                action: FilledButton.icon(
-                  onPressed: () => context.push('/orchards/new'),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Thêm vườn'),
-                ),
+                message: manage
+                    ? 'Thêm vườn đầu tiên để bắt đầu ghi nhật ký chăm sóc.'
+                    : 'Chủ trang trại chưa thêm vườn nào.',
+                action: manage
+                    ? FilledButton.icon(
+                        onPressed: () => context.push('/orchards/new'),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Thêm vườn'),
+                      )
+                    : null,
               ),
             ]);
           }
@@ -45,6 +52,7 @@ class OrchardListScreen extends ConsumerWidget {
                         .titleLarge
                         ?.copyWith(fontWeight: FontWeight.w800)),
                 const Spacer(),
+                if (manage)
                 TextButton.icon(
                   onPressed: () => context.push('/orchards/new'),
                   icon: const Icon(Icons.add),

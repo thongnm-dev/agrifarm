@@ -48,6 +48,19 @@ enum FinancePeriod {
 bool canSeeMoney(String role) => role != 'WORKER';
 bool canConfirm(String role) => role == 'OWNER' || role == 'MANAGER';
 
+/// Người xem (VIEWER) chỉ đọc; công nhân ghi được bản nháp.
+bool canWrite(String role) => role != 'VIEWER';
+
+/// Thành viên, gộp danh mục: chỉ chủ trang trại.
+bool canManageFarm(String role) => role == 'OWNER';
+
+const roleLabels = {
+  'OWNER': 'Chủ trang trại',
+  'MANAGER': 'Quản lý',
+  'WORKER': 'Công nhân',
+  'VIEWER': 'Người xem',
+};
+
 double money(Object? v) => v == null ? 0 : double.tryParse('$v') ?? 0;
 
 /// Tổng thu chi một kỳ, đọc từ /finance/summary hoặc khối summary của /dashboard.

@@ -4,6 +4,7 @@ import '../../../core/providers.dart';
 import '../../../core/storage/token_storage.dart';
 import '../../farm/data/farm_repository.dart';
 import '../../farm/domain/farm.dart';
+import '../../members/data/members_repository.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_state.dart';
 
@@ -16,6 +17,8 @@ final farmRepositoryProvider = Provider<FarmRepository>((ref) => FarmRepository(
       ref.watch(apiClientProvider),
       ref.watch(databaseProvider),
     ));
+
+final membersRepositoryProvider = Provider<MembersRepository>((ref) => MembersRepository(ref.watch(apiClientProvider)));
 
 final authControllerProvider =
     AsyncNotifierProvider<AuthController, AuthState>(AuthController.new);
@@ -63,6 +66,31 @@ class AuthController extends AsyncNotifier<AuthState> {
     final cur = state.value;
     if (cur is SignedIn) state = AsyncData(cur.withFarm(f));
     return f;
+  }
+
+  /// Chấp nhận lời mời và chuyển sang trang trại đó.
+  Future<Farm> joinFarm(String invitationId) async {
+    final f = await ref.read(membersRepositoryProvider).accept(invitationId);
+    await _farms.saveJoined(f);
+    final cur = state.value;
+    if (cur is SignedIn) state = AsyncData(cur.withFarm(f));
+    return f;
+  }
+
+  Future<void> switchFarm(Farm f) async {
+    await _farms.setPreferredFarm(f.id);
+    final cur = state.value;
+    if (cur is SignedIn) state = AsyncData(cur.withFarm(f));
+  }
+
+  /// Tải lại danh sách trang trại để cập nhật vai trò (được đổi vai trò, bị gỡ...).
+  Future<void> refreshFarm() async {
+    final cur = state.value;
+    if (cur is! SignedIn) return;
+    final f = await _farms.loadPrimaryFarm();
+    final same = f?.id == cur.farm?.id && f?.role == cur.farm?.role && f?.name == cur.farm?.name;
+    if (same) return;
+    state = AsyncData(f == null ? cur.withoutFarm() : cur.withFarm(f));
   }
 
   Future<void> logout() async {

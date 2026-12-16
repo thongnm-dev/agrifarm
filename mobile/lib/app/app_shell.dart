@@ -34,13 +34,13 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(currentFarmProvider).role;
     // "+ Ghi nhận" ở Tổng quan, Vườn, Thu chi; ẩn ở IoT và Cài đặt (WF mục 2).
-    final showFab = shell.currentIndex <= 2;
+    final showFab = shell.currentIndex <= 2 && canWrite(role);
     return Scaffold(
       appBar: const AppTopBar(),
       body: shell,
       floatingActionButton: showFab
           ? FloatingActionButton.extended(
-              onPressed: () => showQuickActions(context, money: canSeeMoney(role)),
+              onPressed: () => showQuickActions(context, role: role),
               icon: const Icon(Icons.add),
               label: const Text('Ghi nhận'),
             )
@@ -55,7 +55,9 @@ class AppShell extends ConsumerWidget {
 }
 
 /// Lối tắt của nút "+ Ghi nhận".
-Future<void> showQuickActions(BuildContext context, {String? orchardId, bool money = true}) {
+/// Công nhân chỉ thấy các mục ghi nháp được (hoạt động, thu hoạch).
+Future<void> showQuickActions(BuildContext context, {String? orchardId, required String role}) {
+  final manage = canConfirm(role);
   final suffix = orchardId == null ? '' : '&orchard=$orchardId';
   final query = orchardId == null ? '' : '?orchard=$orchardId';
   Widget item(BuildContext ctx, IconData icon, String label, String route) => ListTile(
@@ -78,11 +80,11 @@ Future<void> showQuickActions(BuildContext context, {String? orchardId, bool mon
         item(ctx, activityIcon('ROOT_TREATMENT'), 'Xử lý gốc', '/activities/new?type=ROOT_TREATMENT$suffix'),
         item(ctx, activityIcon('OTHER'), 'Công việc khác', '/activities/new?type=OTHER$suffix'),
         item(ctx, Icons.agriculture, 'Ghi thu hoạch', '/harvests/new$query'),
-        if (money) ...[
+        if (manage) ...[
           item(ctx, Icons.storefront, 'Phiếu bán', '/sales/new$query'),
           item(ctx, Icons.receipt_long, 'Khoản thu/chi khác', '/finance/new$query'),
+          item(ctx, Icons.inventory_2_outlined, 'Nhập kho', '/purchases/new'),
         ],
-        item(ctx, Icons.inventory_2_outlined, 'Nhập kho', '/purchases/new'),
         const SizedBox(height: 8),
       ],
     ),

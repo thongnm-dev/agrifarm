@@ -25,16 +25,42 @@ class FarmRepository {
           await _saveLocal(f);
         }
       });
-      return items.isEmpty ? null : items.first;
+      if (items.isEmpty) return null;
+      final preferred = await preferredFarmId();
+      return items.where((f) => f.id == preferred).firstOrNull ?? items.first;
     } catch (_) {
       return localPrimaryFarm();
     }
   }
 
+  static const _preferredKey = 'preferred_farm';
+
+  Future<String?> preferredFarmId() async {
+    final row = await (_db.select(_db.cachedResponses)..where((t) => t.key.equals(_preferredKey))).getSingleOrNull();
+    return row?.body;
+  }
+
+  /// Ghi nhớ trang trại đang dùng khi người dùng thuộc nhiều trang trại.
+  Future<void> setPreferredFarm(String farmId) => _db.into(_db.cachedResponses).insertOnConflictUpdate(
+        db.CachedResponsesCompanion.insert(key: _preferredKey, body: farmId, fetchedAt: DateTime.now()),
+      );
+
+  Future<List<Farm>> localFarms() async {
+    final rows = await (_db.select(_db.farms)..orderBy([(t) => OrderingTerm.asc(t.name)])).get();
+    return [for (final r in rows) Farm(id: r.id, name: r.name, role: r.role, version: r.serverVersion)];
+  }
+
   Future<Farm?> localPrimaryFarm() async {
-    final row = await (_db.select(_db.farms)..limit(1)).getSingleOrNull();
-    if (row == null) return null;
-    return Farm(id: row.id, name: row.name, role: row.role, version: row.serverVersion);
+    final farms = await localFarms();
+    if (farms.isEmpty) return null;
+    final preferred = await preferredFarmId();
+    return farms.where((f) => f.id == preferred).firstOrNull ?? farms.first;
+  }
+
+  /// Lưu trang trại vừa tham gia qua lời mời.
+  Future<void> saveJoined(Farm f) async {
+    await _saveLocal(f);
+    await setPreferredFarm(f.id);
   }
 
   /// Tạo trang trại (onboarding). Cần online vì server sinh danh mục mặc định.

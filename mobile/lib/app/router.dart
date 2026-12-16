@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/activity/presentation/activity_form_screen.dart';
 import '../features/activity/presentation/activity_list.dart';
 import '../features/auth/domain/auth_state.dart';
+import '../features/inventory/presentation/duplicate_products_screen.dart';
 import '../features/inventory/presentation/purchase_form_screen.dart';
 import '../features/inventory/presentation/stock_screen.dart';
 import '../features/auth/presentation/auth_controller.dart';
@@ -16,6 +17,7 @@ import '../features/finance/presentation/report_screen.dart';
 import '../features/finance/presentation/transaction_form_screen.dart';
 import '../features/harvest/presentation/harvest_form_screen.dart';
 import '../features/iot/presentation/iot_screen.dart';
+import '../features/members/presentation/members_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/orchard/presentation/block_form_screen.dart';
 import '../features/orchard/presentation/orchard_detail_screen.dart';
@@ -62,6 +64,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: '/sync', builder: (_, _) => const SyncStatusScreen()),
+      GoRoute(path: '/settings/members', builder: (_, _) => const MembersScreen()),
+      GoRoute(path: '/settings/duplicates', builder: (_, _) => const DuplicateProductsScreen()),
       GoRoute(
         path: '/notifications',
         builder: (_, _) => Scaffold(

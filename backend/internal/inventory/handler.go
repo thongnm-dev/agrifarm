@@ -20,6 +20,8 @@ func (h *Handler) Register(g *gin.RouterGroup) {
 	g.GET("/products", h.listProducts)
 	g.POST("/products", h.createProduct)
 	g.GET("/products/suggest-unit", h.suggestUnit)
+	g.GET("/products/duplicates", h.duplicates)
+	g.POST("/products/:productId/merge", h.mergeProduct)
 	g.GET("/products/:productId", h.getProduct)
 	g.PUT("/products/:productId", h.updateProduct)
 	g.GET("/products/:productId/movements", h.movements)
@@ -239,5 +241,32 @@ func (h *Handler) cancelPurchase(c *gin.Context) {
 		return
 	}
 	p, err := h.svc.CancelPurchase(c, m.FarmID, id)
+	respond(c, http.StatusOK, p, err)
+}
+
+func (h *Handler) duplicates(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermManageFarm)
+	if !ok {
+		return
+	}
+	groups, err := h.svc.Duplicates(c, m.FarmID)
+	respond(c, http.StatusOK, gin.H{"items": groups}, err)
+}
+
+// mergeProduct: gộp danh mục trùng là quyền của chủ trang trại (ADR mục 5).
+func (h *Handler) mergeProduct(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermManageFarm)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "productId")
+	if !ok {
+		return
+	}
+	var in MergeInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	p, err := h.svc.MergeProduct(c, m.FarmID, m.UserID, id, in)
 	respond(c, http.StatusOK, p, err)
 }

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../finance/domain/finance.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../shared_providers.dart';
 import '../domain/crop_cycle.dart';
@@ -18,17 +19,20 @@ class CropCycleCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cycles = ref.watch(cropCyclesProvider(orchardId)).value ?? const <CropCycleInfo>[];
     final open = cycles.where((c) => c.isOpen).firstOrNull;
+    final manage = canConfirm(ref.watch(currentFarmProvider).role);
     if (open == null) {
       return Card(
         child: ListTile(
           leading: const Icon(Icons.event_available, color: AppColors.warning),
           title: const Text('Vườn đang chuẩn bị vào vụ'),
           subtitle: const Text('Chưa có mùa vụ đang mở'),
-          trailing: FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-            onPressed: () => showCreateCycleDialog(context, ref, orchardId),
-            child: const Text('Tạo mùa vụ'),
-          ),
+          trailing: manage
+              ? FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                  onPressed: () => showCreateCycleDialog(context, ref, orchardId),
+                  child: const Text('Tạo mùa vụ'),
+                )
+              : null,
         ),
       );
     }
@@ -57,6 +61,7 @@ class CropCycleCard extends ConsumerWidget {
             if (open.currentStageExpectedEnd != null)
               Text('Dự kiến kết thúc ${formatDate(open.currentStageExpectedEnd!)}'),
             const SizedBox(height: 8),
+            if (manage)
             Align(
               alignment: Alignment.centerRight,
               child: TextButton.icon(
