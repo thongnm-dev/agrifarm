@@ -23,9 +23,9 @@ Tài liệu thiết kế (nguồn chuẩn, ADR-018):
 ```bash
 cp deploy/.env.example deploy/.env       # rồi đặt JWT_SECRET (>= 32 ký tự)
 docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
-curl http://localhost:8080/healthz
+curl http://localhost:8081/healthz
 
-cd mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080/api/v1
+cd mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8081/api/v1
 ```
 
 EMQX chỉ bật khi cần thử IoT: thêm `--profile iot`.

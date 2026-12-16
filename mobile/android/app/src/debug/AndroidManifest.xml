@@ -4,6 +4,6 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
-    <!-- Chỉ bản debug: cho phép gọi API HTTP cục bộ (http://10.0.2.2:8080). -->
+    <!-- Chỉ bản debug: cho phép gọi API HTTP cục bộ (http://10.0.2.2:8081). -->
     <application android:usesCleartextTraffic="true"/>
 </manifest>
