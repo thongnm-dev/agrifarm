@@ -2,6 +2,7 @@ package inventory
 
 import (
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
@@ -35,6 +36,17 @@ func (h *Handler) Register(g *gin.RouterGroup) {
 	g.POST("/purchases/:purchaseId/cancel", h.cancelPurchase)
 	g.POST("/purchases/:purchaseId/payments", h.addSupplierPayment)
 	g.DELETE("/purchases/:purchaseId/payments/:paymentId", h.deleteSupplierPayment)
+	g.GET("/warehouses", h.warehouses)
+	g.POST("/warehouses", h.createWarehouse)
+	g.PUT("/warehouses/:warehouseId", h.updateWarehouse)
+	g.GET("/stock/lots", h.lots)
+	g.POST("/stock-transfers", h.transfer)
+	g.GET("/purchase-orders", h.listOrders)
+	g.POST("/purchase-orders", h.createOrder)
+	g.GET("/purchase-orders/:orderId", h.getOrder)
+	g.PUT("/purchase-orders/:orderId", h.updateOrder)
+	g.POST("/purchase-orders/:orderId/cancel", h.cancelOrder)
+	g.POST("/purchase-orders/:orderId/receive", h.receiveOrder)
 	g.GET("/suppliers", h.suppliers)
 	g.POST("/suppliers", h.createSupplier)
 	g.PUT("/suppliers/:supplierId", h.updateSupplier)
@@ -154,7 +166,19 @@ func (h *Handler) stock(c *gin.Context) {
 	if !ok {
 		return
 	}
-	st, err := h.svc.Stock(c, m.FarmID)
+	var wh *uuid.UUID
+	if v := c.Query("warehouse_id"); v != "" {
+		id, err := uuid.Parse(v)
+		if err != nil {
+			httpx.Abort(c, httpx.Validation("warehouse_id không hợp lệ", map[string]string{"warehouse_id": "invalid"}))
+			return
+		}
+		wh = &id
+	}
+	st, err := h.svc.Stock(c, m.FarmID, wh)
+	if err == nil {
+		hideMoney(m, st.Items)
+	}
 	respond(c, http.StatusOK, st, err)
 }
 
@@ -348,4 +372,176 @@ func (h *Handler) updateSupplier(c *gin.Context) {
 	}
 	sp, err := h.svc.UpdateSupplier(c, m.FarmID, id, in)
 	respond(c, http.StatusOK, sp, err)
+}
+
+// Kho: ai cũng xem được (chọn kho khi ghi), quản lý trở lên mới thêm/sửa và chuyển kho.
+func (h *Handler) warehouses(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermRead)
+	if !ok {
+		return
+	}
+	items, err := h.svc.Warehouses(c, m.FarmID)
+	respond(c, http.StatusOK, gin.H{"items": items}, err)
+}
+
+func (h *Handler) createWarehouse(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	var in WarehouseInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	w, err := h.svc.CreateWarehouse(c, m.FarmID, in)
+	respond(c, http.StatusCreated, w, err)
+}
+
+func (h *Handler) updateWarehouse(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "warehouseId")
+	if !ok {
+		return
+	}
+	var in WarehouseInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	w, err := h.svc.UpdateWarehouse(c, m.FarmID, id, in)
+	respond(c, http.StatusOK, w, err)
+}
+
+// lots: lô còn hàng và hạn dùng (không có số tiền nên mọi vai trò đều xem được).
+func (h *Handler) lots(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermRead)
+	if !ok {
+		return
+	}
+	var f LotFilter
+	for key, dst := range map[string]**uuid.UUID{"warehouse_id": &f.WarehouseID, "product_id": &f.ProductID} {
+		if v := c.Query(key); v != "" {
+			id, err := uuid.Parse(v)
+			if err != nil {
+				httpx.Abort(c, httpx.Validation(key+" không hợp lệ", map[string]string{key: "invalid"}))
+				return
+			}
+			*dst = &id
+		}
+	}
+	if v := c.Query("expiring_within_days"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 || n > 3650 {
+			httpx.Abort(c, httpx.Validation("Số ngày không hợp lệ", map[string]string{"expiring_within_days": "invalid"}))
+			return
+		}
+		f.ExpiringDays = &n
+	}
+	items, err := h.svc.Lots(c, m.FarmID, f)
+	respond(c, http.StatusOK, gin.H{"items": items}, err)
+}
+
+func (h *Handler) transfer(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	var in TransferInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	t, err := h.svc.Transfer(c, m.FarmID, in)
+	respond(c, http.StatusCreated, t, err)
+}
+
+// Đơn đặt hàng có số tiền: xem cần quyền tài chính, ghi cần quản lý trở lên.
+func (h *Handler) listOrders(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	status := c.Query("status")
+	switch status {
+	case "", "OPEN", OrderDraft, OrderOrdered, OrderPartial, OrderReceived, OrderCancelled:
+	default:
+		httpx.Abort(c, httpx.Validation("Trạng thái không hợp lệ", map[string]string{"status": "invalid"}))
+		return
+	}
+	items, err := h.svc.ListOrders(c, m.FarmID, status)
+	respond(c, http.StatusOK, gin.H{"items": items}, err)
+}
+
+func (h *Handler) getOrder(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "orderId")
+	if !ok {
+		return
+	}
+	o, err := h.svc.GetOrder(c, m.FarmID, id)
+	respond(c, http.StatusOK, o, err)
+}
+
+func (h *Handler) createOrder(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	var in OrderInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	o, err := h.svc.SaveOrder(c, m.FarmID, auth.UserID(c), in)
+	respond(c, http.StatusCreated, o, err)
+}
+
+func (h *Handler) updateOrder(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "orderId")
+	if !ok {
+		return
+	}
+	var in OrderInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	o, err := h.svc.UpdateOrder(c, m.FarmID, id, in)
+	respond(c, http.StatusOK, o, err)
+}
+
+func (h *Handler) cancelOrder(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "orderId")
+	if !ok {
+		return
+	}
+	o, err := h.svc.CancelOrder(c, m.FarmID, id)
+	respond(c, http.StatusOK, o, err)
+}
+
+func (h *Handler) receiveOrder(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "orderId")
+	if !ok {
+		return
+	}
+	var in ReceiveInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	p, err := h.svc.Receive(c, m.FarmID, auth.UserID(c), id, in)
+	respond(c, http.StatusCreated, p, err)
 }

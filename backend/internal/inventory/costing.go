@@ -11,7 +11,7 @@ import (
 // Movement là một biến động kho theo đơn vị gốc. Qty có dấu: nhập dương, xuất âm.
 type Movement struct {
 	ID       uuid.UUID
-	Type     string // OPENING, RECEIPT, ISSUE, ADJUSTMENT
+	Type     string // OPENING, RECEIPT, ISSUE, ADJUSTMENT, TRANSFER (bỏ qua khi tính giá)
 	Qty      decimal.Decimal
 	UnitCost *decimal.Decimal
 	Amount   *decimal.Decimal
@@ -52,6 +52,9 @@ func Recost(moves []Movement) Result {
 	hasInbound := false
 	var changed []Movement
 	for _, m := range moves {
+		if m.Type == "TRANSFER" {
+			continue // chuyển kho không đổi tồn cả trang trại và giá bình quân
+		}
 		if isInbound(m.Type) {
 			amount := zero
 			if m.Amount != nil {
@@ -101,7 +104,7 @@ func loadMovements(ctx context.Context, q interface {
 	rows, err := q.Query(ctx, `SELECT it.id, it.txn_type, it.base_quantity, it.unit_cost, it.amount_vnd,
 		COALESCE(cc.status <> 'OPEN', false)
 		FROM inventory_transactions it LEFT JOIN crop_cycles cc ON cc.id = it.crop_cycle_id
-		WHERE it.farm_id=$1 AND it.product_id=$2 AND it.deleted_at IS NULL
+		WHERE it.farm_id=$1 AND it.product_id=$2 AND it.deleted_at IS NULL AND it.txn_type <> 'TRANSFER'
 		AND ($3::date IS NULL OR it.occurred_on <= $3::date) `+movementOrder, farmID, productID, asOf)
 	if err != nil {
 		return nil, err

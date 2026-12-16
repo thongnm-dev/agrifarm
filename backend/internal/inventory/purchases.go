@@ -31,6 +31,9 @@ type PurchaseItem struct {
 	BaseQuantity decimal.Decimal `json:"base_quantity"`
 	UnitPrice    decimal.Decimal `json:"unit_price"`
 	AmountVND    decimal.Decimal `json:"amount_vnd"`
+	LotCode      *string         `json:"lot_code"`
+	ExpiresOn    *string         `json:"expires_on"`
+	OrderItemID  *uuid.UUID      `json:"order_item_id"`
 }
 
 type Purchase struct {
@@ -39,6 +42,8 @@ type Purchase struct {
 	PurchasedOn      string          `json:"purchased_on"`
 	SupplierID       *uuid.UUID      `json:"supplier_id"`
 	SupplierName     *string         `json:"supplier_name"`
+	WarehouseID      *uuid.UUID      `json:"warehouse_id"` // nil = kho chung
+	OrderID          *uuid.UUID      `json:"order_id"`
 	IsOpeningBalance bool            `json:"is_opening_balance"`
 	Status           string          `json:"status"`
 	TotalVND         decimal.Decimal `json:"total_vnd"`
@@ -69,6 +74,11 @@ type PurchaseItemInput struct {
 	UnitID    uuid.UUID `json:"unit_id"`
 	// Đơn giá theo đơn vị đã chọn (ví dụ 1.250.000 đ/bao).
 	UnitPrice string `json:"unit_price"`
+	// Lô hàng (tùy chọn): mã lô in trên bao bì và hạn dùng.
+	LotCode   *string `json:"lot_code"`
+	ExpiresOn *string `json:"expires_on"`
+	// Dòng đơn đặt hàng được nhận (khi nhận hàng từ đơn đặt).
+	OrderItemID *uuid.UUID `json:"order_item_id"`
 }
 
 type PurchaseInput struct {
@@ -77,6 +87,7 @@ type PurchaseInput struct {
 	IsOpeningBalance bool       `json:"is_opening_balance"`
 	SupplierID       *uuid.UUID `json:"supplier_id"`
 	SupplierName     *string    `json:"supplier_name"`
+	WarehouseID      *uuid.UUID `json:"warehouse_id"`
 	PaidOn           *string    `json:"paid_on"`
 	// Mua chịu: chưa trả tiền lúc nhập, ghi vào công nợ phải trả của nhà cung cấp.
 	OnCredit bool                `json:"on_credit"`
@@ -113,6 +124,9 @@ func (in *PurchaseInput) validate() error {
 		if p, err := decimal.NewFromString(it.UnitPrice); err != nil || p.IsNegative() {
 			d["items."+itoa(i)+".unit_price"] = "invalid_number"
 		}
+		if e := dbutil.NZ(it.ExpiresOn); e != nil && !dbutil.ValidDate(*e) {
+			d["items."+itoa(i)+".expires_on"] = "invalid_date"
+		}
 	}
 	if len(d) > 0 {
 		return httpx.Validation("Phiếu nhập chưa hợp lệ", d)
@@ -127,6 +141,9 @@ func (in *PurchaseInput) validate() error {
 
 // resolveSupplier kiểm tra nhà cung cấp thuộc trang trại và lấy tên chuẩn để lưu kèm phiếu.
 func resolveSupplier(ctx context.Context, tx pgx.Tx, farmID uuid.UUID, in *PurchaseInput) error {
+	if err := checkWarehouse(ctx, tx, farmID, in.WarehouseID, "warehouse_id"); err != nil {
+		return err
+	}
 	if in.SupplierID == nil {
 		return nil
 	}
@@ -160,9 +177,9 @@ func (s *Service) SavePurchase(ctx context.Context, farmID, userID uuid.UUID, in
 			return err
 		}
 		if _, err := tx.Exec(ctx, `INSERT INTO purchases (id, farm_id, purchased_on, supplier_id, supplier_name, is_opening_balance, paid_on,
-			on_credit, due_on, notes, created_by)
-			VALUES ($1,$2,$3::date,$4,$5,$6,$7::date,$8,$9::date,$10,$11)`, id, farmID, in.PurchasedOn, in.SupplierID, dbutil.NZ(in.SupplierName),
-			in.IsOpeningBalance, dbutil.NZ(in.PaidOn), in.OnCredit, dbutil.NZ(in.DueOn), dbutil.NZ(in.Notes), userID); err != nil {
+			on_credit, due_on, notes, created_by, warehouse_id)
+			VALUES ($1,$2,$3::date,$4,$5,$6,$7::date,$8,$9::date,$10,$11,$12)`, id, farmID, in.PurchasedOn, in.SupplierID, dbutil.NZ(in.SupplierName),
+			in.IsOpeningBalance, dbutil.NZ(in.PaidOn), in.OnCredit, dbutil.NZ(in.DueOn), dbutil.NZ(in.Notes), userID, in.WarehouseID); err != nil {
 			return err
 		}
 		if err := s.writePurchaseItems(ctx, tx, farmID, id, in.Items); err != nil {
@@ -192,9 +209,9 @@ func (s *Service) UpdatePurchase(ctx context.Context, farmID, id uuid.UUID, in P
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE purchases SET purchased_on=$3::date, supplier_id=$4, supplier_name=$5, is_opening_balance=$6,
-			paid_on=$7::date, on_credit=$8, due_on=$9::date, notes=$10
+			paid_on=$7::date, on_credit=$8, due_on=$9::date, notes=$10, warehouse_id=$11
 			WHERE id=$1 AND farm_id=$2`, id, farmID, in.PurchasedOn, in.SupplierID, dbutil.NZ(in.SupplierName), in.IsOpeningBalance,
-			dbutil.NZ(in.PaidOn), in.OnCredit, dbutil.NZ(in.DueOn), dbutil.NZ(in.Notes)); err != nil {
+			dbutil.NZ(in.PaidOn), in.OnCredit, dbutil.NZ(in.DueOn), dbutil.NZ(in.Notes), in.WarehouseID); err != nil {
 			return err
 		}
 		if _, err := tx.Exec(ctx, `UPDATE purchase_items SET deleted_at=now() WHERE purchase_id=$1 AND deleted_at IS NULL`, id); err != nil {
@@ -254,8 +271,10 @@ func (s *Service) writePurchaseItems(ctx context.Context, tx pgx.Tx, farmID, pur
 		basePrice := amount.Div(base).Round(costPlaces)
 		// Dòng phiếu luôn có id mới: sửa nháp = thay toàn bộ dòng, dòng cũ chỉ đánh dấu xóa.
 		itemID := uuid.New()
-		if _, err := tx.Exec(ctx, `INSERT INTO purchase_items (id, farm_id, purchase_id, product_id, quantity, unit_id, base_quantity, unit_price, amount_vnd, position)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`, itemID, farmID, purchaseID, it.ProductID, qty, it.UnitID, base, basePrice, amount, i); err != nil {
+		if _, err := tx.Exec(ctx, `INSERT INTO purchase_items (id, farm_id, purchase_id, product_id, quantity, unit_id, base_quantity, unit_price,
+			amount_vnd, position, lot_code, expires_on, order_item_id)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::date,$13)`, itemID, farmID, purchaseID, it.ProductID, qty, it.UnitID, base, basePrice,
+			amount, i, dbutil.NZ(it.LotCode), dbutil.NZ(it.ExpiresOn), it.OrderItemID); err != nil {
 			return httpx.Validation("Dòng sản phẩm "+itoa(i+1)+" không hợp lệ", err.Error())
 		}
 		total = total.Add(amount)
@@ -281,7 +300,11 @@ func (s *Service) confirmPurchase(ctx context.Context, tx pgx.Tx, farmID, id uui
 	if opening {
 		txnType = "OPENING"
 	}
-	rows, err := tx.Query(ctx, `SELECT id, product_id, base_quantity, unit_price, amount_vnd FROM purchase_items
+	var warehouse *uuid.UUID
+	if err := tx.QueryRow(ctx, `SELECT warehouse_id FROM purchases WHERE id=$1`, id).Scan(&warehouse); err != nil {
+		return err
+	}
+	rows, err := tx.Query(ctx, `SELECT id, product_id, base_quantity, unit_price, amount_vnd, lot_code, expires_on::text FROM purchase_items
 		WHERE purchase_id=$1 AND deleted_at IS NULL`, id)
 	if err != nil {
 		return err
@@ -290,11 +313,12 @@ func (s *Service) confirmPurchase(ctx context.Context, tx pgx.Tx, farmID, id uui
 		id, product uuid.UUID
 		base, price decimal.Decimal
 		amount      decimal.Decimal
+		lot, expiry *string
 	}
 	var lines []line
 	for rows.Next() {
 		var l line
-		if err := rows.Scan(&l.id, &l.product, &l.base, &l.price, &l.amount); err != nil {
+		if err := rows.Scan(&l.id, &l.product, &l.base, &l.price, &l.amount, &l.lot, &l.expiry); err != nil {
 			rows.Close()
 			return err
 		}
@@ -303,9 +327,13 @@ func (s *Service) confirmPurchase(ctx context.Context, tx pgx.Tx, farmID, id uui
 	rows.Close()
 	products := map[uuid.UUID]bool{}
 	for _, l := range lines {
+		lotID, err := findOrCreateLot(ctx, tx, farmID, l.product, l.lot, l.expiry)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO inventory_transactions (id, farm_id, product_id, txn_type, occurred_on, base_quantity,
-			unit_cost, amount_vnd, source_type, source_id) VALUES ($1,$2,$3,$4,$5::date,$6,$7,$8,'purchase_item',$9)`,
-			uuid.New(), farmID, l.product, txnType, on, l.base, l.price, l.amount, l.id); err != nil {
+			unit_cost, amount_vnd, source_type, source_id, warehouse_id, lot_id) VALUES ($1,$2,$3,$4,$5::date,$6,$7,$8,'purchase_item',$9,$10,$11)`,
+			uuid.New(), farmID, l.product, txnType, on, l.base, l.price, l.amount, l.id, warehouse, lotID); err != nil {
 			return err
 		}
 		products[l.product] = true
@@ -373,6 +401,15 @@ func (s *Service) CancelPurchase(ctx context.Context, farmID, id uuid.UUID) (*Pu
 		if _, err := tx.Exec(ctx, `UPDATE financial_transactions SET status='CANCELLED' WHERE source_type='purchase' AND source_id=$1`, id); err != nil {
 			return err
 		}
+		var order *uuid.UUID
+		if err := tx.QueryRow(ctx, `SELECT order_id FROM purchases WHERE id=$1`, id).Scan(&order); err != nil {
+			return err
+		}
+		if order != nil {
+			if err := refreshOrderStatus(ctx, tx, *order); err != nil {
+				return err
+			}
+		}
 		seen := map[uuid.UUID]bool{}
 		for _, p := range products {
 			if !seen[p] {
@@ -390,13 +427,13 @@ func (s *Service) CancelPurchase(ctx context.Context, farmID, id uuid.UUID) (*Pu
 	return s.GetPurchase(ctx, farmID, id)
 }
 
-const purchaseCols = `p.id, p.farm_id, p.purchased_on::text, p.supplier_id, p.supplier_name, p.is_opening_balance, p.status, p.total_vnd,
+const purchaseCols = `p.id, p.farm_id, p.purchased_on::text, p.supplier_id, p.supplier_name, p.warehouse_id, p.order_id, p.is_opening_balance, p.status, p.total_vnd,
 	p.paid_on::text, p.on_credit, p.due_on::text, COALESCE((SELECT sum(amount_vnd) FROM supplier_payments sp
 		WHERE sp.purchase_id=p.id AND sp.deleted_at IS NULL), 0), p.notes, p.version, p.created_at`
 
 func scanPurchase(r pgx.Row) (Purchase, error) {
 	var p Purchase
-	err := r.Scan(&p.ID, &p.FarmID, &p.PurchasedOn, &p.SupplierID, &p.SupplierName, &p.IsOpeningBalance, &p.Status, &p.TotalVND, &p.PaidOn,
+	err := r.Scan(&p.ID, &p.FarmID, &p.PurchasedOn, &p.SupplierID, &p.SupplierName, &p.WarehouseID, &p.OrderID, &p.IsOpeningBalance, &p.Status, &p.TotalVND, &p.PaidOn,
 		&p.OnCredit, &p.DueOn, &p.PaidVND, &p.Notes, &p.Version, &p.CreatedAt)
 	p.Items = []PurchaseItem{}
 	p.Payments = []SupplierPayment{}
@@ -414,7 +451,8 @@ func (s *Service) GetPurchase(ctx context.Context, farmID, id uuid.UUID) (*Purch
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.db.Query(ctx, `SELECT pi.id, pi.product_id, p.name, pi.quantity, pi.unit_id, u.code, pi.base_quantity, pi.unit_price, pi.amount_vnd
+	rows, err := s.db.Query(ctx, `SELECT pi.id, pi.product_id, p.name, pi.quantity, pi.unit_id, u.code, pi.base_quantity, pi.unit_price, pi.amount_vnd,
+		pi.lot_code, pi.expires_on::text, pi.order_item_id
 		FROM purchase_items pi JOIN products p ON p.id = pi.product_id JOIN units u ON u.id = pi.unit_id
 		WHERE pi.purchase_id=$1 AND pi.deleted_at IS NULL ORDER BY pi.position`, id)
 	if err != nil {

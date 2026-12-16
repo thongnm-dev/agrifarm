@@ -28,6 +28,14 @@ type Service struct {
 
 func NewService(db *pgxpool.Pool) *Service { return &Service{db: db, now: time.Now} }
 
+// WithClock thay đồng hồ (dùng trong test); nil giữ nguyên.
+func (s *Service) WithClock(now func() time.Time) *Service {
+	if now != nil {
+		s.now = now
+	}
+	return s
+}
+
 type Conversion struct {
 	ID           uuid.UUID       `json:"id"`
 	UnitID       uuid.UUID       `json:"unit_id"`
@@ -188,7 +196,7 @@ func (s *Service) attach(ctx context.Context, farmID uuid.UUID, items []Product)
 func (s *Service) stockByProduct(ctx context.Context, farmID uuid.UUID, ids []uuid.UUID) (map[uuid.UUID]Result, error) {
 	rows, err := s.db.Query(ctx, `SELECT it.product_id, it.id, it.txn_type, it.base_quantity, it.unit_cost, it.amount_vnd
 		FROM inventory_transactions it
-		WHERE it.farm_id=$1 AND it.product_id = ANY($2) AND it.deleted_at IS NULL
+		WHERE it.farm_id=$1 AND it.product_id = ANY($2) AND it.deleted_at IS NULL AND it.txn_type <> 'TRANSFER'
 		ORDER BY it.product_id, it.occurred_on,
 		CASE it.txn_type WHEN 'OPENING' THEN 0 WHEN 'RECEIPT' THEN 1 WHEN 'ADJUSTMENT' THEN 2 ELSE 3 END, it.created_at, it.id`, farmID, ids)
 	if err != nil {
