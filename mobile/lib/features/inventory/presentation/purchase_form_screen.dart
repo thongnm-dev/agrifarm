@@ -25,6 +25,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
   DateTime _date = DateTime.now();
   final List<PurchaseLineDraft> _lines = [];
   Map<String, dynamic>? _supplier;
+  String? _warehouseId; // null = kho chung
   bool _credit = false;
   DateTime? _due;
   bool _saving = false;
@@ -38,6 +39,8 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
     var unit = units.firstWhere((u) => u.id == p.baseUnitId, orElse: () => units.first);
     final qty = TextEditingController();
     final price = TextEditingController();
+    final lot = TextEditingController();
+    DateTime? expires;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -73,6 +76,27 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
                 keyboardType: TextInputType.number,
                 decoration: InputDecoration(labelText: 'Đơn giá', suffixText: 'đ/${unit.code}'),
               ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: lot,
+                decoration: const InputDecoration(labelText: 'Mã lô (không bắt buộc)'),
+              ),
+              InkWell(
+                onTap: () async {
+                  final d = await showDatePicker(
+                    context: ctx,
+                    initialDate: expires ?? DateTime.now().add(const Duration(days: 365)),
+                    firstDate: DateTime(2015),
+                    lastDate: DateTime(2050),
+                    locale: const Locale('vi'),
+                  );
+                  if (d != null) setLocal(() => expires = d);
+                },
+                child: InputDecorator(
+                  decoration: const InputDecoration(labelText: 'Hạn dùng (không bắt buộc)', suffixIcon: Icon(Icons.event)),
+                  child: Text(expires == null ? 'Không ghi' : DateFormat('dd/MM/yyyy').format(expires!)),
+                ),
+              ),
             ],
           ),
           actions: [
@@ -100,6 +124,8 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
           unitCode: unit.code,
           unitPrice: pr,
           baseQuantity: quantity * (p.factorFor(unit.id, allUnits) ?? 1),
+          lotCode: lot.text.trim().isEmpty ? null : lot.text.trim(),
+          expiresOn: expires == null ? null : isoDate(expires!),
         ),
       ),
     );
@@ -126,6 +152,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
           openingBalance: _opening,
           lines: List.of(_lines),
           supplierId: _opening ? null : _supplier?['id'] as String?,
+          warehouseId: _warehouseId,
           supplierName: _opening ? null : _supplier?['name'] as String?,
           onCredit: credit,
           dueOn: credit && _due != null ? isoDate(_due!) : null,
@@ -137,6 +164,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
   @override
   Widget build(BuildContext context) {
     final total = _lines.fold<double>(0, (s, l) => s + l.amount);
+    final whs = (ref.watch(warehousesProvider).value ?? const []).where((w) => w['archived'] != true).toList();
     return Scaffold(
       appBar: AppBar(title: const Text('Nhập kho vật tư')),
       body: ListView(
@@ -167,6 +195,18 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
               child: Text(DateFormat('dd/MM/yyyy').format(_date)),
             ),
           ),
+          if (whs.length > 1) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String?>(
+              initialValue: _warehouseId,
+              decoration: const InputDecoration(labelText: 'Nhập vào kho'),
+              items: [
+                for (final w in whs)
+                  DropdownMenuItem(value: w['is_default'] == true ? null : w['id'] as String, child: Text(w['name'] as String)),
+              ],
+              onChanged: (v) => setState(() => _warehouseId = v),
+            ),
+          ],
           const SizedBox(height: 16),
           for (var i = 0; i < _lines.length; i++)
             Card(
@@ -174,7 +214,11 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
               child: ListTile(
                 title: Text(_lines[i].productName, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(
-                  '${formatQty(_lines[i].quantity)} ${_lines[i].unitCode} × ${formatVnd(_lines[i].unitPrice)}',
+                  [
+                    '${formatQty(_lines[i].quantity)} ${_lines[i].unitCode} × ${formatVnd(_lines[i].unitPrice)}',
+                    if (_lines[i].lotCode != null) 'Lô ${_lines[i].lotCode}',
+                    if (_lines[i].expiresOn != null) 'HSD ${formatDate(_lines[i].expiresOn!)}',
+                  ].join(' · '),
                 ),
                 trailing: Row(
                   mainAxisSize: MainAxisSize.min,

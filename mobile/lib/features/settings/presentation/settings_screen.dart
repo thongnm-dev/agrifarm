@@ -121,6 +121,26 @@ class SettingsScreen extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/stock'),
         ),
+        ListTile(
+          leading: const Icon(Icons.warehouse_outlined),
+          title: const Text('Kho'),
+          subtitle: const Text('Kho chung và kho tại vườn'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/warehouses'),
+        ),
+        ListTile(
+          leading: const Icon(Icons.event_busy_outlined),
+          title: const Text('Lô và hạn dùng'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/stock/lots'),
+        ),
+        if (manage)
+        ListTile(
+          leading: const Icon(Icons.receipt_long_outlined),
+          title: const Text('Đơn đặt hàng'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/purchase-orders'),
+        ),
         if (manage)
         ListTile(
           leading: const Icon(Icons.add_shopping_cart),

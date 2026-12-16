@@ -226,7 +226,7 @@ class SyncService {
     switch (type) {
       case 'catalog':
         await _catalog.applyCatalog(farmId, data);
-      case 'buyers' || 'suppliers':
+      case 'buyers' || 'suppliers' || 'warehouses':
         await _db
             .into(_db.cachedResponses)
             .insertOnConflictUpdate(

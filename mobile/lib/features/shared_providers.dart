@@ -9,6 +9,7 @@ import 'catalog/domain/catalog.dart';
 import 'crop_cycle/data/crop_cycle_repository.dart';
 import 'crop_cycle/domain/crop_cycle.dart';
 import 'finance/data/finance_repository.dart';
+import 'inventory/data/inventory_repository.dart';
 import 'inventory/data/purchase_repository.dart';
 
 final catalogRepositoryProvider = Provider<CatalogRepository>(
@@ -57,3 +58,13 @@ final activitiesProvider = StreamProvider.family<List<ActivityEntry>, String?>((
 final financeRepositoryProvider = Provider<FinanceRepository>(
   (ref) => FinanceRepository(ref.watch(apiClientProvider), ref.watch(databaseProvider)),
 );
+
+final inventoryRepositoryProvider = Provider<InventoryRepository>(
+  (ref) => InventoryRepository(ref.watch(apiClientProvider), ref.watch(financeRepositoryProvider)),
+);
+
+/// Danh sách kho (bản gần nhất khi mất mạng).
+final warehousesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+  final farm = ref.watch(currentFarmProvider);
+  return ref.watch(inventoryRepositoryProvider).warehouses(farm.id);
+});

@@ -3,18 +3,32 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import '../auth/presentation/auth_controller.dart';
+import '../inventory/data/inventory_repository.dart';
+import '../shared_providers.dart';
 import '../task/domain/task.dart';
 import '../task/presentation/task_providers.dart';
 import '../task/presentation/task_widgets.dart';
 import '../weather/data/weather_repository.dart';
 
-/// Số mục cần chú ý trên chuông: việc tới hạn/quá hạn của tôi (hoặc chưa giao) và gợi ý thời tiết.
-final notificationCountProvider = Provider<int>((ref) {
+/// Lô vật tư hết hạn trong 30 ngày (cần mạng; mất mạng thì bỏ qua).
+final expiringLotsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
+  final farm = ref.watch(currentFarmProvider);
+  try {
+    return await ref.watch(inventoryRepositoryProvider).lots(farm.id, expiringDays: 30);
+  } catch (_) {
+    return const [];
+  }
+});
+
+/// Số mục cần chú ý trên chuông: việc tới hạn/quá hạn của tôi (hoặc chưa giao), gợi ý thời tiết, vật tư sắp hết hạn.
+final notificationCountProvider = Provider.autoDispose<int>((ref) {
   final me = ref.watch(currentUserIdProvider);
   final tasks = ref.watch(openTasksProvider(null)).value ?? const <FarmTask>[];
   final due = tasks.where((t) => t.isDue() && (t.assigneeId == null || t.assigneeId == me)).length;
   final weather = ref.watch(weatherOverviewProvider).value?.value.items ?? const [];
-  return due + weather.where((i) => i.advisories.isNotEmpty).length;
+  final lots = ref.watch(expiringLotsProvider).value ?? const [];
+  return due + weather.where((i) => i.advisories.isNotEmpty).length + lots.length;
 });
 
 /// WF-16 Thông báo (Phase 2): việc tới hạn và quá hạn, gợi ý thời tiết theo vườn.
@@ -27,10 +41,11 @@ class NotificationsScreen extends ConsumerWidget {
     final weather = (ref.watch(weatherOverviewProvider).value?.value.items ?? const [])
         .where((i) => i.advisories.isNotEmpty)
         .toList();
+    final lots = ref.watch(expiringLotsProvider).value ?? const [];
     final header = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
     return Scaffold(
       appBar: AppBar(title: const Text('Thông báo')),
-      body: tasks.isEmpty && weather.isEmpty
+      body: tasks.isEmpty && weather.isEmpty && lots.isEmpty
           ? const Center(child: Text('Chưa có thông báo'))
           : ListView(padding: const EdgeInsets.all(16), children: [
               if (tasks.isNotEmpty) ...[
@@ -49,6 +64,18 @@ class NotificationsScreen extends ConsumerWidget {
                       subtitle: Text(a.message),
                       onTap: () => context.push('/weather?orchard=${w.orchardId}'),
                     ),
+                const SizedBox(height: 16),
+              ],
+              if (lots.isNotEmpty) ...[
+                Text('Vật tư sắp hết hạn', style: header),
+                for (final l in lots)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.event_busy_outlined, color: AppColors.warning),
+                    title: Text(l['product_name'] as String? ?? ''),
+                    subtitle: Text('${l['warehouse_name'] ?? ''} · ${expiryLabel(l['days_left'])}'),
+                    onTap: () => context.push('/stock/lots?expiring=1'),
+                  ),
               ],
             ]),
     );

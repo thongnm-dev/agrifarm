@@ -385,6 +385,7 @@ class FinanceRepository {
       await cachedGet('buyers:$farmId', '/farms/$farmId/buyers');
     }
     await cachedGet('suppliers:$farmId', '/farms/$farmId/suppliers');
+    await cachedGet('warehouses:$farmId', '/farms/$farmId/warehouses');
     await _db.transaction(() async {
       for (final e in batches.entries) {
         for (final row in e.value) {
