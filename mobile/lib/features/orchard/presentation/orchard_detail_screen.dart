@@ -14,6 +14,7 @@ import '../../finance/domain/finance.dart';
 import '../../harvest/presentation/harvest_section.dart';
 import '../../iot/presentation/orchard_iot.dart';
 import '../../shared_providers.dart';
+import '../../weather/presentation/weather_widgets.dart';
 import '../domain/orchard.dart';
 import 'orchard_card.dart';
 import 'orchard_providers.dart';
@@ -32,7 +33,17 @@ class OrchardDetailScreen extends ConsumerWidget {
     final recent = ref.watch(activitiesProvider(orchardId)).value ?? const [];
     final role = ref.watch(currentFarmProvider).role;
     return Scaffold(
-      appBar: AppBar(title: Text(orchard.value?.name ?? 'Chi tiết vườn')),
+      appBar: AppBar(
+        title: Text(orchard.value?.name ?? 'Chi tiết vườn'),
+        actions: [
+          if (canConfirm(role) && orchard.value != null)
+            IconButton(
+              tooltip: 'Sửa vườn',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => context.push('/orchards/$orchardId/edit'),
+            ),
+        ],
+      ),
       floatingActionButton: canWrite(role)
           ? FloatingActionButton.extended(
               onPressed: () => showQuickActions(context, orchardId: orchardId, role: role),
@@ -56,6 +67,7 @@ class OrchardDetailScreen extends ConsumerWidget {
             children: [
               _HeroCard(orchard: o),
               const SizedBox(height: 16),
+              OrchardWeatherCard(orchardId: orchardId, hasLocation: o.hasLocation),
               OrchardIotCard(orchardId: orchardId),
               CropCycleCard(orchardId: orchardId),
               const SizedBox(height: 20),

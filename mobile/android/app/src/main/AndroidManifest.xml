@@ -1,5 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Lấy tọa độ GPS của vườn khi người dùng bấm "Dùng vị trí hiện tại" (dự báo thời tiết theo vườn). -->
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <application
         android:label="AgriFarm"
         android:name="${applicationName}"

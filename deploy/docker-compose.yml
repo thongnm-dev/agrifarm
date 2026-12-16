@@ -68,6 +68,10 @@ services:
       MQTT_USERNAME: ${MQTT_USERNAME:-agrifarm-backend}
       MQTT_PASSWORD: ${MQTT_PASSWORD:-}
       EMQX_HOOK_SECRET: ${EMQX_HOOK_SECRET:-}
+      # Thời tiết (Phase 2): open-meteo hoặc none.
+      WEATHER_PROVIDER: ${WEATHER_PROVIDER:-open-meteo}
+      OPEN_METEO_URL: ${OPEN_METEO_URL:-}
+      OPEN_METEO_API_KEY: ${OPEN_METEO_API_KEY:-}
     ports:
       - "127.0.0.1:${API_PORT:-8081}:8080"
     depends_on:

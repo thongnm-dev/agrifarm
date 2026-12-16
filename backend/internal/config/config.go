@@ -25,6 +25,13 @@ type Config struct {
 	MQTTGroup    string
 	// EMQXHookSecret bảo vệ endpoint xác thực/phân quyền HTTP mà EMQX gọi; rỗng = tắt endpoint.
 	EMQXHookSecret string
+
+	// Thời tiết (ADR-013). WeatherProvider: "open-meteo" (mặc định) hoặc "none" để tắt.
+	// Gói miễn phí của Open-Meteo chỉ cho dùng phi thương mại; bản thương mại cần API key và URL gói trả phí.
+	WeatherProvider string
+	OpenMeteoURL    string
+	OpenMeteoAPIKey string
+	WeatherTTL      time.Duration
 }
 
 func Load() (Config, error) {
@@ -41,6 +48,10 @@ func Load() (Config, error) {
 		MQTTPassword:    os.Getenv("MQTT_PASSWORD"),
 		MQTTGroup:       getenv("MQTT_GROUP", "agrifarm"),
 		EMQXHookSecret:  os.Getenv("EMQX_HOOK_SECRET"),
+		WeatherProvider: getenv("WEATHER_PROVIDER", "open-meteo"),
+		OpenMeteoURL:    os.Getenv("OPEN_METEO_URL"),
+		OpenMeteoAPIKey: os.Getenv("OPEN_METEO_API_KEY"),
+		WeatherTTL:      getDuration("WEATHER_TTL", 30*time.Minute),
 	}
 	if cfg.DatabaseURL == "" {
 		return cfg, errors.New("DATABASE_URL is required")

@@ -31,6 +31,11 @@ cd mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8081/api/v1
 EMQX chỉ bật khi cần thử IoT: thêm `--profile iot` và đặt `MQTT_URL`, `MQTT_PASSWORD`, `EMQX_HOOK_SECRET` trong `deploy/.env`.
 Hợp đồng MQTT với thiết bị, cách cấp thiết bị và bộ giả lập: [docs/iot/MQTT.md](docs/iot/MQTT.md).
 
+Dự báo thời tiết (Phase 2) mặc định lấy từ Open-Meteo qua backend (`WEATHER_PROVIDER=open-meteo`).
+Gói miễn phí của Open-Meteo chỉ cho dùng phi thương mại; khi phát hành thương mại, đặt `OPEN_METEO_URL`
+và `OPEN_METEO_API_KEY` của gói trả phí, hoặc thêm adapter nhà cung cấp khác (`backend/internal/weather`).
+`WEATHER_PROVIDER=none` tắt hẳn phần thời tiết.
+
 ## Phát triển backend
 
 ```bash
@@ -65,3 +70,11 @@ Migration nằm ở `backend/migrations/` (goose, nhúng vào binary) và chạy
 - [x] Vùng tưới, điều khiển bơm/van thủ công có khóa an toàn, quyền điều khiển tưới riêng, cập nhật trực tiếp qua WebSocket (chỉ dùng ở vườn thật sau khi nghiệm thu an toàn trên bàn thử)
 - [x] Luật tưới tự động chạy trên bộ điều khiển (ngưỡng độ ẩm, khung giờ, giới hạn ngày, phát hiện độ ẩm không tăng), tự tạm dừng khi vườn vào giai đoạn chuẩn bị làm bông/kích thích ra hoa, cấu hình có phiên bản qua topic `config`, nhật ký tưới
 - [x] Firmware ESP32 mẫu (`firmware/`)
+
+## Tiến độ Phase 2
+
+- [x] Thời tiết theo GPS từng vườn (adapter nhà cung cấp ở backend, bộ nhớ đệm 30 phút, dùng bản cũ khi nhà cung cấp lỗi), màn Dự báo thời tiết (Hôm nay / 7 ngày / Theo giờ), khối thời tiết trên Tổng quan và chi tiết vườn, gợi ý "Cân nhắc dời lịch phun thuốc" theo ngưỡng mưa/gió chỉnh được, nhập tọa độ vườn (vị trí hiện tại hoặc dán từ Google Maps) và sửa vườn
+- [ ] Nhắc việc: Công việc sắp tới, Nhắc nhở hôm nay
+- [ ] Nhà cung cấp, sổ công nợ phải thu/phải trả
+- [ ] Tồn kho nâng cao: nhiều kho, lô/hạn dùng, đơn đặt hàng
+- [ ] Báo cáo mở rộng

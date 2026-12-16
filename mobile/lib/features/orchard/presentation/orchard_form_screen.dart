@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -8,9 +9,12 @@ import '../../auth/presentation/auth_controller.dart';
 import '../domain/orchard.dart';
 import 'orchard_providers.dart';
 
-/// WF-04 Thêm vườn. Lưu ngay trên máy, đồng bộ sau.
+/// WF-04 Thêm/Sửa vườn. Lưu ngay trên máy, đồng bộ sau.
 class OrchardFormScreen extends ConsumerStatefulWidget {
-  const OrchardFormScreen({super.key});
+  const OrchardFormScreen({super.key, this.orchardId});
+
+  /// null = thêm vườn mới.
+  final String? orchardId;
 
   @override
   ConsumerState<OrchardFormScreen> createState() => _OrchardFormScreenState();
@@ -24,11 +28,35 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
   final _area = TextEditingController();
   final _address = TextEditingController();
   final _notes = TextEditingController();
+  final _location = TextEditingController();
   DateTime? _plantedOn;
+  Orchard? _editing;
+  bool _locating = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.orchardId != null) {
+      final o = ref.read(orchardProvider(widget.orchardId!)).value;
+      if (o != null) _fill(o);
+    }
+  }
+
+  void _fill(Orchard o) {
+    _editing = o;
+    _name.text = o.name;
+    _code.text = o.code ?? '';
+    _areaCode.text = o.plantingAreaCode ?? '';
+    _area.text = o.areaHa ?? '';
+    _address.text = o.address ?? '';
+    _notes.text = o.notes ?? '';
+    _location.text = o.hasLocation ? '${o.latitude}, ${o.longitude}' : '';
+    _plantedOn = o.plantedOn == null ? null : DateTime.tryParse(o.plantedOn!);
+  }
 
   @override
   void dispose() {
-    for (final c in [_name, _code, _areaCode, _area, _address, _notes]) {
+    for (final c in [_name, _code, _areaCode, _area, _address, _notes, _location]) {
       c.dispose();
     }
     super.dispose();
@@ -39,22 +67,53 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
 
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
+    final loc = parseLatLon(_location.text);
+    final draft = OrchardDraft(
+      name: _name.text.trim(),
+      code: _opt(_code),
+      plantingAreaCode: _opt(_areaCode),
+      areaHa: parseDecimalInput(_area.text),
+      plantedOn: _plantedOn == null ? null : DateFormat('yyyy-MM-dd').format(_plantedOn!),
+      address: _opt(_address),
+      latitude: loc?.lat,
+      longitude: loc?.lon,
+      notes: _opt(_notes),
+    );
+    final repo = ref.read(orchardRepositoryProvider);
+    if (_editing != null) {
+      await repo.updateOrchard(_editing!, draft);
+      if (mounted) context.pop();
+      return;
+    }
     final farm = ref.read(currentFarmProvider);
-    final id = await ref.read(orchardRepositoryProvider).createOrchard(
-          farm.id,
-          OrchardDraft(
-            name: _name.text.trim(),
-            code: _opt(_code),
-            plantingAreaCode: _opt(_areaCode),
-            areaHa: parseDecimalInput(_area.text),
-            plantedOn: _plantedOn == null
-                ? null
-                : DateFormat('yyyy-MM-dd').format(_plantedOn!),
-            address: _opt(_address),
-            notes: _opt(_notes),
-          ),
-        );
+    final id = await repo.createOrchard(farm.id, draft);
     if (mounted) context.pushReplacement('/orchards/$id');
+  }
+
+  /// Lấy tọa độ hiện tại của điện thoại. Người dùng nên đứng trong vườn khi bấm.
+  Future<void> _useCurrentLocation() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _locating = true);
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        messenger.showSnackBar(const SnackBar(content: Text('Hãy bật định vị (GPS) trên điện thoại')));
+        return;
+      }
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
+      if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
+        messenger.showSnackBar(const SnackBar(
+            content: Text('Chưa được phép dùng vị trí. Bạn có thể dán tọa độ từ Google Maps')));
+        return;
+      }
+      final p = await Geolocator.getCurrentPosition(
+          locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)));
+      _location.text = '${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}';
+    } catch (_) {
+      messenger.showSnackBar(const SnackBar(content: Text('Không lấy được vị trí, vui lòng thử lại')));
+    } finally {
+      if (mounted) setState(() => _locating = false);
+    }
   }
 
   Future<void> _pickDate() async {
@@ -71,8 +130,18 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.orchardId != null && _editing == null) {
+      final o = ref.watch(orchardProvider(widget.orchardId!)).value;
+      if (o == null) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Sửa vườn')),
+          body: const Center(child: CircularProgressIndicator()),
+        );
+      }
+      _fill(o);
+    }
     return Scaffold(
-      appBar: AppBar(title: const Text('Thêm vườn')),
+      appBar: AppBar(title: Text(widget.orchardId == null ? 'Thêm vườn' : 'Sửa vườn')),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
@@ -121,12 +190,35 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
           ),
           const SizedBox(height: 12),
           TextFormField(
+            key: const Key('orchard-location'),
+            controller: _location,
+            keyboardType: TextInputType.text,
+            decoration: const InputDecoration(
+              labelText: 'Vị trí GPS (vĩ độ, kinh độ)',
+              hintText: 'Ví dụ: 12.681234, 108.041111',
+              helperText: 'Dùng để xem dự báo thời tiết đúng nơi vườn. Có thể dán từ Google Maps',
+            ),
+            validator: (v) =>
+                (v != null && v.trim().isNotEmpty && parseLatLon(v) == null) ? 'Tọa độ không hợp lệ' : null,
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _locating ? null : _useCurrentLocation,
+              icon: _locating
+                  ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Icon(Icons.my_location),
+              label: const Text('Dùng vị trí hiện tại'),
+            ),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
             controller: _notes,
             maxLines: 3,
             decoration: const InputDecoration(labelText: 'Ghi chú'),
           ),
           const SizedBox(height: 8),
-          const Text('Giống và số cây nhập theo khu vực ở bước tiếp theo.'),
+          if (_editing == null) const Text('Giống và số cây nhập theo khu vực ở bước tiếp theo.'),
           const SizedBox(height: 24),
           FilledButton(onPressed: _save, child: const Text('LƯU')),
         ]),
