@@ -30,6 +30,7 @@ func (h *Handler) Register(authed *gin.RouterGroup, farmScoped *gin.RouterGroup)
 	farmScoped.POST("/members/invitations/:invitationId/revoke", h.revoke)
 	farmScoped.PUT("/members/:memberId/role", h.changeRole)
 	farmScoped.POST("/members/:memberId/remove", h.removeMember)
+	farmScoped.PUT("/members/:memberId/irrigation", h.setIrrigation)
 	farmScoped.POST("/leave", h.leave)
 }
 
@@ -212,4 +213,25 @@ func (h *Handler) catalog(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, cat)
+}
+
+func (h *Handler) setIrrigation(c *gin.Context) {
+	m, ok := Require(c, PermManageFarm)
+	if !ok {
+		return
+	}
+	id, ok := uuidParam(c, "memberId")
+	if !ok {
+		return
+	}
+	var in IrrigationInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	if err := h.svc.SetIrrigation(c, m, id, in); err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	l, err := h.svc.ListMembers(c, m)
+	reply(c, http.StatusOK, l, err)
 }

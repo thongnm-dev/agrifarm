@@ -10,9 +10,12 @@ import (
 	"github.com/thongnm-dev/agrifarm/backend/internal/platform/httpx"
 )
 
-type Handler struct{ svc *Service }
+type Handler struct {
+	svc *Service
+	hub *Hub
+}
 
-func NewHandler(svc *Service) *Handler { return &Handler{svc: svc} }
+func NewHandler(svc *Service, hub *Hub) *Handler { return &Handler{svc: svc, hub: hub} }
 
 // Register gắn route dưới /farms/:farmId. Xem dữ liệu: mọi thành viên; thêm/gỡ thiết bị,
 // đặt ngưỡng và hiệu chuẩn: chủ trang trại.
@@ -28,6 +31,23 @@ func (h *Handler) Register(g *gin.RouterGroup) {
 	g.PUT("/iot/sensors/:sensorId", h.updateSensor)
 	g.POST("/iot/sensors/:sensorId/calibration", h.calibrate)
 	g.GET("/iot/sensors/:sensorId/readings", h.readings)
+	g.GET("/iot/live", h.live)
+
+	// Điều khiển tưới (WF-14): xem cho mọi thành viên; cấu hình và bật/dừng cần quyền điều khiển tưới.
+	g.GET("/iot/pumps", h.listPumps)
+	g.POST("/iot/pumps", h.createPump)
+	g.PUT("/iot/pumps/:pumpId", h.updatePump)
+	g.POST("/iot/pumps/:pumpId/delete", h.deletePump)
+	g.GET("/iot/zones", h.listZones)
+	g.POST("/iot/zones", h.createZone)
+	g.GET("/iot/zones/:zoneId", h.getZone)
+	g.PUT("/iot/zones/:zoneId", h.updateZone)
+	g.POST("/iot/zones/:zoneId/delete", h.deleteZone)
+	g.POST("/iot/zones/:zoneId/start", h.startZone)
+	g.POST("/iot/zones/:zoneId/stop", h.stopZone)
+	g.POST("/iot/irrigation/stop-all", h.stopAll)
+	g.GET("/iot/commands/:commandId", h.getCommand)
+	g.GET("/iot/runs", h.listRuns)
 }
 
 func param(c *gin.Context, name string) (uuid.UUID, bool) {
@@ -212,4 +232,198 @@ func (h *Handler) readings(c *gin.Context) {
 	}
 	hist, err := h.svc.Readings(c, m.FarmID, id, c.Query("period"))
 	respond(c, http.StatusOK, hist, err)
+}
+
+func (h *Handler) listPumps(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermRead)
+	if !ok {
+		return
+	}
+	items, err := h.svc.ListPumps(c, m.FarmID)
+	respond(c, http.StatusOK, gin.H{"items": items}, err)
+}
+
+func (h *Handler) createPump(c *gin.Context) {
+	m, ok := farm.RequireIrrigation(c)
+	if !ok {
+		return
+	}
+	var in PumpInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	p, err := h.svc.CreatePump(c, m.FarmID, m.UserID, in)
+	respond(c, http.StatusCreated, p, err)
+}
+
+func (h *Handler) updatePump(c *gin.Context) {
+	m, ok := farm.RequireIrrigation(c)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "pumpId")
+	if !ok {
+		return
+	}
+	var in PumpInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	p, err := h.svc.UpdatePump(c, m.FarmID, m.UserID, id, in)
+	respond(c, http.StatusOK, p, err)
+}
+
+func (h *Handler) deletePump(c *gin.Context) {
+	m, ok := farm.RequireIrrigation(c)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "pumpId")
+	if !ok {
+		return
+	}
+	if err := h.svc.DeletePump(c, m.FarmID, m.UserID, id); err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+func (h *Handler) listZones(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermRead)
+	if !ok {
+		return
+	}
+	items, err := h.svc.ListZones(c, m.FarmID)
+	// can_control: app dùng để hiện nút bật/tắt và cấu hình (server vẫn kiểm tra lại).
+	respond(c, http.StatusOK, gin.H{"items": items, "can_control": m.CanIrrigate && m.Role != farm.RoleViewer}, err)
+}
+
+func (h *Handler) getZone(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermRead)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "zoneId")
+	if !ok {
+		return
+	}
+	z, err := h.svc.GetZone(c, m.FarmID, id)
+	if err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	runs, err := h.svc.ListRuns(c, m.FarmID, &id, 20)
+	respond(c, http.StatusOK, gin.H{"zone": z, "runs": runs}, err)
+}
+
+func (h *Handler) createZone(c *gin.Context) {
+	m, ok := farm.RequireIrrigation(c)
+	if !ok {
+		return
+	}
+	var in ZoneInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	z, err := h.svc.CreateZone(c, m.FarmID, m.UserID, in)
+	respond(c, http.StatusCreated, z, err)
+}
+
+func (h *Handler) updateZone(c *gin.Context) {
+	m, ok := farm.RequireIrrigation(c)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "zoneId")
+	if !ok {
+		return
+	}
+	var in ZoneInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	z, err := h.svc.UpdateZone(c, m.FarmID, m.UserID, id, in)
+	respond(c, http.StatusOK, z, err)
+}
+
+func (h *Handler) deleteZone(c *gin.Context) {
+	m, ok := farm.RequireIrrigation(c)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "zoneId")
+	if !ok {
+		return
+	}
+	if err := h.svc.DeleteZone(c, m.FarmID, m.UserID, id); err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	c.Status(http.StatusNoContent)
+}
+
+func (h *Handler) startZone(c *gin.Context) {
+	m, ok := farm.RequireIrrigation(c)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "zoneId")
+	if !ok {
+		return
+	}
+	var in StartInput
+	if c.Request.ContentLength > 0 && !httpx.Bind(c, &in) {
+		return
+	}
+	cmd, err := h.svc.StartZone(c, m.FarmID, m.UserID, id, in)
+	respond(c, http.StatusAccepted, cmd, err)
+}
+
+func (h *Handler) stopZone(c *gin.Context) {
+	m, ok := farm.RequireIrrigation(c)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "zoneId")
+	if !ok {
+		return
+	}
+	cmd, err := h.svc.StopZone(c, m.FarmID, m.UserID, id)
+	respond(c, http.StatusAccepted, cmd, err)
+}
+
+func (h *Handler) stopAll(c *gin.Context) {
+	m, ok := farm.RequireIrrigation(c)
+	if !ok {
+		return
+	}
+	cmds, err := h.svc.StopAll(c, m.FarmID, m.UserID)
+	respond(c, http.StatusAccepted, gin.H{"items": cmds}, err)
+}
+
+func (h *Handler) getCommand(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermRead)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "commandId")
+	if !ok {
+		return
+	}
+	cmd, err := h.svc.GetCommand(c, m.FarmID, id)
+	respond(c, http.StatusOK, cmd, err)
+}
+
+func (h *Handler) listRuns(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermRead)
+	if !ok {
+		return
+	}
+	zoneID, ok := optQueryUUID(c, "zone_id")
+	if !ok {
+		return
+	}
+	items, err := h.svc.ListRuns(c, m.FarmID, zoneID, 50)
+	respond(c, http.StatusOK, gin.H{"items": items}, err)
 }

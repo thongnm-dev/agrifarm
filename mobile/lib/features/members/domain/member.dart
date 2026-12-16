@@ -7,6 +7,7 @@ class Member {
     required this.role,
     required this.isMe,
     required this.version,
+    this.canControlIrrigation = false,
   });
 
   final String id;
@@ -16,6 +17,9 @@ class Member {
   final bool isMe;
   final int version;
 
+  /// Được bật/tắt bơm, van và cấu hình tưới (chủ trang trại luôn có, người chỉ xem không bao giờ có).
+  final bool canControlIrrigation;
+
   factory Member.fromJson(Map<String, dynamic> j) => Member(
     id: j['id'] as String,
     fullName: j['full_name'] as String? ?? '',
@@ -23,6 +27,7 @@ class Member {
     role: j['role'] as String,
     isMe: j['is_me'] as bool? ?? false,
     version: (j['version'] as num?)?.toInt() ?? 0,
+    canControlIrrigation: j['can_control_irrigation'] as bool? ?? false,
   );
 }
 

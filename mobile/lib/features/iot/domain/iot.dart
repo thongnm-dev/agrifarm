@@ -44,6 +44,9 @@ class IotDevice {
     this.blockName,
     this.firmware,
     this.lastSeenAt,
+    this.panelMode,
+    this.estop,
+    this.outputs = const [],
   });
 
   factory IotDevice.fromJson(Map<String, dynamic> j) => IotDevice(
@@ -59,6 +62,12 @@ class IotDevice {
     blockName: j['block_name'] as String?,
     firmware: j['firmware'] as String?,
     lastSeenAt: _time(j['last_seen_at']),
+    panelMode: j['panel_mode'] as String?,
+    estop: j['estop'] as bool?,
+    outputs: [
+      for (final o in (j['outputs'] as List? ?? const []).cast<Map<String, dynamic>>())
+        DeviceOutput(channel: o['ch'] as String, type: o['type'] as String, on: o['on'] as bool?),
+    ],
   );
 
   final String id;
@@ -74,7 +83,25 @@ class IotDevice {
   final String? firmware;
   final DateTime? lastSeenAt;
 
+  /// Công tắc tủ điện MANUAL/OFF/AUTO do bộ điều khiển báo; null với thiết bị chỉ đo.
+  final String? panelMode;
+  final bool? estop;
+  final List<DeviceOutput> outputs;
+
+  bool get isController => outputs.isNotEmpty;
+
   String get location => [orchardName, blockName].whereType<String>().join(' · ');
+}
+
+/// Đầu ra bơm/van của bộ điều khiển. [on] null khi chưa có trạng thái.
+class DeviceOutput {
+  const DeviceOutput({required this.channel, required this.type, this.on});
+  final String channel;
+  final String type;
+  final bool? on;
+
+  bool get isPump => type == 'PUMP';
+  bool get isValve => type == 'VALVE';
 }
 
 class SensorCalibration {

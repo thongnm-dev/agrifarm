@@ -24,6 +24,12 @@ type StatusMessage struct {
 	Firmware  string            `json:"fw"`
 	SampleSec int               `json:"sample_sec"`
 	Sensors   []announcedSensor `json:"sensors"`
+	// Phần điều khiển tưới (bộ điều khiển có relay): công tắc tủ điện, dừng khẩn cấp,
+	// danh sách đầu ra và trạng thái bật/tắt hiện tại. Gửi lại mỗi khi thay đổi.
+	Mode      *string           `json:"mode"`
+	EStop     *bool             `json:"estop"`
+	Actuators []announcedSensor `json:"actuators"`
+	Outputs   map[string]bool   `json:"outputs"`
 }
 
 // TelemetryMessage: topic af/v1/{serial}/telemetry, QoS 1.
@@ -98,14 +104,38 @@ func (in *Ingestor) HandleStatus(ctx context.Context, serial string, payload []b
 		if msg.Sensors != nil {
 			announced, _ = json.Marshal(msg.Sensors)
 		}
+		var actuators, outputs []byte
+		if msg.Actuators != nil {
+			actuators, _ = json.Marshal(validActuators(msg.Actuators))
+		}
+		if msg.Outputs != nil {
+			outputs, _ = json.Marshal(msg.Outputs)
+		}
+		mode := msg.Mode
+		if mode != nil && *mode != "AUTO" && *mode != "MANUAL" && *mode != "OFF" {
+			mode = nil
+		}
+		hasState := mode != nil || msg.EStop != nil || outputs != nil
 		if _, err := tx.Exec(ctx, `UPDATE devices SET online=$2, firmware=COALESCE($3, firmware),
 			sample_sec=COALESCE($4, sample_sec), announced=COALESCE($6, announced),
+			announced_outputs=COALESCE($7, announced_outputs), panel_mode=COALESCE($8, panel_mode),
+			estop=COALESCE($9, estop), outputs=COALESCE($10, outputs),
+			state_at=CASE WHEN $11 THEN $5 ELSE state_at END,
 			last_seen_at=CASE WHEN $2 THEN $5 ELSE last_seen_at END, updated_at=now() WHERE id=$1`,
-			d.id, msg.Online, fw, sample, now, announced); err != nil {
+			d.id, msg.Online, fw, sample, now, announced, actuators, mode, msg.EStop, outputs, hasState); err != nil {
 			return err
 		}
 		if d.farmID == nil {
 			return nil
+		}
+		// Van đã đóng mà nhật ký tưới vẫn mở (lỡ sự kiện RUN_END khi mất mạng): đóng theo trạng thái thật.
+		if msg.Outputs != nil {
+			if err := closeRunsByOutputs(ctx, tx, d.id, msg.Outputs, now); err != nil {
+				return err
+			}
+		}
+		if err := notify(ctx, tx, *d.farmID, "state"); err != nil {
+			return err
 		}
 		if d.online != msg.Online {
 			kind := "OFFLINE"
@@ -186,6 +216,9 @@ func (in *Ingestor) HandleTelemetry(ctx context.Context, serial string, payload 
 			if err := deviceEvent(ctx, tx, d, "ONLINE", nil); err != nil {
 				return err
 			}
+		}
+		if err := notify(ctx, tx, *d.farmID, "reading"); err != nil {
+			return err
 		}
 		for _, r := range msg.Readings {
 			raw := r.Raw
@@ -292,4 +325,28 @@ func evaluateAlerts(ctx context.Context, tx pgx.Tx, farmID uuid.UUID, s *sensorR
 		}
 	}
 	return nil
+}
+
+// Loại đầu ra của bộ điều khiển.
+const (
+	ActuatorPump  = "PUMP"
+	ActuatorValve = "VALVE"
+)
+
+func validActuators(list []announcedSensor) []announcedSensor {
+	out := []announcedSensor{}
+	for _, a := range list {
+		if channelRe.MatchString(a.Channel) && (a.Type == ActuatorPump || a.Type == ActuatorValve) {
+			out = append(out, a)
+		}
+	}
+	return out
+}
+
+// notify báo cho các kết nối WebSocket của trang trại rằng dữ liệu IoT vừa đổi (qua LISTEN/NOTIFY,
+// nên mọi instance API đều nhận, kể cả instance không giữ kết nối MQTT). Gửi khi transaction commit.
+func notify(ctx context.Context, tx pgx.Tx, farmID uuid.UUID, kind string) error {
+	b, _ := json.Marshal(map[string]string{"farm_id": farmID.String(), "kind": kind})
+	_, err := tx.Exec(ctx, `SELECT pg_notify('iot_events', $1)`, string(b))
+	return err
 }

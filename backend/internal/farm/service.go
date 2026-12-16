@@ -14,14 +14,16 @@ import (
 )
 
 type Farm struct {
-	ID        uuid.UUID `json:"id"`
-	Name      string    `json:"name"`
-	Currency  string    `json:"currency"`
-	Timezone  string    `json:"timezone"`
-	Role      Role      `json:"role"`
-	Version   int64     `json:"version"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID       uuid.UUID `json:"id"`
+	Name     string    `json:"name"`
+	Currency string    `json:"currency"`
+	Timezone string    `json:"timezone"`
+	Role     Role      `json:"role"`
+	// CanIrrigate: quyền điều khiển bơm/tưới là quyền riêng, chủ cấp cho từng người (ADR mục 5).
+	CanIrrigate bool      `json:"can_control_irrigation"`
+	Version     int64     `json:"version"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
 }
 
 type Service struct{ db *pgxpool.Pool }
@@ -51,6 +53,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 		case err == nil && owner == userID:
 			// Yêu cầu tạo được gửi lại: trả trang trại đã có.
 			f.Role = RoleOwner
+			f.CanIrrigate = true
 			return tx.QueryRow(ctx, `SELECT id, name, currency, timezone, version, created_at, updated_at
 				FROM farms WHERE id=$1`, id).Scan(&f.ID, &f.Name, &f.Currency, &f.Timezone, &f.Version, &f.CreatedAt, &f.UpdatedAt)
 		case err == nil:
@@ -65,6 +68,7 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 			return err
 		}
 		f.Role = RoleOwner
+		f.CanIrrigate = true
 		if _, err := tx.Exec(ctx, `INSERT INTO farm_members (id, farm_id, user_id, role, can_control_irrigation)
 			VALUES ($1,$2,$3,'OWNER',true)`, uuid.New(), id, userID); err != nil {
 			return err
@@ -99,7 +103,7 @@ func seedDefaults(ctx context.Context, tx pgx.Tx, farmID uuid.UUID) error {
 }
 
 func (s *Service) ListForUser(ctx context.Context, userID uuid.UUID) ([]Farm, error) {
-	rows, err := s.db.Query(ctx, `SELECT f.id, f.name, f.currency, f.timezone, fm.role, f.version, f.created_at, f.updated_at
+	rows, err := s.db.Query(ctx, `SELECT f.id, f.name, f.currency, f.timezone, fm.role, fm.can_control_irrigation, f.version, f.created_at, f.updated_at
 		FROM farms f JOIN farm_members fm ON fm.farm_id = f.id
 		WHERE fm.user_id=$1 AND fm.deleted_at IS NULL AND f.deleted_at IS NULL ORDER BY f.created_at`, userID)
 	if err != nil {
@@ -107,13 +111,13 @@ func (s *Service) ListForUser(ctx context.Context, userID uuid.UUID) ([]Farm, er
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Farm, error) {
 		var f Farm
-		err := r.Scan(&f.ID, &f.Name, &f.Currency, &f.Timezone, &f.Role, &f.Version, &f.CreatedAt, &f.UpdatedAt)
+		err := r.Scan(&f.ID, &f.Name, &f.Currency, &f.Timezone, &f.Role, &f.CanIrrigate, &f.Version, &f.CreatedAt, &f.UpdatedAt)
 		return f, err
 	})
 }
 
 func (s *Service) Get(ctx context.Context, m *Membership) (*Farm, error) {
-	f := Farm{Role: m.Role}
+	f := Farm{Role: m.Role, CanIrrigate: m.CanIrrigate}
 	err := s.db.QueryRow(ctx, `SELECT id, name, currency, timezone, version, created_at, updated_at
 		FROM farms WHERE id=$1 AND deleted_at IS NULL`, m.FarmID).
 		Scan(&f.ID, &f.Name, &f.Currency, &f.Timezone, &f.Version, &f.CreatedAt, &f.UpdatedAt)

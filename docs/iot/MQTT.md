@@ -36,11 +36,12 @@ Các mục ghi **[GIẢ ĐỊNH]** chờ chốt mẫu cảm biến và chu kỳ 
 | --- | --- | --- | --- | --- |
 | `af/v1/{serial}/status` | thiết bị → cloud | 1 | có | Trạng thái và danh sách kênh đo |
 | `af/v1/{serial}/telemetry` | thiết bị → cloud | 1 | không | Số đo |
-| `af/v1/{serial}/cmd` | cloud → thiết bị | 1 | không | Lệnh điều khiển (PR điều khiển tưới) |
-| `af/v1/{serial}/ack` | thiết bị → cloud | 1 | không | Xác nhận lệnh (PR điều khiển tưới) |
+| `af/v1/{serial}/cmd` | cloud → thiết bị | 1 | không | Lệnh bật/tắt tưới (mục 7) |
+| `af/v1/{serial}/ack` | thiết bị → cloud | 1 | không | Nhận hay từ chối lệnh (mục 7) |
+| `af/v1/{serial}/event` | thiết bị → cloud | 1 | không | Van thực sự mở/đóng (mục 7) |
 | `af/v1/{serial}/config` | cloud → thiết bị | 1 | có | Cấu hình luật tưới (PR luật tưới) |
 
-Thiết bị chỉ được gửi lên `status`, `telemetry` và `ack` của chính mình, và chỉ được đăng ký
+Thiết bị chỉ được gửi lên `status`, `telemetry`, `ack` và `event` của chính mình, và chỉ được đăng ký
 `cmd` và `config` của chính mình. Không được dùng ký tự đại diện `+` hoặc `#`.
 
 ### 3.1. status
@@ -123,7 +124,92 @@ Quy tắc:
 
 Phase này chỉ hiển thị cảnh báo trong app; thông báo đẩy chưa có.
 
-## 6. Thử khi chưa có phần cứng
+## 6. Điều khiển tưới: trạng thái tủ điện
+
+Bộ điều khiển có relay gửi thêm các trường sau trong `status`, và gửi lại `status` **mỗi khi**
+công tắc tủ điện, nút dừng khẩn cấp hoặc một đầu ra thay đổi:
+
+```json
+{
+  "online": true,
+  "mode": "AUTO",
+  "estop": false,
+  "actuators": [
+    {"ch": "pump1",  "type": "PUMP"},
+    {"ch": "valve1", "type": "VALVE"},
+    {"ch": "valve2", "type": "VALVE"}
+  ],
+  "outputs": {"pump1": false, "valve1": false, "valve2": false}
+}
+```
+
+- `mode`: vị trí công tắc Tay / Tắt / Tự động trên tủ điện (`MANUAL` | `OFF` | `AUTO`). App và luật
+  tưới chỉ được bật khi ở `AUTO`. Ở `MANUAL` và `OFF` thiết bị phải từ chối mọi lệnh START.
+- `estop`: nút dừng khẩn cấp vật lý. Khi nhấn, thiết bị tự đóng mọi van, tắt bơm và từ chối START.
+- `outputs`: trạng thái thật của từng relay. App chỉ hiện "Đang tưới" theo trường này hoặc theo
+  sự kiện `RUN_START`, không theo lệnh vừa gửi.
+- Nếu một vùng đang có lần tưới mở mà `outputs` báo van đã đóng, backend đóng lần tưới đó với lý
+  do `STATE_SYNC`.
+
+## 7. Lệnh tưới
+
+Lệnh **không bao giờ được xếp hàng**: app chỉ gửi khi có mạng, backend chỉ gửi khi bộ điều khiển
+đang trực tuyến. Thiết bị kết nối với clean session để không nhận lệnh cũ sau khi mất kết nối.
+
+### 7.1. cmd (cloud → thiết bị)
+
+```json
+{"cmd_id": "uuid", "action": "START", "valve": "valve1", "pump": "pump1",
+ "duration_sec": 600, "ttl_sec": 30, "max_liters": 800}
+{"cmd_id": "uuid", "action": "STOP", "valve": "valve1", "ttl_sec": 30}
+{"cmd_id": "uuid", "action": "STOP_ALL", "ttl_sec": 30}
+```
+
+Thiết bị phải tự kiểm tra lại trước khi chạy START, kể cả khi backend đã kiểm tra:
+
+1. Công tắc ở `AUTO` và không nhấn dừng khẩn cấp.
+2. Van có thật trên thiết bị, vùng chưa đang tưới.
+3. Số van đang mở trên bơm chưa đạt giới hạn khóa liên động.
+4. `duration_sec` trong khoảng cho phép của thiết bị.
+5. **Mở van trước, rồi mới chạy bơm.** Khi tắt: tắt bơm khi không còn van nào mở, rồi đóng van.
+6. Tự đếm giờ và tự tắt sau `duration_sec` (hoặc khi đủ `max_liters` nếu có đồng hồ nước),
+   **không phụ thuộc mạng**.
+
+### 7.2. ack (thiết bị → cloud)
+
+```json
+{"cmd_id": "uuid", "result": "ACCEPTED"}
+{"cmd_id": "uuid", "result": "REJECTED", "reason": "PANEL_NOT_AUTO"}
+```
+
+Gửi ngay khi nhận lệnh. Mã lý do từ chối: `PANEL_NOT_AUTO`, `ESTOP`, `INTERLOCK`, `ZONE_RUNNING`,
+`UNKNOWN_VALVE`, `DURATION`. Nếu backend không nhận được ack trong `ttl_sec` + 5 giây, lệnh chuyển
+`EXPIRED` (`NO_ACK`) và app báo thất bại; ack đến trễ sau đó vẫn được ghi lại.
+
+### 7.3. event (thiết bị → cloud)
+
+```json
+{"type": "RUN_START", "valve": "valve1", "cmd_id": "uuid"}
+{"type": "RUN_END", "valve": "valve1", "cmd_id": "uuid", "duration_sec": 600, "liters": 300, "reason": "DONE"}
+```
+
+- `RUN_START` không có `cmd_id` nghĩa là tưới tại tủ điện; backend ghi lần tưới nguồn `LOCAL`.
+- Lý do kết thúc: `DONE`, `STOPPED`, `ESTOP`, `PANEL`, `MAX_LITERS`, `POWER`.
+
+### 7.4. Giới hạn phía server
+
+Mỗi vùng có thời gian tối đa mỗi lần, tổng thời gian và số lần bật tối đa trong ngày (theo giờ Việt
+Nam), lượng nước tối đa tùy chọn. Mỗi bơm có số vùng được mở cùng lúc. Bơm và van của một vùng
+phải nằm trên cùng một bộ điều khiển. Quyền bật/tắt (`can_control_irrigation`) do chủ trang trại cấp
+riêng cho từng thành viên; người chỉ xem không bao giờ có.
+
+### 7.5. Cập nhật trực tiếp cho app
+
+App mở WebSocket `GET /api/v1/farms/{id}/iot/live` (header `Authorization`). Server gửi
+`{"kind": "hello"}` khi kết nối, sau đó `reading`, `state`, `command`, `run` mỗi khi có thay đổi; app
+tải lại dữ liệu liên quan. Mất WebSocket thì app vẫn tự tải lại mỗi 30 giây.
+
+## 8. Thử khi chưa có phần cứng
 
 ```sh
 cd deploy && docker compose --profile iot up -d      # cần MQTT_URL, MQTT_PASSWORD, EMQX_HOOK_SECRET trong .env
@@ -131,3 +217,7 @@ docker compose run --rm api provision-devices 1   # in serial, mã kích hoạt,
 # Kích hoạt thiết bị trong app, sau đó:
 cd backend && go run ./cmd/devicesim -broker tcp://localhost:1883 -serial AF-... -secret ... -interval 10s
 ```
+
+Bộ giả lập là một bộ điều khiển có `pump1`, `valve1`, `valve2`: nhận lệnh, gửi ack và sự kiện tưới
+(lưu lượng 30 lít/phút), độ ẩm đất tăng khi van mở. `-mode MANUAL` giả lập công tắc tủ điện ở vị trí
+Tay, `-max-open 2` cho phép mở 2 van cùng lúc.

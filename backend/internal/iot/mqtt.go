@@ -3,6 +3,7 @@ package iot
 import (
 	"context"
 	"crypto/subtle"
+	"errors"
 	"log/slog"
 	"net/http"
 	"os"
@@ -19,7 +20,7 @@ const TopicPrefix = "af/v1/"
 
 // Thiết bị chỉ được gửi lên topic của chính mình và chỉ nhận lệnh/cấu hình của chính mình (ADR-007: ACL theo topic).
 var (
-	devicePublish   = map[string]bool{"status": true, "telemetry": true, "ack": true}
+	devicePublish   = map[string]bool{"status": true, "telemetry": true, "ack": true, "event": true}
 	deviceSubscribe = map[string]bool{"cmd": true, "config": true}
 )
 
@@ -168,6 +169,8 @@ func (b *Bridge) topics() map[string]byte {
 	return map[string]byte{
 		"$share/" + b.cfg.Group + "/" + TopicPrefix + "+/status":    1,
 		"$share/" + b.cfg.Group + "/" + TopicPrefix + "+/telemetry": 1,
+		"$share/" + b.cfg.Group + "/" + TopicPrefix + "+/ack":       1,
+		"$share/" + b.cfg.Group + "/" + TopicPrefix + "+/event":     1,
 	}
 }
 
@@ -197,6 +200,23 @@ func (b *Bridge) Start(ctx context.Context) error {
 	return nil
 }
 
+// Publish gửi lệnh QoS 1 tới thiết bị. Lỗi khi broker chưa kết nối: lệnh tưới không bao giờ được xếp hàng chờ (ADR-016).
+func (b *Bridge) Publish(topic string, payload []byte) error {
+	if b.client == nil || !b.client.IsConnectionOpen() {
+		return errNotConnected
+	}
+	tok := b.client.Publish(topic, 1, false, payload)
+	if !tok.WaitTimeout(5 * time.Second) {
+		return errPublishTimeout
+	}
+	return tok.Error()
+}
+
+var (
+	errNotConnected   = errors.New("mqtt not connected")
+	errPublishTimeout = errors.New("mqtt publish timeout")
+)
+
 // Connected cho test chờ kết nối.
 func (b *Bridge) Connected() bool { return b.client != nil && b.client.IsConnectionOpen() }
 
@@ -213,6 +233,10 @@ func (b *Bridge) onMessage(_ mqtt.Client, m mqtt.Message) {
 		err = b.in.HandleStatus(ctx, serial, m.Payload())
 	case "telemetry":
 		_, err = b.in.HandleTelemetry(ctx, serial, m.Payload())
+	case "ack":
+		err = b.in.HandleAck(ctx, serial, m.Payload())
+	case "event":
+		err = b.in.HandleEvent(ctx, serial, m.Payload())
 	}
 	if err != nil {
 		b.log.Error("mqtt ingest", "serial", serial, "kind", kind, "error", err)

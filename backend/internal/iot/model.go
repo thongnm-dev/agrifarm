@@ -54,6 +54,19 @@ type Device struct {
 	LastSeenAt  *time.Time `json:"last_seen_at"`
 	ClaimedAt   *time.Time `json:"claimed_at"`
 	SensorCount int        `json:"sensor_count"`
+
+	// Bộ điều khiển tưới: trạng thái tủ điện và các đầu ra bơm/van thiết bị đã báo (nil/rỗng nếu không phải bộ điều khiển).
+	PanelMode *string        `json:"panel_mode"`
+	EStop     *bool          `json:"estop"`
+	StateAt   *time.Time     `json:"state_at"`
+	Outputs   []DeviceOutput `json:"outputs"`
+}
+
+// DeviceOutput là một đầu ra bơm/van; On nil khi chưa có trạng thái.
+type DeviceOutput struct {
+	Channel string `json:"ch"`
+	Type    string `json:"type"`
+	On      *bool  `json:"on"`
 }
 
 type Sensor struct {

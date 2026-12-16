@@ -35,6 +35,7 @@ const (
 type Service struct {
 	db  *pgxpool.Pool
 	now func() time.Time
+	pub Publisher
 }
 
 func NewService(db *pgxpool.Pool) *Service { return &Service{db: db, now: time.Now} }
@@ -161,7 +162,8 @@ func mustJSON(v any) []byte {
 
 const deviceSelect = `SELECT d.id, d.serial, d.kind, COALESCE(d.name, d.serial), d.orchard_id, o.name, d.block_id, b.name,
 	d.firmware, COALESCE(d.sample_sec, 0), d.online, d.last_seen_at, d.claimed_at,
-	(SELECT count(*) FROM sensors s WHERE s.device_id=d.id AND s.deleted_at IS NULL)
+	(SELECT count(*) FROM sensors s WHERE s.device_id=d.id AND s.deleted_at IS NULL),
+	d.panel_mode, d.estop, d.state_at, d.announced_outputs, d.outputs
 	FROM devices d LEFT JOIN orchards o ON o.id=d.orchard_id LEFT JOIN orchard_blocks b ON b.id=d.block_id`
 
 func (s *Service) scanDevices(rows pgx.Rows) ([]Device, error) {
@@ -170,10 +172,13 @@ func (s *Service) scanDevices(rows pgx.Rows) ([]Device, error) {
 	out := []Device{}
 	for rows.Next() {
 		var d Device
+		var announced, states []byte
 		if err := rows.Scan(&d.ID, &d.Serial, &d.Kind, &d.Name, &d.OrchardID, &d.OrchardName, &d.BlockID, &d.BlockName,
-			&d.Firmware, &d.SampleSec, &d.Online, &d.LastSeenAt, &d.ClaimedAt, &d.SensorCount); err != nil {
+			&d.Firmware, &d.SampleSec, &d.Online, &d.LastSeenAt, &d.ClaimedAt, &d.SensorCount,
+			&d.PanelMode, &d.EStop, &d.StateAt, &announced, &states); err != nil {
 			return nil, err
 		}
+		d.Outputs = deviceOutputs(announced, states)
 		d.Online = deviceOnline(d.Online, d.LastSeenAt, d.SampleSec, now)
 		if d.SampleSec == 0 {
 			d.SampleSec = defaultSampleSec
@@ -181,6 +186,22 @@ func (s *Service) scanDevices(rows pgx.Rows) ([]Device, error) {
 		out = append(out, d)
 	}
 	return out, rows.Err()
+}
+
+func deviceOutputs(announced, states []byte) []DeviceOutput {
+	var list []announcedSensor
+	_ = json.Unmarshal(announced, &list)
+	on := map[string]bool{}
+	_ = json.Unmarshal(states, &on)
+	out := make([]DeviceOutput, 0, len(list))
+	for _, a := range list {
+		o := DeviceOutput{Channel: a.Channel, Type: a.Type}
+		if v, ok := on[a.Channel]; ok {
+			o.On = &v
+		}
+		out = append(out, o)
+	}
+	return out
 }
 
 func (s *Service) ListDevices(ctx context.Context, farmID uuid.UUID) ([]Device, error) {

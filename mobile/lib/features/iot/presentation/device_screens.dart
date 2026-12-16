@@ -316,6 +316,21 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
                     ].join(' · '),
                     style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                   ),
+                  if (d.isController) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      d.estop == true
+                          ? 'Tủ điện: đang nhấn dừng khẩn cấp'
+                          : 'Công tắc tủ điện: ${d.panelMode == null ? 'chưa rõ' : d.panelMode == 'AUTO' ? 'Tự động' : d.panelMode == 'MANUAL' ? 'Tay' : 'Tắt'}',
+                    ),
+                    Text(
+                      [
+                        for (final o in d.outputs)
+                          '${o.isPump ? 'Bơm' : 'Van'} ${o.channel}: ${o.on == null ? 'chưa rõ' : o.on! ? 'bật' : 'tắt'}',
+                      ].join(' · '),
+                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                  ],
                 ]),
               ),
             ),

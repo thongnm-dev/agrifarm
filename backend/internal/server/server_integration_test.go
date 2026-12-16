@@ -31,6 +31,11 @@ func setup(t *testing.T) http.Handler {
 // setupWith cho phép chỉnh cấu hình và trả cả pool CSDL (dùng cho test IoT: cấp thiết bị, giả lập MQTT).
 func setupWith(t *testing.T, tweak func(*config.Config)) (http.Handler, *pgxpool.Pool) {
 	t.Helper()
+	return setupOpts(t, tweak, Options{})
+}
+
+func setupOpts(t *testing.T, tweak func(*config.Config), opts Options) (http.Handler, *pgxpool.Pool) {
+	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL not set")
@@ -53,7 +58,10 @@ func setupWith(t *testing.T, tweak func(*config.Config)) (http.Handler, *pgxpool
 	if tweak != nil {
 		tweak(&cfg)
 	}
-	return New(cfg, db, slog.New(slog.NewTextHandler(io.Discard, nil))), db
+	ctx, cancel := context.WithCancel(context.Background())
+	t.Cleanup(cancel) // chạy trước db.Close (LIFO): dừng bộ lắng nghe sự kiện IoT
+	opts.Context = ctx
+	return New(cfg, db, slog.New(slog.NewTextHandler(io.Discard, nil)), opts), db
 }
 
 type client struct {

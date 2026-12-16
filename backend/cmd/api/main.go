@@ -65,15 +65,17 @@ func run(log *slog.Logger) error {
 		return provision(ctx, db)
 	}
 
+	opts := server.Options{Context: ctx}
 	if cfg.MQTTURL != "" {
 		bridge := iot.NewBridge(iot.BridgeConfig{URL: cfg.MQTTURL, Username: cfg.MQTTUsername,
 			Password: cfg.MQTTPassword, Group: cfg.MQTTGroup}, iot.NewIngestor(db), log)
 		if err := bridge.Start(ctx); err != nil {
 			return err
 		}
+		opts.Publisher = bridge
 	}
 
-	srv := &http.Server{Addr: cfg.HTTPAddr, Handler: server.New(cfg, db, log), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: cfg.HTTPAddr, Handler: server.New(cfg, db, log, opts), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 15*time.Second)

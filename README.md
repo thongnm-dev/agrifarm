@@ -62,6 +62,6 @@ Migration nằm ở `backend/migrations/` (goose, nhúng vào binary) và chạy
 ## Tiến độ Phase 1c
 
 - [x] Giám sát: thêm thiết bị bằng serial + mã kích hoạt, nhận số đo qua MQTT/EMQX (xác thực và phân quyền topic qua hook HTTP), hiệu chuẩn độ ẩm đất 2 điểm, cảnh báo ngưỡng, màn IoT, lịch sử cảm biến, độ ẩm trên Tổng quan và vườn, bộ giả lập thiết bị
-- [ ] Vùng tưới, điều khiển bơm/van thủ công có khóa an toàn, cập nhật trực tiếp
+- [x] Vùng tưới, điều khiển bơm/van thủ công có khóa an toàn, quyền điều khiển tưới riêng, cập nhật trực tiếp qua WebSocket (chỉ dùng ở vườn thật sau khi nghiệm thu an toàn trên bàn thử)
 - [ ] Luật tưới tự động theo giai đoạn sinh trưởng, nhật ký tưới
 - [ ] Firmware ESP32 mẫu

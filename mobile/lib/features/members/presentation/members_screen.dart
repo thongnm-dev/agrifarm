@@ -55,14 +55,27 @@ class MembersScreen extends ConsumerWidget {
                 ListTile(
                   leading: CircleAvatar(child: Text(m.fullName.isEmpty ? '?' : m.fullName.characters.first)),
                   title: Text(m.isMe ? '${m.fullName} (bạn)' : m.fullName),
-                  subtitle: Text([roleLabels[m.role] ?? m.role, if (m.phone.isNotEmpty) m.phone].join(' · ')),
+                  subtitle: Text([
+                    roleLabels[m.role] ?? m.role,
+                    if (m.canControlIrrigation && m.role != 'OWNER') 'Được điều khiển tưới',
+                    if (m.phone.isNotEmpty) m.phone,
+                  ].join(' · ')),
                   trailing: manage && !m.isMe && m.role != 'OWNER'
                       ? PopupMenuButton<String>(
                           tooltip: 'Đổi vai trò hoặc gỡ',
-                          onSelected: (v) => v == 'remove' ? _remove(context, ref, m) : _changeRole(context, ref, m, v),
+                          onSelected: (v) => switch (v) {
+                            'remove' => _remove(context, ref, m),
+                            'irrigation' => _toggleIrrigation(context, ref, m),
+                            _ => _changeRole(context, ref, m, v),
+                          },
                           itemBuilder: (_) => [
                             for (final r in assignableRoles.keys)
                               if (r != m.role) PopupMenuItem(value: r, child: Text('Chuyển thành ${roleLabels[r]}')),
+                            if (m.role != 'VIEWER')
+                              PopupMenuItem(
+                                value: 'irrigation',
+                                child: Text(m.canControlIrrigation ? 'Thu quyền điều khiển tưới' : 'Cho phép điều khiển tưới'),
+                              ),
                             const PopupMenuItem(
                               value: 'remove',
                               child: Text('Gỡ khỏi trang trại', style: TextStyle(color: AppColors.error)),
@@ -95,6 +108,11 @@ class MembersScreen extends ConsumerWidget {
               const _Header('Quyền theo vai trò'),
               for (final e in {'OWNER': 'Toàn quyền, mời thành viên, gộp danh mục', ...assignableRoles}.entries)
                 ListTile(dense: true, title: Text(roleLabels[e.key]!), subtitle: Text(e.value)),
+              const ListTile(
+                dense: true,
+                title: Text('Điều khiển tưới'),
+                subtitle: Text('Cấp riêng cho từng người, kể cả quản lý. Người chỉ xem không được cấp.'),
+              ),
               if (farm.role != 'OWNER') ...[
                 const Divider(),
                 ListTile(
@@ -155,6 +173,27 @@ class MembersScreen extends ConsumerWidget {
       ref,
       () => ref.read(membersRepositoryProvider).changeRole(farm.id, m, role),
       'Đã chuyển ${m.fullName} thành ${roleLabels[role]}',
+    );
+  }
+
+  /// Quyền bật/tắt bơm tách khỏi vai trò (ADR-009): chủ trang trại cấp riêng cho từng người.
+  Future<void> _toggleIrrigation(BuildContext context, WidgetRef ref, Member m) async {
+    final allow = !m.canControlIrrigation;
+    if (allow) {
+      final ok = await _confirm(
+        context,
+        'Cho ${m.fullName} điều khiển tưới?',
+        'Người này bật/tắt được máy bơm, van và sửa cấu hình vùng tưới từ điện thoại.',
+        'Cho phép',
+      );
+      if (!ok || !context.mounted) return;
+    }
+    final farm = ref.read(currentFarmProvider);
+    await _run(
+      context,
+      ref,
+      () => ref.read(membersRepositoryProvider).setIrrigation(farm.id, m.id, allow),
+      allow ? 'Đã cho ${m.fullName} điều khiển tưới' : 'Đã thu quyền điều khiển tưới của ${m.fullName}',
     );
   }
 

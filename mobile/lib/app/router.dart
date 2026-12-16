@@ -21,6 +21,7 @@ import '../features/harvest/presentation/harvest_form_screen.dart';
 import '../features/iot/presentation/device_screens.dart';
 import '../features/iot/presentation/iot_screen.dart';
 import '../features/iot/presentation/sensor_screens.dart';
+import '../features/iot/presentation/zone_screens.dart';
 import '../features/members/presentation/members_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/orchard/presentation/block_form_screen.dart';
@@ -126,6 +127,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/iot/devices', builder: (_, _) => const DevicesScreen()),
       GoRoute(path: '/iot/devices/new', builder: (_, _) => const DeviceClaimScreen()),
       GoRoute(path: '/iot/devices/:id', builder: (_, s) => DeviceDetailScreen(deviceId: s.pathParameters['id']!)),
+      GoRoute(path: '/iot/pumps', builder: (_, _) => const PumpsScreen()),
+      GoRoute(path: '/iot/pumps/new', builder: (_, _) => const PumpFormScreen()),
+      GoRoute(path: '/iot/pumps/:id/edit', builder: (_, s) => PumpFormScreen(pumpId: s.pathParameters['id'])),
+      GoRoute(path: '/iot/zones/new', builder: (_, _) => const ZoneFormScreen()),
+      GoRoute(path: '/iot/zones/:id', builder: (_, s) => ZoneDetailScreen(zoneId: s.pathParameters['id']!)),
+      GoRoute(path: '/iot/zones/:id/edit', builder: (_, s) => ZoneFormScreen(zoneId: s.pathParameters['id'])),
       GoRoute(path: '/iot/sensors/:id', builder: (_, s) => SensorHistoryScreen(sensorId: s.pathParameters['id']!)),
       GoRoute(
         path: '/iot/sensors/:id/settings',
