@@ -99,3 +99,15 @@ final extendedReportProvider = FutureProvider.autoDispose.family<Cached<Map<Stri
       .watch(financeRepositoryProvider)
       .cachedGet(_cacheKey('ext-${k.kind}', farm.id, scope), '/farms/${farm.id}/reports/${k.kind}', query: _query(scope));
 });
+
+/// Phân tích mùa vụ (Phase 5): nhiều mùa vụ kèm chỉ số, thay đổi so với vụ trước và bình quân.
+final seasonAnalyticsProvider = FutureProvider.autoDispose.family<Cached<Map<String, dynamic>>?, String?>((ref, orchardId) {
+  final farm = ref.watch(currentFarmProvider);
+  return ref
+      .watch(financeRepositoryProvider)
+      .cachedGet(
+        'season-analytics:${farm.id}:${orchardId ?? 'all'}',
+        '/farms/${farm.id}/analytics/seasons',
+        query: {'orchard_id': ?orchardId},
+      );
+});

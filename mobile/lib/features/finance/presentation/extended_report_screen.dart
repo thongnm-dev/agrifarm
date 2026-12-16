@@ -8,6 +8,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../domain/finance.dart';
+import 'charts.dart';
 import 'finance_providers.dart';
 import 'finance_widgets.dart';
 import 'report_screen.dart' show compactVnd;
@@ -49,9 +50,9 @@ class _ExtendedReportScreenState extends ConsumerState<ExtendedReportScreen> {
                   context,
                   ref,
                   path: '/farms/${farm.id}/exports/extended-report',
-                  query: {'period': _period.code},
+                  query: {'period': _period.code, 'orchard_id': ?_orchardId},
                   format: f,
-                  fallbackName: 'bao-cao-mo-rong',
+                  fallbackName: _orchardId == null ? 'bao-cao-mo-rong' : 'bao-cao-mo-rong-vuon',
                 );
               },
             ),
@@ -185,7 +186,30 @@ List<Widget> _orchardsBody(BuildContext context, Map<String, dynamic> r) {
       'Xếp theo lợi nhuận trên mỗi ha, cao nhất trước. Chi phí đã gồm phần chi phí chung được phân bổ.',
       style: _muted,
     ),
-    const SizedBox(height: 8),
+    const SizedBox(height: 12),
+    Text('Lợi nhuận trên mỗi ha', style: _title(context)),
+    const SizedBox(height: 6),
+    HBarChart(
+      items: [
+        for (final o in items)
+          if (o['profit_per_ha'] != null)
+            BarItem(o['name'] as String, money(o['profit_per_ha']), compactVnd(money(o['profit_per_ha']))),
+      ],
+    ),
+    const SizedBox(height: 12),
+    Text('Giá thành mỗi kg', style: _title(context)),
+    const SizedBox(height: 6),
+    HBarChart(
+      color: expenseColor,
+      items: [
+        for (final o in items)
+          if (o['cost_per_kg'] != null)
+            BarItem(o['name'] as String, money(o['cost_per_kg']), '${formatVnd(money(o['cost_per_kg']))}/kg'),
+      ],
+      reference: total?['cost_per_kg'] == null ? null : money(total!['cost_per_kg']),
+      referenceLabel: total?['cost_per_kg'] == null ? null : 'Cả trang trại: ${formatVnd(money(total!['cost_per_kg']))}/kg',
+    ),
+    const SizedBox(height: 12),
     ...items.map(card),
     if (total != null) card(total),
   ];
@@ -200,6 +224,14 @@ List<Widget> _materialsBody(BuildContext context, Map<String, dynamic> r) {
     if (cats.isNotEmpty) ...[
       const SizedBox(height: 12),
       Text('Theo nhóm', style: _title(context)),
+      const SizedBox(height: 6),
+      HBarChart(
+        color: expenseColor,
+        items: [
+          for (final c in cats)
+            BarItem(c['name'] as String, money(c['amount_vnd']), '${formatNumber(money(c['percent']))}%'),
+        ],
+      ),
       for (final c in cats)
         _kv(c['name'] as String, '${formatVnd(money(c['amount_vnd']))} · ${formatNumber(money(c['percent']))}%'),
     ],
@@ -232,6 +264,18 @@ List<Widget> _laborBody(BuildContext context, Map<String, dynamic> r) {
     _kv('Tiền công', formatVnd(money(r['amount_vnd']))),
     _kv('Bình quân một công', _opt(r['avg_rate_vnd'], formatVnd)),
     const Text('Từ các công việc đã xác nhận. Công việc làm cho nhiều vườn được chia theo diện tích.', style: _muted),
+    if (_list(r['by_activity_type']).isNotEmpty) ...[
+      const SizedBox(height: 12),
+      Text('Ngày công theo loại công việc', style: _title(context)),
+      const SizedBox(height: 6),
+      HBarChart(
+        color: costPartColors[1],
+        items: [
+          for (final g in _list(r['by_activity_type']))
+            BarItem(g['name'] as String, money(g['workdays']), '${formatNumber(money(g['workdays']))} công'),
+        ],
+      ),
+    ],
     for (final (label, key) in [
       ('Theo vườn', 'by_orchard'),
       ('Theo loại công việc', 'by_activity_type'),
@@ -262,6 +306,29 @@ List<Widget> _salesBody(BuildContext context, Map<String, dynamic> r) {
     if ((r['lump_sum_count'] ?? 0) as num > 0)
       _kv('Trong đó bán bao vườn', '${r['lump_sum_count']} phiếu · ${formatVnd(money(r['lump_sum_vnd']))}'),
     const Text('Giá bình quân/kg chỉ tính phiếu bán theo cân, không gồm bán bao vườn.', style: _muted),
+    if (_list(r['by_grade']).any((g) => g['avg_price_per_kg'] != null)) ...[
+      const SizedBox(height: 12),
+      Text('Giá bình quân theo loại', style: _title(context)),
+      const SizedBox(height: 6),
+      HBarChart(
+        items: [
+          for (final g in _list(r['by_grade']))
+            if (g['avg_price_per_kg'] != null)
+              BarItem(g['name'] as String, money(g['avg_price_per_kg']), '${formatVnd(money(g['avg_price_per_kg']))}/kg'),
+        ],
+      ),
+    ],
+    if (_list(r['monthly']).isNotEmpty) ...[
+      const SizedBox(height: 12),
+      Text('Tiền bán theo tháng', style: _title(context)),
+      const SizedBox(height: 6),
+      HBarChart(
+        items: [
+          for (final g in _list(r['monthly']))
+            BarItem(g['name'] as String, money(g['amount_vnd']), compactVnd(money(g['amount_vnd']))),
+        ],
+      ),
+    ],
     for (final (label, key) in [('Theo người mua', 'by_buyer'), ('Theo loại', 'by_grade'), ('Theo tháng', 'monthly')])
       if (_list(r[key]).isNotEmpty) ...[
         const SizedBox(height: 12),

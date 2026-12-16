@@ -26,7 +26,18 @@ class SeasonListScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final data = ref.watch(seasonsProvider(orchardId));
     return Scaffold(
-      appBar: AppBar(title: const Text('Báo cáo mùa vụ')),
+      appBar: AppBar(
+        title: const Text('Báo cáo mùa vụ'),
+        actions: [
+          IconButton(
+            tooltip: 'So sánh mùa vụ',
+            icon: const Icon(Icons.insights_outlined),
+            onPressed: () => context.push(
+              Uri(path: '/analytics/seasons', queryParameters: {'orchard': ?orchardId}).toString(),
+            ),
+          ),
+        ],
+      ),
       body: data.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('$e')),

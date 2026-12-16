@@ -118,23 +118,28 @@ func (h *Handler) financeReport(c *gin.Context) {
 	send(c, doc, file)
 }
 
-// extendedReport: báo cáo mở rộng của cả trang trại (bảng so sánh vườn luôn gồm mọi vườn).
+// extendedReport: báo cáo mở rộng cả trang trại, hoặc một vườn khi có orchard_id (Phase 5).
 func (h *Handler) extendedReport(c *gin.Context) {
 	m, ok := farm.Require(c, farm.PermViewFinance)
 	if !ok {
 		return
 	}
-	sc, err := h.fin.ResolveScope(c, m.FarmID, nil, c.Query("period"), c.Query("from"), c.Query("to"))
+	orchard, ok := optID(c, "orchard_id")
+	if !ok {
+		return
+	}
+	sc, err := h.fin.ResolveScope(c, m.FarmID, orchard, c.Query("period"), c.Query("from"), c.Query("to"))
 	if err != nil {
 		httpx.Abort(c, err)
 		return
 	}
-	var farmName string
-	if err := h.svc.db.QueryRow(c, `SELECT name FROM farms WHERE id=$1`, m.FarmID).Scan(&farmName); err != nil {
+	var farmName, scopeName string
+	if err := h.svc.db.QueryRow(c, `SELECT f.name, COALESCE((SELECT name FROM orchards WHERE id=$2 AND farm_id=f.id), 'Tất cả vườn')
+		FROM farms f WHERE f.id=$1`, m.FarmID, orchard).Scan(&farmName, &scopeName); err != nil {
 		httpx.Abort(c, err)
 		return
 	}
-	doc, file, err := ExtendedReport(c, h.fin, farmName, m.FarmID, sc)
+	doc, file, err := ExtendedReport(c, h.fin, farmName, scopeName, m.FarmID, sc)
 	if err != nil {
 		httpx.Abort(c, err)
 		return

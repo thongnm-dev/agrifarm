@@ -18,6 +18,7 @@ import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/finance/presentation/allocation_screen.dart';
 import '../features/finance/presentation/finance_screen.dart';
 import '../features/finance/presentation/extended_report_screen.dart';
+import '../features/finance/presentation/season_analytics_screen.dart';
 import '../features/finance/presentation/report_screen.dart';
 import '../features/finance/presentation/season_screens.dart';
 import '../features/finance/presentation/transaction_form_screen.dart';
@@ -132,6 +133,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/finance/report', builder: (_, _) => const FinanceReportScreen()),
       GoRoute(path: '/finance/extended', builder: (_, _) => const ExtendedReportScreen()),
+      GoRoute(
+        path: '/analytics/seasons',
+        builder: (_, s) => SeasonAnalyticsScreen(orchardId: s.uri.queryParameters['orchard']),
+      ),
       GoRoute(
         path: '/ledgers',
         builder: (_, s) => LedgerScreen(initialSide: s.uri.queryParameters['side'] ?? LedgerSide.receivables),
