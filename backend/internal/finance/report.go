@@ -23,13 +23,16 @@ type Summary struct {
 	ProfitVND       decimal.Decimal  `json:"profit_vnd"`
 	StockPurchase   *decimal.Decimal `json:"stock_purchase_vnd"`
 	DraftCount      int              `json:"draft_count"`
+	// Khi xem một vườn: phần chi phí chung được phân bổ (đã nằm trong OtherExpense) và cơ sở phân bổ.
+	AllocatedVND    *decimal.Decimal `json:"allocated_vnd,omitempty"`
+	AllocationBasis []string         `json:"allocation_basis,omitempty"`
 }
 
 func (s *Service) Summary(ctx context.Context, farmID uuid.UUID, sc *Scope) (*Summary, error) {
 	out := &Summary{Scope: sc}
 	w, wa := sc.where("f")
 	cond, args := bind(w, wa, []any{farmID})
-	rows, err := s.db.Query(ctx, `SELECT f.kind, f.category, sum(f.amount_vnd) FROM financial_transactions f
+	rows, err := s.db.Query(ctx, `SELECT f.kind, f.category, sum(f.amount_vnd) FROM `+ledgerSQL+` f
 		WHERE f.farm_id=$1 AND f.status='CONFIRMED' AND f.deleted_at IS NULL AND f.kind <> 'STOCK_PURCHASE' AND `+cond+`
 		GROUP BY f.kind, f.category`, args...)
 	if err != nil {
@@ -61,6 +64,16 @@ func (s *Service) Summary(ctx context.Context, farmID uuid.UUID, sc *Scope) (*Su
 	}
 	out.ExpenseVND = out.MaterialVND.Add(out.LaborVND).Add(out.OtherExpenseVND)
 	out.ProfitVND = out.RevenueVND.Sub(out.ExpenseVND)
+	if sc.OrchardID != nil {
+		amt, bases, err := s.allocatedFor(ctx, farmID, *sc.OrchardID, sc)
+		if err != nil {
+			return nil, err
+		}
+		out.AllocatedVND = &amt
+		for _, b := range bases {
+			out.AllocationBasis = append(out.AllocationBasis, basisLabel(b))
+		}
+	}
 	// Mua nhập kho là cấp trang trại: chỉ hiển thị khi xem tất cả vườn.
 	if sc.OrchardID == nil {
 		var sp decimal.Decimal
@@ -133,7 +146,7 @@ func (s *Service) Report(ctx context.Context, farmID uuid.UUID, sc *Scope) (*Rep
 	c, a := bind(cond, args, base)
 	rows, err := s.db.Query(ctx, `SELECT CASE WHEN f.category='MATERIAL' THEN 'MATERIAL:' || COALESCE(pc.code, pc.id::text) ELSE f.category END,
 		CASE WHEN f.category='MATERIAL' THEN COALESCE(pc.name, 'Vật tư') ELSE f.category END, sum(f.amount_vnd)
-		FROM financial_transactions f
+		FROM `+ledgerSQL+` f
 		LEFT JOIN inventory_transactions it ON f.source_type='inventory_txn' AND it.id=f.source_id
 		LEFT JOIN products p ON p.id=it.product_id
 		LEFT JOIN product_categories pc ON pc.id=p.category_id
@@ -159,12 +172,12 @@ func (s *Service) Report(ctx context.Context, farmID uuid.UUID, sc *Scope) (*Rep
 	}
 	r.ByCategory = topCategories(r.ByCategory, r.ExpenseVND)
 
-	// Theo vườn (chỉ khi xem tất cả vườn). Khoản không gắn vườn là "Chung trang trại" (phân bổ ở 1b).
+	// Theo vườn (chỉ khi xem tất cả vườn). Khoản chung đã phân bổ nằm trong từng vườn; còn lại là "Chi phí chung chưa phân bổ".
 	if sc.OrchardID == nil {
 		c, a := bind(cond, args, base)
-		rows, err := s.db.Query(ctx, `SELECT f.orchard_id, COALESCE(o.name, 'Chung trang trại'),
+		rows, err := s.db.Query(ctx, `SELECT f.orchard_id, COALESCE(o.name, 'Chi phí chung chưa phân bổ'),
 			COALESCE(sum(f.amount_vnd) FILTER (WHERE f.kind='EXPENSE'), 0), COALESCE(sum(f.amount_vnd) FILTER (WHERE f.kind='REVENUE'), 0)
-			FROM financial_transactions f LEFT JOIN orchards o ON o.id=f.orchard_id
+			FROM `+ledgerSQL+` f LEFT JOIN orchards o ON o.id=f.orchard_id
 			WHERE f.farm_id=$1 AND f.status='CONFIRMED' AND f.deleted_at IS NULL AND f.kind <> 'STOCK_PURCHASE' AND `+c+`
 			GROUP BY f.orchard_id, o.name ORDER BY f.orchard_id IS NULL, o.name`, a...)
 		if err != nil {
@@ -188,7 +201,7 @@ func (s *Service) Report(ctx context.Context, farmID uuid.UUID, sc *Scope) (*Rep
 
 // topCategories giữ 5 nhóm lớn nhất, gộp phần còn lại vào "Khác", và tính phần trăm.
 func topCategories(items []CategoryAmount, total decimal.Decimal) []CategoryAmount {
-	sort.SliceStable(items, func(i, j int) bool { return items[i].AmountVND.GreaterThan(items[j].AmountVND) })
+	sortByAmount(items)
 	if len(items) > maxCategories {
 		rest := CategoryAmount{Key: "REST", Name: "Khác"}
 		for _, it := range items[maxCategories-1:] {
@@ -223,7 +236,7 @@ func (s *Service) Monthly(ctx context.Context, farmID uuid.UUID, sc *Scope) ([]M
 	}
 	cond, args := sc.where("f")
 	c, a := bind(cond, args, []any{farmID})
-	rows, err := s.db.Query(ctx, `SELECT to_char(f.occurred_on, 'YYYY-MM'), f.kind, sum(f.amount_vnd) FROM financial_transactions f
+	rows, err := s.db.Query(ctx, `SELECT to_char(f.occurred_on, 'YYYY-MM'), f.kind, sum(f.amount_vnd) FROM `+ledgerSQL+` f
 		WHERE f.farm_id=$1 AND f.status='CONFIRMED' AND f.deleted_at IS NULL AND f.kind IN ('EXPENSE','REVENUE') AND `+c+`
 		GROUP BY 1, 2`, a...)
 	if err != nil {
@@ -250,4 +263,8 @@ func (s *Service) Monthly(ctx context.Context, farmID uuid.UUID, sc *Scope) ([]M
 		points = []MonthPoint{}
 	}
 	return points, rows.Err()
+}
+
+func sortByAmount(items []CategoryAmount) {
+	sort.SliceStable(items, func(i, j int) bool { return items[i].AmountVND.GreaterThan(items[j].AmountVND) })
 }

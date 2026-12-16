@@ -12,8 +12,10 @@ import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
+import '../features/finance/presentation/allocation_screen.dart';
 import '../features/finance/presentation/finance_screen.dart';
 import '../features/finance/presentation/report_screen.dart';
+import '../features/finance/presentation/season_screens.dart';
 import '../features/finance/presentation/transaction_form_screen.dart';
 import '../features/harvest/presentation/harvest_form_screen.dart';
 import '../features/iot/presentation/iot_screen.dart';
@@ -65,6 +67,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: '/sync', builder: (_, _) => const SyncStatusScreen()),
       GoRoute(path: '/settings/members', builder: (_, _) => const MembersScreen()),
+      GoRoute(path: '/settings/allocation', builder: (_, _) => const AllocationScreen()),
+      GoRoute(path: '/seasons', builder: (_, s) => SeasonListScreen(orchardId: s.uri.queryParameters['orchard'])),
+      GoRoute(path: '/seasons/:id', builder: (_, s) => SeasonReportScreen(cycleId: s.pathParameters['id']!)),
       GoRoute(path: '/settings/duplicates', builder: (_, _) => const DuplicateProductsScreen()),
       GoRoute(
         path: '/notifications',

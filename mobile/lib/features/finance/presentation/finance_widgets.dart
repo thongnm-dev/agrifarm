@@ -124,8 +124,10 @@ class SummaryCard extends StatelessWidget {
 
 /// Biểu đồ cột theo tháng: chi phí (cam) và doanh thu (xanh). Chạm cột để xem số chính xác.
 class MonthBars extends StatefulWidget {
-  const MonthBars({super.key, required this.points});
+  const MonthBars({super.key, required this.points, this.expenseLabel = 'Chi phí (đã dùng)', this.revenueLabel = 'Doanh thu'});
   final List<MonthPoint> points;
+  final String expenseLabel;
+  final String revenueLabel;
 
   @override
   State<MonthBars> createState() => _MonthBarsState();
@@ -189,11 +191,11 @@ class _MonthBarsState extends State<MonthBars> {
             style: const TextStyle(fontWeight: FontWeight.w600),
           )
         else
-          const Row(
+          Row(
             children: [
-              _Legend(color: expenseColor, label: 'Chi phí (đã dùng)'),
-              SizedBox(width: 16),
-              _Legend(color: revenueColor, label: 'Doanh thu'),
+              _Legend(color: expenseColor, label: widget.expenseLabel),
+              const SizedBox(width: 16),
+              _Legend(color: revenueColor, label: widget.revenueLabel),
             ],
           ),
       ],

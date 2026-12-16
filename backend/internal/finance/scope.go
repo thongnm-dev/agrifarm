@@ -70,6 +70,10 @@ func (s *Service) ResolveScope(ctx context.Context, farmID uuid.UUID, orchardID 
 			return nil, err
 		}
 	}
+	// Mọi báo cáo đi qua đây: phân bổ khoản chi chung mới xác nhận trước khi tổng hợp.
+	if err := s.AllocatePending(ctx, farmID); err != nil {
+		return nil, err
+	}
 	now := s.now().In(dbutil.VNLocation)
 	today := now.Format(time.DateOnly)
 	sc := &Scope{OrchardID: orchardID, Period: period, To: today}

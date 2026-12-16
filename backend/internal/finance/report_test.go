@@ -47,3 +47,23 @@ func TestCategoryName(t *testing.T) {
 		t.Fatal("manual category rules")
 	}
 }
+
+func TestSplitKeepsTotal(t *testing.T) {
+	d := decimal.RequireFromString
+	parts := split(d("1000000"), []decimal.Decimal{d("33.3333"), d("33.3333"), d("33.3334")})
+	sum := decimal.Zero
+	for _, p := range parts {
+		sum = sum.Add(p)
+		if !p.Equal(p.Round(0)) {
+			t.Fatalf("part not rounded to VND: %s", p)
+		}
+	}
+	if !sum.Equal(d("1000000")) {
+		t.Fatalf("sum = %s", sum)
+	}
+	// Vườn tỷ lệ 0 không nhận phần nào, phần lẻ dồn vào vườn cuối có tỷ lệ dương.
+	parts = split(d("100"), []decimal.Decimal{d("50"), d("50"), d("0")})
+	if !parts[1].Equal(d("50")) || !parts[2].IsZero() {
+		t.Fatalf("parts = %v", parts)
+	}
+}

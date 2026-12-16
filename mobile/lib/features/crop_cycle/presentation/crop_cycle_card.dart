@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -61,6 +62,17 @@ class CropCycleCard extends ConsumerWidget {
             if (open.currentStageExpectedEnd != null)
               Text('Dự kiến kết thúc ${formatDate(open.currentStageExpectedEnd!)}'),
             const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                if (canSeeMoney(ref.watch(currentFarmProvider).role))
+                  TextButton.icon(
+                    onPressed: () => context.push('/seasons/${open.id}'),
+                    icon: const Icon(Icons.assessment_outlined),
+                    label: const Text('Báo cáo vụ'),
+                  ),
+              ],
+            ),
             if (manage)
             Align(
               alignment: Alignment.centerRight,

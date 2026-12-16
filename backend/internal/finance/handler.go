@@ -26,7 +26,75 @@ func (h *Handler) Register(g *gin.RouterGroup) {
 	g.POST("/finance/transactions/:txnId/cancel", h.cancel)
 	g.GET("/finance/summary", h.summary)
 	g.GET("/finance/report", h.report)
+	g.GET("/finance/cashflow", h.cashflow)
+	g.GET("/finance/seasons", h.seasons)
+	g.GET("/finance/seasons/:cycleId", h.season)
+	g.GET("/finance/allocation", h.allocation)
+	g.PUT("/finance/allocation", h.updateAllocation)
 	g.GET("/dashboard", h.dashboard)
+}
+
+func (h *Handler) cashflow(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	sc, ok := h.scope(c, m)
+	if !ok {
+		return
+	}
+	r, err := h.svc.CashFlow(c, m.FarmID, sc)
+	respond(c, http.StatusOK, r, err)
+}
+
+func (h *Handler) seasons(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	orchard, ok := optUUID(c, "orchard_id")
+	if !ok {
+		return
+	}
+	items, err := h.svc.Seasons(c, m.FarmID, orchard)
+	respond(c, http.StatusOK, gin.H{"items": items}, err)
+}
+
+func (h *Handler) season(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	id, err := uuid.Parse(c.Param("cycleId"))
+	if err != nil {
+		httpx.Abort(c, httpx.ErrNotFound)
+		return
+	}
+	r, err := h.svc.SeasonReport(c, m.FarmID, id)
+	respond(c, http.StatusOK, r, err)
+}
+
+func (h *Handler) allocation(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	st, err := h.svc.AllocationSettings(c, m.FarmID)
+	respond(c, http.StatusOK, st, err)
+}
+
+// updateAllocation: đổi cách phân bổ làm đổi số báo cáo nên chỉ chủ trang trại được làm.
+func (h *Handler) updateAllocation(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermManageFarm)
+	if !ok {
+		return
+	}
+	var in AllocationInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	st, err := h.svc.UpdateAllocation(c, m.FarmID, m.UserID, in)
+	respond(c, http.StatusOK, st, err)
 }
 
 func optUUID(c *gin.Context, key string) (*uuid.UUID, bool) {

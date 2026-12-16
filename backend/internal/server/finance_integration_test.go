@@ -127,7 +127,9 @@ func TestHarvestSaleFinanceFlow(t *testing.T) {
 		t.Fatalf("draft count %v", sum["draft_count"])
 	}
 	sa := c.do("GET", base+"/finance/summary?orchard_id="+aID, nil, http.StatusOK)
-	expect(t, "orchard A expense", sa["expense_vnd"], "1320000")
+	// Một vườn duy nhất nên toàn bộ tiền điện chung (1.200.000) được phân bổ cho Vườn A (Phase 1b).
+	expect(t, "orchard A expense", sa["expense_vnd"], "2520000")
+	expect(t, "orchard A allocated", sa["allocated_vnd"], "1200000")
 	if sa["stock_purchase_vnd"] != nil {
 		t.Fatalf("stock purchase is farm-level, got %v", sa["stock_purchase_vnd"])
 	}
@@ -140,7 +142,10 @@ func TestHarvestSaleFinanceFlow(t *testing.T) {
 	expect(t, "labor share", find(t, bc, "name", "Nhân công")["percent"], "11.9")
 	bo := rep["by_orchard"].([]any)
 	expect(t, "orchard A revenue", find(t, bo, "name", "Vườn A")["revenue_vnd"], "97000000")
-	expect(t, "farm-level expense", find(t, bo, "name", "Chung trang trại")["expense_vnd"], "1200000")
+	expect(t, "orchard A expense incl. allocation", find(t, bo, "name", "Vườn A")["expense_vnd"], "2520000")
+	if len(bo) != 1 {
+		t.Fatalf("no unallocated farm-level row expected, got %v", bo)
+	}
 	dec := find(t, rep["monthly"].([]any), "month", "2026-12")
 	expect(t, "december expense", dec["expense_vnd"], "2520000")
 
@@ -165,6 +170,31 @@ func TestHarvestSaleFinanceFlow(t *testing.T) {
 	lst := c.do("GET", base+"/finance/transactions?period=season&kind=EXPENSE", nil, http.StatusOK)
 	if n := len(lst["items"].([]any)); n != 5 {
 		t.Fatalf("expected 5 expense rows (2 material, 1 labor, electricity, fuel draft), got %d", n)
+	}
+
+	// Dòng tiền: chi = mua nhập kho + nhân công + điện (vật tư xuất dùng không phải dòng tiền);
+	// thu = các lần thanh toán của phiếu bán; còn phải thu 17.000.000.
+	cf := c.do("GET", base+"/finance/cashflow", nil, http.StatusOK)
+	expect(t, "cash out", cf["out_vnd"], "14200000")
+	expect(t, "cash in", cf["in_vnd"], "80000000")
+	expect(t, "net", cf["net_vnd"], "65800000")
+	expect(t, "receivable", cf["receivable_vnd"], "17000000")
+	expect(t, "stock purchase out", find(t, cf["out"].([]any), "key", "STOCK_PURCHASE")["amount_vnd"], "12700000")
+	cfDec := find(t, cf["monthly"].([]any), "month", "2026-12")
+	expect(t, "december cash in", cfDec["in_vnd"], "80000000")
+
+	// Báo cáo mùa vụ: 1.100 kg, chi 2.520.000 → giá thành 2.291 đ/kg; chưa có vụ trước.
+	sr := c.do("GET", base+"/finance/seasons/"+cyID, nil, http.StatusOK)
+	expect(t, "season yield", sr["yield_kg"], "1100")
+	expect(t, "cost per kg", sr["cost_per_kg"], "2291")
+	expect(t, "revenue per kg", sr["revenue_per_kg"], "88182")
+	expect(t, "season expense", sr["report"].(map[string]any)["expense_vnd"], "2520000")
+	if sr["previous"] != nil {
+		t.Fatalf("no previous season expected, got %v", sr["previous"])
+	}
+	ss := c.do("GET", base+"/finance/seasons?orchard_id="+aID, nil, http.StatusOK)["items"].([]any)
+	if len(ss) != 1 {
+		t.Fatalf("seasons = %v", ss)
 	}
 
 	// Chốt mùa vụ: không ghi thêm thu hoạch vào kỳ đã chốt.

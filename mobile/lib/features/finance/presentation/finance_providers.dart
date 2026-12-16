@@ -60,3 +60,31 @@ final ledgerProvider = StreamProvider.family<List<db.LedgerRecord>, LedgerKey>((
 final ledgerRecordProvider = StreamProvider.family<db.LedgerRecord?, String>(
   (ref, id) => ref.watch(financeRepositoryProvider).watchOne(id),
 );
+
+/// Báo cáo dòng tiền (Phase 1b): tiền thực thu, thực chi theo ngày thanh toán.
+final cashFlowProvider = FutureProvider.autoDispose.family<Cached<Map<String, dynamic>>?, ScopeKey>((ref, k) {
+  final farm = ref.watch(currentFarmProvider);
+  return ref
+      .watch(financeRepositoryProvider)
+      .cachedGet(_cacheKey('cashflow', farm.id, k), '/farms/${farm.id}/finance/cashflow', query: _query(k));
+});
+
+/// Danh sách mùa vụ kèm số tóm tắt (so sánh giữa các vụ).
+final seasonsProvider = FutureProvider.autoDispose.family<Cached<Map<String, dynamic>>?, String?>((ref, orchardId) {
+  final farm = ref.watch(currentFarmProvider);
+  return ref
+      .watch(financeRepositoryProvider)
+      .cachedGet(
+        'seasons:${farm.id}:${orchardId ?? 'all'}',
+        '/farms/${farm.id}/finance/seasons',
+        query: {'orchard_id': ?orchardId},
+      );
+});
+
+/// Báo cáo một mùa vụ: chi phí, doanh thu, sản lượng, giá thành/kg.
+final seasonReportProvider = FutureProvider.autoDispose.family<Cached<Map<String, dynamic>>?, String>((ref, cycleId) {
+  final farm = ref.watch(currentFarmProvider);
+  return ref
+      .watch(financeRepositoryProvider)
+      .cachedGet('season:$cycleId', '/farms/${farm.id}/finance/seasons/$cycleId');
+});
