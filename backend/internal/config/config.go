@@ -17,6 +17,14 @@ type Config struct {
 	// MinAppVersion là phiên bản ứng dụng tối thiểu được phép đồng bộ (ADR-010, ADR-016).
 	MinAppVersion string
 	Env           string
+
+	// IoT (ADR-007). MQTTURL rỗng = không chạy cầu nối MQTT.
+	MQTTURL      string
+	MQTTUsername string
+	MQTTPassword string
+	MQTTGroup    string
+	// EMQXHookSecret bảo vệ endpoint xác thực/phân quyền HTTP mà EMQX gọi; rỗng = tắt endpoint.
+	EMQXHookSecret string
 }
 
 func Load() (Config, error) {
@@ -28,6 +36,11 @@ func Load() (Config, error) {
 		RefreshTokenTTL: getDuration("REFRESH_TOKEN_TTL", 30*24*time.Hour),
 		MinAppVersion:   getenv("MIN_APP_VERSION", "0.1.0"),
 		Env:             getenv("APP_ENV", "development"),
+		MQTTURL:         os.Getenv("MQTT_URL"),
+		MQTTUsername:    getenv("MQTT_USERNAME", "agrifarm-backend"),
+		MQTTPassword:    os.Getenv("MQTT_PASSWORD"),
+		MQTTGroup:       getenv("MQTT_GROUP", "agrifarm"),
+		EMQXHookSecret:  os.Getenv("EMQX_HOOK_SECRET"),
 	}
 	if cfg.DatabaseURL == "" {
 		return cfg, errors.New("DATABASE_URL is required")

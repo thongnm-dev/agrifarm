@@ -1,0 +1,328 @@
+import 'dart:math' as math;
+
+import 'package:intl/intl.dart' show DateFormat;
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme.dart';
+import '../domain/iot.dart';
+
+/// Màu theo mức; luôn đi kèm biểu tượng + chữ, không chỉ dựa vào màu (WF-13).
+Color levelColor(SensorLevel l) => switch (l) {
+  SensorLevel.low => AppColors.warning,
+  SensorLevel.high => AppColors.chartCost,
+  SensorLevel.normal => AppColors.secondary,
+  SensorLevel.unknown => AppColors.textSecondary,
+};
+
+IconData levelIcon(SensorLevel l) => switch (l) {
+  SensorLevel.low => Icons.arrow_downward,
+  SensorLevel.high => Icons.arrow_upward,
+  SensorLevel.normal => Icons.check_circle_outline,
+  SensorLevel.unknown => Icons.remove_circle_outline,
+};
+
+class LevelBadge extends StatelessWidget {
+  const LevelBadge({super.key, required this.level, this.stale = false});
+  final SensorLevel level;
+  final bool stale;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, text, color) = stale
+        ? (Icons.history, 'Số đo cũ', AppColors.textSecondary)
+        : (levelIcon(level), level.label, levelColor(level));
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        Icon(icon, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
+      ]),
+    );
+  }
+}
+
+class OnlineDot extends StatelessWidget {
+  const OnlineDot({super.key, required this.online});
+  final bool online;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = online ? AppColors.secondary : AppColors.error;
+    return Row(mainAxisSize: MainAxisSize.min, children: [
+      Icon(online ? Icons.circle : Icons.cloud_off, size: 10, color: color),
+      const SizedBox(width: 4),
+      Text(online ? 'Trực tuyến' : 'Mất kết nối', style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+    ]);
+  }
+}
+
+/// Vòng độ ẩm đất (đầu trang WF-13 theo layout M2-5).
+class MoistureRing extends StatelessWidget {
+  const MoistureRing({super.key, required this.value, required this.level, this.stale = false, this.size = 132});
+  final double? value;
+  final SensorLevel level;
+  final bool stale;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = stale ? AppColors.textSecondary : levelColor(level == SensorLevel.unknown ? SensorLevel.normal : level);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: CustomPaint(
+        painter: _RingPainter(fraction: ((value ?? 0) / 100).clamp(0, 1).toDouble(), color: color),
+        child: Center(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              value == null ? '—' : '${formatSensorNumber(value!)}%',
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                color: stale ? AppColors.textSecondary : AppColors.textPrimary,
+              ),
+            ),
+            const Text('Độ ẩm đất', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.fraction, required this.color});
+  final double fraction;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 12.0;
+    final rect = Offset.zero & size;
+    final r = rect.deflate(stroke / 2);
+    final bg = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..color = AppColors.outline;
+    final fg = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round
+      ..color = color;
+    canvas.drawArc(r, 0, 2 * math.pi, false, bg);
+    if (fraction > 0) canvas.drawArc(r, -math.pi / 2, 2 * math.pi * fraction, false, fg);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => old.fraction != fraction || old.color != color;
+}
+
+class MetricTile extends StatelessWidget {
+  const MetricTile({super.key, required this.icon, required this.label, required this.value, this.dim = false});
+  final IconData icon;
+  final String label;
+  final String value;
+  final bool dim;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(children: [
+        Icon(icon, size: 20, color: AppColors.primary),
+        const SizedBox(width: 8),
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: dim ? AppColors.textSecondary : AppColors.textPrimary,
+            ),
+          ),
+          Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+        ]),
+      ]),
+    );
+  }
+}
+
+/// Biểu đồ đường số đo theo thời gian: đường trung bình + dải min–max mỗi khoảng.
+class SensorLineChart extends StatelessWidget {
+  const SensorLineChart({
+    super.key,
+    required this.points,
+    required this.period,
+    this.thresholdLow,
+    this.thresholdHigh,
+    this.height = 160,
+  });
+
+  final List<ReadingPoint> points;
+  final String period;
+  final double? thresholdLow;
+  final double? thresholdHigh;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    if (points.isEmpty) {
+      return SizedBox(
+        height: height,
+        child: const Center(
+          child: Text('Chưa có số đo trong khoảng này', style: TextStyle(color: AppColors.textSecondary)),
+        ),
+      );
+    }
+    final fmt = period == '1d' ? DateFormat('HH:mm') : DateFormat('dd/MM');
+    return SizedBox(
+      height: height,
+      child: CustomPaint(
+        size: Size.infinite,
+        painter: _LinePainter(
+          points: points,
+          low: thresholdLow,
+          high: thresholdHigh,
+          label: (t) => fmt.format(t),
+        ),
+      ),
+    );
+  }
+}
+
+class _LinePainter extends CustomPainter {
+  _LinePainter({required this.points, required this.low, required this.high, required this.label});
+  final List<ReadingPoint> points;
+  final double? low;
+  final double? high;
+  final String Function(DateTime) label;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const left = 36.0, bottom = 18.0, top = 6.0;
+    final w = size.width - left;
+    final h = size.height - bottom - top;
+    var lo = points.map((p) => p.min).reduce(math.min);
+    var hi = points.map((p) => p.max).reduce(math.max);
+    for (final t in [low, high]) {
+      if (t != null) {
+        lo = math.min(lo, t);
+        hi = math.max(hi, t);
+      }
+    }
+    if (hi - lo < 1) {
+      hi += 1;
+      lo -= 1;
+    }
+    final pad = (hi - lo) * 0.1;
+    lo -= pad;
+    hi += pad;
+    final t0 = points.first.t.millisecondsSinceEpoch.toDouble();
+    final t1 = points.last.t.millisecondsSinceEpoch.toDouble();
+    double x(DateTime t) => left + (t1 == t0 ? w / 2 : (t.millisecondsSinceEpoch - t0) / (t1 - t0) * w);
+    double y(double v) => top + (hi - v) / (hi - lo) * h;
+
+    final text = TextPainter(textDirection: TextDirection.ltr);
+    void drawText(String s, Offset o, {bool right = false}) {
+      text.text = TextSpan(text: s, style: const TextStyle(fontSize: 10, color: AppColors.textSecondary));
+      text.layout();
+      text.paint(canvas, right ? o - Offset(text.width, text.height / 2) : o);
+    }
+
+    final grid = Paint()
+      ..color = AppColors.outline
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 2; i++) {
+      final v = lo + (hi - lo) * i / 2;
+      canvas.drawLine(Offset(left, y(v)), Offset(size.width, y(v)), grid);
+      drawText(formatSensorNumber(v), Offset(left - 4, y(v)), right: true);
+    }
+    for (final t in [low, high]) {
+      if (t == null) continue;
+      final p = Paint()
+        ..color = AppColors.warning
+        ..strokeWidth = 1;
+      for (var dx = left; dx < size.width; dx += 8) {
+        canvas.drawLine(Offset(dx, y(t)), Offset(math.min(dx + 4, size.width), y(t)), p);
+      }
+    }
+
+    final band = Path();
+    for (var i = 0; i < points.length; i++) {
+      final p = points[i];
+      i == 0 ? band.moveTo(x(p.t), y(p.max)) : band.lineTo(x(p.t), y(p.max));
+    }
+    for (final p in points.reversed) {
+      band.lineTo(x(p.t), y(p.min));
+    }
+    band.close();
+    canvas.drawPath(band, Paint()..color = AppColors.secondary.withValues(alpha: 0.15));
+
+    final line = Path();
+    for (var i = 0; i < points.length; i++) {
+      final p = points[i];
+      i == 0 ? line.moveTo(x(p.t), y(p.avg)) : line.lineTo(x(p.t), y(p.avg));
+    }
+    canvas.drawPath(
+      line,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..color = AppColors.primary,
+    );
+    if (points.length == 1) {
+      canvas.drawCircle(Offset(x(points.first.t), y(points.first.avg)), 3, Paint()..color = AppColors.primary);
+    }
+
+    drawText(label(points.first.t), Offset(left, size.height - bottom + 4));
+    text.text = TextSpan(text: label(points.last.t), style: const TextStyle(fontSize: 10, color: AppColors.textSecondary));
+    text.layout();
+    text.paint(canvas, Offset(size.width - text.width, size.height - bottom + 4));
+  }
+
+  @override
+  bool shouldRepaint(_LinePainter old) => old.points != points || old.low != low || old.high != high;
+}
+
+IconData sensorIcon(String type) => switch (type) {
+  SensorType.soilMoisture => Icons.water_drop_outlined,
+  SensorType.soilTemp => Icons.grass,
+  SensorType.airTemp => Icons.thermostat,
+  SensorType.airHumidity => Icons.cloud_outlined,
+  SensorType.rain => Icons.umbrella_outlined,
+  _ => Icons.sensors,
+};
+
+class SensorTile extends StatelessWidget {
+  const SensorTile({super.key, required this.sensor, this.onTap});
+  final IotSensor sensor;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = sensor;
+    final sub = [
+      if (s.isSoil) s.uncalibrated ? 'Chưa hiệu chuẩn' : s.thresholdLabel,
+      timeAgo(s.lastReadingAt),
+    ].join(' · ');
+    return ListTile(
+      onTap: onTap,
+      leading: Icon(sensorIcon(s.type), color: s.stale ? AppColors.textSecondary : AppColors.primary),
+      title: Text(s.name),
+      subtitle: Text(sub),
+      trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
+        Text(
+          s.valueLabel,
+          style: TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: 16,
+            color: s.stale ? AppColors.textSecondary : AppColors.textPrimary,
+          ),
+        ),
+        if (s.isSoil) LevelBadge(level: s.level, stale: s.stale),
+      ]),
+    );
+  }
+}

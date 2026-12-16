@@ -32,12 +32,27 @@ services:
   #   volumes:
   #     - miniodata:/data
 
-  # MQTT broker cho thiết bị ESP32 (ADR-007), dùng từ Phase 1c.
+  # MQTT broker cho thiết bị ESP32 (ADR-007), Phase 1c. Chạy: docker compose --profile iot up -d
+  # Xác thực và phân quyền topic do API quyết định qua HTTP hook (docs/iot/MQTT.md):
+  # thiết bị đăng nhập bằng serial + secret, chỉ được dùng topic af/v1/{serial}/...
+  # Production: bật listener TLS 8883 và tắt cổng 1883 (ADR mục 5).
   emqx:
     image: emqx/emqx:5.8
     profiles: ["iot"]
+    environment:
+      EMQX_ALLOW_ANONYMOUS: "false"
+      EMQX_AUTHENTICATION__1__MECHANISM: password_based
+      EMQX_AUTHENTICATION__1__BACKEND: http
+      EMQX_AUTHENTICATION__1__METHOD: post
+      EMQX_AUTHENTICATION__1__URL: http://api:8080/internal/emqx/authn
+      EMQX_AUTHENTICATION__1__HEADERS: '{"content-type" = "application/json", "x-hook-secret" = "${EMQX_HOOK_SECRET:-}"}'
+      EMQX_AUTHENTICATION__1__BODY: '{"username" = "$${username}", "password" = "$${password}", "clientid" = "$${clientid}"}'
+      EMQX_AUTHORIZATION__NO_MATCH: deny
+      EMQX_AUTHORIZATION__CACHE__ENABLE: "true"
+      EMQX_AUTHORIZATION__SOURCES: '[{type = http, method = post, url = "http://api:8080/internal/emqx/authz", headers = {"content-type" = "application/json", "x-hook-secret" = "${EMQX_HOOK_SECRET:-}"}, body = {username = "$${username}", topic = "$${topic}", action = "$${action}"}}]'
+      EMQX_DASHBOARD__DEFAULT_PASSWORD: ${EMQX_DASHBOARD_PASSWORD:-agrifarm-dev}
     ports:
-      - "127.0.0.1:1883:1883"
+      - "127.0.0.1:${MQTT_PORT:-1883}:1883"
       - "127.0.0.1:18083:18083"
     volumes:
       - emqxdata:/opt/emqx/data
@@ -48,6 +63,11 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-agrifarm}:${POSTGRES_PASSWORD:-agrifarm}@postgres:5432/${POSTGRES_DB:-agrifarm}?sslmode=disable
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required (>= 32 chars), set it in deploy/.env}
       APP_ENV: ${APP_ENV:-development}
+      # IoT (Phase 1c): để trống MQTT_URL nếu không chạy profile iot.
+      MQTT_URL: ${MQTT_URL:-}
+      MQTT_USERNAME: ${MQTT_USERNAME:-agrifarm-backend}
+      MQTT_PASSWORD: ${MQTT_PASSWORD:-}
+      EMQX_HOOK_SECRET: ${EMQX_HOOK_SECRET:-}
     ports:
       - "127.0.0.1:${API_PORT:-8081}:8080"
     depends_on:

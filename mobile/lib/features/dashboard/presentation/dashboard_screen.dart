@@ -11,6 +11,7 @@ import '../../crop_cycle/domain/crop_cycle.dart';
 import '../../finance/domain/finance.dart';
 import '../../finance/presentation/finance_providers.dart';
 import '../../finance/presentation/finance_widgets.dart';
+import '../../iot/presentation/orchard_iot.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
@@ -116,6 +117,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          if (scope == null) const FarmMoistureCard() else OrchardIotCard(orchardId: scope),
           // Lối tắt; khi đang chọn một vườn thì mở đúng phần của vườn đó.
           Wrap(
             spacing: 8,

@@ -28,7 +28,8 @@ curl http://localhost:8081/healthz
 cd mobile && flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8081/api/v1
 ```
 
-EMQX chỉ bật khi cần thử IoT: thêm `--profile iot`.
+EMQX chỉ bật khi cần thử IoT: thêm `--profile iot` và đặt `MQTT_URL`, `MQTT_PASSWORD`, `EMQX_HOOK_SECRET` trong `deploy/.env`.
+Hợp đồng MQTT với thiết bị, cách cấp thiết bị và bộ giả lập: [docs/iot/MQTT.md](docs/iot/MQTT.md).
 
 ## Phát triển backend
 
@@ -57,3 +58,10 @@ Migration nằm ở `backend/migrations/` (goose, nhúng vào binary) và chạy
 - [x] Thành viên và vai trò (mời theo số điện thoại, đổi vai trò, gỡ, rời trang trại, chuyển trang trại), giao diện theo quyền, gộp sản phẩm trùng
 - [x] Phân bổ chi phí chung (snapshot), báo cáo dòng tiền, báo cáo mùa vụ và giá thành/kg
 - [x] Xuất nhật ký canh tác và báo cáo tài chính (PDF/Excel)
+
+## Tiến độ Phase 1c
+
+- [x] Giám sát: thêm thiết bị bằng serial + mã kích hoạt, nhận số đo qua MQTT/EMQX (xác thực và phân quyền topic qua hook HTTP), hiệu chuẩn độ ẩm đất 2 điểm, cảnh báo ngưỡng, màn IoT, lịch sử cảm biến, độ ẩm trên Tổng quan và vườn, bộ giả lập thiết bị
+- [ ] Vùng tưới, điều khiển bơm/van thủ công có khóa an toàn, cập nhật trực tiếp
+- [ ] Luật tưới tự động theo giai đoạn sinh trưởng, nhật ký tưới
+- [ ] Firmware ESP32 mẫu

@@ -7,10 +7,13 @@ import '../domain/orchard.dart';
 
 /// Card vườn trên WF-03. Chỉ hiện số liệu Phase 1a đã có nguồn (ADR-018).
 class OrchardCard extends StatelessWidget {
-  const OrchardCard({super.key, required this.orchard, this.onTap});
+  const OrchardCard({super.key, required this.orchard, this.onTap, this.footer});
 
   final Orchard orchard;
   final VoidCallback? onTap;
+
+  /// Dòng bổ sung dưới cùng, ví dụ độ ẩm đất từ cảm biến (Phase 1c).
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -53,6 +56,7 @@ class OrchardCard extends StatelessWidget {
               _Meta(Icons.forest, '${formatNumber(o.treeCount)} cây'),
               _Meta(Icons.grid_view, '${o.blockCount} khu vực'),
             ]),
+            ?footer,
             if (o.syncState != SyncState.synced) ...[
               const SizedBox(height: 8),
               PendingSyncLabel(state: o.syncState),
