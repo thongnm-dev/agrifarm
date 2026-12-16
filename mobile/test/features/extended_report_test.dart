@@ -109,9 +109,12 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
-    expect(find.text('Vườn A'), findsOneWidget);
-    expect(find.text('43,7 tr'), findsOneWidget);
-    expect(find.text('2.600đ/kg'), findsOneWidget);
+    // Thẻ vườn + nhãn trên hai biểu đồ (lãi/ha, giá thành/kg). Vườn B chưa có giá thành nên không lên biểu đồ đó.
+    expect(find.text('Vườn A'), findsNWidgets(3));
+    expect(find.text('Vườn B'), findsNWidgets(2));
+    expect(find.text('43,7 tr'), findsNWidgets(2));
+    expect(find.text('2.600đ/kg'), findsNWidgets(2));
+    expect(find.text('Cả trang trại: 3.900đ/kg'), findsOneWidget);
     expect(find.text('—'), findsNWidgets(2)); // vườn B bán bao vườn: không có kg/cây, giá thành
     expect(find.text('Tổng cộng'), findsOneWidget);
     expect(asked.first.orchardId, isNull);

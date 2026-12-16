@@ -37,6 +37,30 @@ func (h *Handler) Register(g *gin.RouterGroup) {
 	g.GET("/reports/materials", scoped(h, h.svc.Materials))
 	g.GET("/reports/labor", scoped(h, h.svc.Labor))
 	g.GET("/reports/sales", scoped(h, h.svc.Sales))
+	g.GET("/analytics/seasons", h.seasonAnalytics)
+}
+
+// seasonAnalytics: so sánh nhiều mùa vụ (Phase 5), tùy chọn lọc một vườn.
+func (h *Handler) seasonAnalytics(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermViewFinance)
+	if !ok {
+		return
+	}
+	orchard, ok := optUUID(c, "orchard_id")
+	if !ok {
+		return
+	}
+	limit := 0
+	if v := c.Query("limit"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 1 {
+			httpx.Abort(c, httpx.Validation("limit không hợp lệ", map[string]string{"limit": "invalid"}))
+			return
+		}
+		limit = n
+	}
+	r, err := h.svc.SeasonAnalytics(c, m.FarmID, orchard, limit)
+	respond(c, http.StatusOK, r, err)
 }
 
 // scoped bọc một báo cáo theo kỳ: cần quyền xem tài chính, nhận period/from/to/orchard_id.

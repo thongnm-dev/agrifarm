@@ -24,7 +24,8 @@ func optNum(d *decimal.Decimal, places int32) string {
 }
 
 // ExtendedReport dựng báo cáo mở rộng (Phase 2): so sánh vườn, vật tư đã dùng, nhân công, bán hàng.
-func ExtendedReport(ctx context.Context, fin *finance.Service, farmName string, farmID uuid.UUID, sc *finance.Scope) (*Document, string, error) {
+// Khi sc.OrchardID có giá trị (Phase 5): chỉ số liệu của vườn đó, bảng so sánh chỉ còn dòng của vườn đó.
+func ExtendedReport(ctx context.Context, fin *finance.Service, farmName, scopeName string, farmID uuid.UUID, sc *finance.Scope) (*Document, string, error) {
 	cmp, err := fin.CompareOrchards(ctx, farmID, sc.Period, sc.From, sc.To)
 	if err != nil {
 		return nil, "", err
@@ -41,8 +42,17 @@ func ExtendedReport(ctx context.Context, fin *finance.Service, farmName string, 
 	if err != nil {
 		return nil, "", err
 	}
+	rowsCmp := append(cmp.Items, cmp.Total)
+	if sc.OrchardID != nil {
+		rowsCmp = nil
+		for _, r := range cmp.Items {
+			if r.OrchardID == *sc.OrchardID {
+				rowsCmp = append(rowsCmp, r)
+			}
+		}
+	}
 	orchards := [][]string{}
-	for _, r := range append(cmp.Items, cmp.Total) {
+	for _, r := range rowsCmp {
 		orchards = append(orchards, []string{r.Name, optNum(r.AreaHa, 2), fmtVND(r.RevenueVND), fmtVND(r.ExpenseVND), fmtVND(r.ProfitVND),
 			optVND(r.ProfitPerHa), fmtNum(r.YieldKg, 1), optNum(r.KgPerTree, 1), optVND(r.CostPerKg)})
 	}
@@ -75,6 +85,7 @@ func ExtendedReport(ctx context.Context, fin *finance.Service, farmName string, 
 		Title: "Báo cáo mở rộng",
 		Meta: [][2]string{
 			{"Trang trại", farmName},
+			{"Phạm vi", scopeName},
 			{"Kỳ", sc.Label + " (" + fmtDate(sc.From) + " – " + fmtDate(sc.To) + ")"},
 			{"Vật tư đã dùng", fmtVND(mat.TotalVND) + " đ"},
 			{"Nhân công", fmtNum(lab.Workdays, 2) + " ngày công, " + fmtVND(lab.AmountVND) + " đ"},
@@ -97,5 +108,9 @@ func ExtendedReport(ctx context.Context, fin *finance.Service, farmName string, 
 			"Giá bình quân/kg chỉ tính các phiếu bán theo kg; bán bao vườn không có khối lượng.",
 		},
 	}
-	return doc, "bao-cao-mo-rong-" + sc.From + "-" + sc.To, nil
+	file := "bao-cao-mo-rong-" + sc.From + "-" + sc.To
+	if sc.OrchardID != nil {
+		file = "bao-cao-mo-rong-" + slug(scopeName) + "-" + sc.From + "-" + sc.To
+	}
+	return doc, file, nil
 }

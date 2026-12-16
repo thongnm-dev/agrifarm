@@ -755,6 +755,25 @@ chủ sản phẩm.
 So sánh mùa vụ, phân tích chi phí/năng suất, phân tích xu hướng và AI hỗ
 trợ rà soát dữ liệu lịch sử.
 
+**[MỚI 2026-12-16] Kế hoạch triển khai Phase 5** (mỗi mục một PR):
+
+1. **Phân tích mùa vụ** (`GET /analytics/seasons?orchard_id=&limit=`, mặc
+   định 12, tối đa 30 vụ): mỗi mùa vụ có chi phí (vật tư / nhân công / khác),
+   doanh thu, sản lượng, giá thành/kg, kg/cây, kg/ha, lãi/ha, chi phí/cây,
+   lãi trên chi phí; so với **vụ liền trước của cùng vườn** (% thay đổi và tối
+   đa 3 nhóm chi phí chênh lệch nhiều nhất); mức bình quân của các vụ đã kết
+   thúc (bình quân gia quyền: tổng chi / tổng kg, không lấy trung bình các
+   tỷ lệ). Số cây cho trái lấy theo lần ghi gần nhất tính đến cuối vụ (chưa
+   có thì lấy lần ghi đầu tiên) **[GIẢ ĐỊNH]**; diện tích lấy theo hiện tại.
+   App: màn "So sánh mùa vụ" có biểu đồ; báo cáo mở rộng có biểu đồ; xuất
+   báo cáo mở rộng lọc được theo một vườn.
+2. **Xu hướng và bất thường**: chuỗi theo tháng, so cùng kỳ năm trước, đánh
+   dấu bất thường bằng luật cố định có giải thích.
+3. **Trợ lý AI rà soát dữ liệu**: kiểm tra dữ liệu bằng luật cố định trước;
+   AI (Claude) chỉ giải thích và trả lời dựa trên số liệu server cung cấp.
+   Chủ trang trại phải bật đồng ý gửi dữ liệu; tắt hẳn khi server không có
+   khóa API.
+
 ## 7. Các quyết định còn mở **[SỬA]**
 
 ### 7.1 Cần chốt trước khi làm schema Phase 1

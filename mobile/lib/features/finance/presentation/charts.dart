@@ -1,0 +1,276 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme.dart';
+import 'finance_widgets.dart' show expenseColor, revenueColor;
+
+/// Một dòng của biểu đồ thanh ngang.
+class BarItem {
+  const BarItem(this.label, this.value, this.display, {this.color});
+  final String label;
+  final double value;
+  final String display;
+  final Color? color;
+}
+
+/// Biểu đồ thanh ngang: nhãn, thanh tỷ lệ theo giá trị lớn nhất, số bên phải.
+/// Giá trị âm (lỗ) vẽ màu đỏ, cùng thang độ dài theo trị tuyệt đối.
+class HBarChart extends StatelessWidget {
+  const HBarChart({super.key, required this.items, this.color = AppColors.secondary, this.reference, this.referenceLabel});
+  final List<BarItem> items;
+  final Color color;
+
+  /// Vạch tham chiếu (vd. bình quân các vụ đã kết thúc).
+  final double? reference;
+  final String? referenceLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) return const SizedBox.shrink();
+    final maxV = [
+      ...items.map((e) => e.value.abs()),
+      reference?.abs() ?? 0,
+    ].fold<double>(0, (m, v) => v > m ? v : m);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final it in items)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: Text(it.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: LayoutBuilder(
+                    builder: (context, c) {
+                      final w = maxV <= 0 ? 0.0 : (it.value.abs() / maxV * c.maxWidth).clamp(it.value != 0 ? 2.0 : 0.0, c.maxWidth);
+                      final refX = reference == null || maxV <= 0 ? null : reference!.abs() / maxV * c.maxWidth;
+                      return SizedBox(
+                        height: 16,
+                        child: Stack(
+                          children: [
+                            Container(
+                              width: w,
+                              decoration: BoxDecoration(
+                                color: it.value < 0 ? AppColors.error : (it.color ?? color),
+                                borderRadius: BorderRadius.circular(3),
+                              ),
+                            ),
+                            if (refX != null)
+                              Positioned(
+                                left: (refX - 1).clamp(0, c.maxWidth - 2),
+                                top: 0,
+                                bottom: 0,
+                                child: Container(width: 2, color: AppColors.textPrimary),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(width: 6),
+                SizedBox(
+                  width: 84,
+                  child: Text(
+                    it.display,
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        if (reference != null && referenceLabel != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Row(
+              children: [
+                Container(width: 2, height: 12, color: AppColors.textPrimary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(referenceLabel!, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Một nhóm cột đôi chi phí/doanh thu (vd. một mùa vụ).
+class PairPoint {
+  const PairPoint(this.label, this.expense, this.revenue);
+  final String label;
+  final double expense;
+  final double revenue;
+}
+
+/// Cột đôi theo nhóm: chi phí (cam) và doanh thu (xanh). Chạm cột để xem số.
+class PairedBars extends StatefulWidget {
+  const PairedBars({super.key, required this.points, required this.format});
+  final List<PairPoint> points;
+  final String Function(double) format;
+
+  @override
+  State<PairedBars> createState() => _PairedBarsState();
+}
+
+class _PairedBarsState extends State<PairedBars> {
+  int? _selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final pts = widget.points;
+    if (pts.isEmpty) return const SizedBox.shrink();
+    final maxV = pts.fold<double>(0, (m, p) => [m, p.expense, p.revenue].reduce((a, b) => a > b ? a : b));
+    const h = 120.0;
+    double bar(double v) => maxV <= 0 ? 0 : (v / maxV * h).clamp(v > 0 ? 2 : 0, h);
+    final sel = _selected == null || _selected! >= pts.length ? null : pts[_selected!];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: h + 34,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              for (var i = 0; i < pts.length; i++)
+                Expanded(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => setState(() => _selected = _selected == i ? null : i),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Container(width: 10, height: bar(pts[i].expense), color: expenseColor),
+                            const SizedBox(width: 2),
+                            Container(width: 10, height: bar(pts[i].revenue), color: revenueColor),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        SizedBox(
+                          height: 30,
+                          child: Text(
+                            pts[i].label,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: 10, fontWeight: _selected == i ? FontWeight.w800 : FontWeight.w400),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
+        if (sel != null)
+          Text(
+            '${sel.label}: chi ${widget.format(sel.expense)} · thu ${widget.format(sel.revenue)}',
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          )
+        else
+          const Row(
+            children: [
+              LegendDot(color: expenseColor, label: 'Chi phí'),
+              SizedBox(width: 16),
+              LegendDot(color: revenueColor, label: 'Doanh thu'),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
+class LegendDot extends StatelessWidget {
+  const LegendDot({super.key, required this.color, required this.label});
+  final Color color;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(width: 10, height: 10, color: color),
+      const SizedBox(width: 4),
+      Text(label, style: const TextStyle(fontSize: 12)),
+    ],
+  );
+}
+
+/// Màu cơ cấu chi phí: vật tư, nhân công, khác.
+const costPartColors = [Color(0xFFE8833A), Color(0xFF3F7FBF), Color(0xFF9E9E8E)];
+
+/// Thanh 100% thể hiện cơ cấu (vd. vật tư/nhân công/khác) của mỗi dòng.
+class StackedShareBars extends StatelessWidget {
+  const StackedShareBars({super.key, required this.rows, required this.partLabels, this.colors = costPartColors});
+  final List<(String, List<double>)> rows;
+  final List<String> partLabels;
+  final List<Color> colors;
+
+  @override
+  Widget build(BuildContext context) {
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (label, parts) in rows)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                ),
+                const SizedBox(width: 6),
+                Expanded(child: _share(parts)),
+              ],
+            ),
+          ),
+        const SizedBox(height: 4),
+        Wrap(
+          spacing: 16,
+          children: [for (var i = 0; i < partLabels.length; i++) LegendDot(color: colors[i % colors.length], label: partLabels[i])],
+        ),
+      ],
+    );
+  }
+
+  Widget _share(List<double> parts) {
+    final total = parts.fold<double>(0, (a, b) => a + (b > 0 ? b : 0));
+    if (total <= 0) {
+      return Container(height: 16, color: AppColors.outline);
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(3),
+      child: SizedBox(
+        height: 16,
+        child: Row(
+          children: [
+            for (var i = 0; i < parts.length; i++)
+              if (parts[i] > 0)
+                Expanded(
+                  flex: (parts[i] / total * 1000).round().clamp(1, 1000),
+                  child: Tooltip(
+                    message: '${partLabels[i]}: ${(parts[i] / total * 100).toStringAsFixed(0)}%',
+                    child: Container(color: colors[i % colors.length]),
+                  ),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+}

@@ -113,8 +113,13 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
               ),
               ActionChip(
                 avatar: const Icon(Icons.analytics_outlined, size: 18),
-                label: const Text('Phân tích'),
+                label: const Text('Báo cáo mở rộng'),
                 onPressed: () => context.push('/finance/extended'),
+              ),
+              ActionChip(
+                avatar: const Icon(Icons.insights_outlined, size: 18),
+                label: const Text('So sánh mùa vụ'),
+                onPressed: () => context.push('/analytics/seasons'),
               ),
               ActionChip(
                 avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
