@@ -39,9 +39,14 @@ class PurchaseRepository {
     required String purchasedOn,
     required bool openingBalance,
     required List<PurchaseLineDraft> lines,
+    String? supplierId,
     String? supplierName,
+    bool onCredit = false,
+    String? dueOn,
     required bool confirm,
   }) async {
+    // Mua chịu cần nhà cung cấp để theo dõi công nợ; tồn đầu kỳ không mua chịu.
+    assert(!onCredit || (supplierId != null && !openingBalance));
     final id = const Uuid().v4();
     await _db.transaction(() async {
       if (confirm) {
@@ -65,8 +70,12 @@ class PurchaseRepository {
           'name': lines.map((l) => l.productName).join(', '),
           'purchased_on': purchasedOn,
           'is_opening_balance': openingBalance,
+          'supplier_id': supplierId,
           'supplier_name': supplierName,
-          'paid_on': openingBalance ? null : purchasedOn,
+          // Mua chịu: tiền ra khi trả nhà cung cấp (sổ công nợ), không phải ngày nhập.
+          'paid_on': openingBalance || onCredit ? null : purchasedOn,
+          'on_credit': onCredit,
+          'due_on': onCredit ? dueOn : null,
           'confirm': confirm,
           'items': [
             for (final l in lines)

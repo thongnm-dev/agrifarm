@@ -33,6 +33,11 @@ func (h *Handler) Register(g *gin.RouterGroup) {
 	g.PUT("/purchases/:purchaseId", h.updatePurchase)
 	g.POST("/purchases/:purchaseId/confirm", h.confirmPurchase)
 	g.POST("/purchases/:purchaseId/cancel", h.cancelPurchase)
+	g.POST("/purchases/:purchaseId/payments", h.addSupplierPayment)
+	g.DELETE("/purchases/:purchaseId/payments/:paymentId", h.deleteSupplierPayment)
+	g.GET("/suppliers", h.suppliers)
+	g.POST("/suppliers", h.createSupplier)
+	g.PUT("/suppliers/:supplierId", h.updateSupplier)
 }
 
 func param(c *gin.Context, name string) (uuid.UUID, bool) {
@@ -269,4 +274,78 @@ func (h *Handler) mergeProduct(c *gin.Context) {
 	}
 	p, err := h.svc.MergeProduct(c, m.FarmID, m.UserID, id, in)
 	respond(c, http.StatusOK, p, err)
+}
+
+func (h *Handler) addSupplierPayment(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "purchaseId")
+	if !ok {
+		return
+	}
+	var in SupplierPaymentInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	p, err := h.svc.AddSupplierPayment(c, m.FarmID, id, in)
+	respond(c, http.StatusCreated, p, err)
+}
+
+func (h *Handler) deleteSupplierPayment(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "purchaseId")
+	if !ok {
+		return
+	}
+	pid, ok := param(c, "paymentId")
+	if !ok {
+		return
+	}
+	p, err := h.svc.DeleteSupplierPayment(c, m.FarmID, id, pid)
+	respond(c, http.StatusOK, p, err)
+}
+
+// Danh mục nhà cung cấp: ai cũng đọc được (chọn khi nhập kho), quản lý trở lên mới thêm/sửa.
+func (h *Handler) suppliers(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermRead)
+	if !ok {
+		return
+	}
+	items, err := h.svc.Suppliers(c, m.FarmID)
+	respond(c, http.StatusOK, gin.H{"items": items}, err)
+}
+
+func (h *Handler) createSupplier(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	var in SupplierInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	sp, err := h.svc.CreateSupplier(c, m.FarmID, in)
+	respond(c, http.StatusCreated, sp, err)
+}
+
+func (h *Handler) updateSupplier(c *gin.Context) {
+	m, ok := farm.Require(c, farm.PermConfirm)
+	if !ok {
+		return
+	}
+	id, ok := param(c, "supplierId")
+	if !ok {
+		return
+	}
+	var in SupplierInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	sp, err := h.svc.UpdateSupplier(c, m.FarmID, id, in)
+	respond(c, http.StatusOK, sp, err)
 }
