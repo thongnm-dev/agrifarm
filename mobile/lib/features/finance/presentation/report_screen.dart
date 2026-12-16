@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/export/file_export.dart';
 import '../../../core/util/formatters.dart';
+import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../domain/finance.dart';
@@ -42,6 +44,23 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
       appBar: AppBar(
         title: const Text('Báo cáo tài chính'),
         actions: [
+          IconButton(
+            tooltip: 'Xuất Excel/PDF',
+            icon: const Icon(Icons.ios_share),
+            onPressed: () async {
+              final f = await pickExportFormat(context);
+              if (f == null || !context.mounted) return;
+              final farm = ref.read(currentFarmProvider);
+              await downloadAndShare(
+                context,
+                ref,
+                path: '/farms/${farm.id}/exports/finance-report',
+                query: {'period': _period.code, 'orchard_id': ?_orchardId},
+                format: f,
+                fallbackName: 'bao-cao-tai-chinh',
+              );
+            },
+          ),
           TextButton.icon(
             onPressed: () => context.push(_orchardId == null ? '/seasons' : '/seasons?orchard=$_orchardId'),
             icon: const Icon(Icons.timeline),

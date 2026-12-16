@@ -92,6 +92,13 @@ class SettingsScreen extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/settings/members'),
         ),
+        ListTile(
+          leading: const Icon(Icons.description_outlined),
+          title: const Text('Xuất nhật ký canh tác'),
+          subtitle: const Text('PDF/Excel theo vườn và mùa vụ, phục vụ truy xuất nguồn gốc'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/settings/diary-export'),
+        ),
         if (canSeeMoney(farm.role))
           ListTile(
             leading: const Icon(Icons.pie_chart_outline),

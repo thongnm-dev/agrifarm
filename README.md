@@ -56,4 +56,4 @@ Migration nằm ở `backend/migrations/` (goose, nhúng vào binary) và chạy
 
 - [x] Thành viên và vai trò (mời theo số điện thoại, đổi vai trò, gỡ, rời trang trại, chuyển trang trại), giao diện theo quyền, gộp sản phẩm trùng
 - [x] Phân bổ chi phí chung (snapshot), báo cáo dòng tiền, báo cáo mùa vụ và giá thành/kg
-- [ ] Xuất nhật ký canh tác (PDF/Excel)
+- [x] Xuất nhật ký canh tác và báo cáo tài chính (PDF/Excel)
