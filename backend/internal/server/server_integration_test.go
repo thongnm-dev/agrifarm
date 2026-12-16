@@ -24,6 +24,13 @@ import (
 // Chạy với TEST_DATABASE_URL trỏ tới một CSDL trống dành riêng cho test (schema sẽ bị xóa).
 func setup(t *testing.T) http.Handler {
 	t.Helper()
+	h, _ := setupWith(t, nil)
+	return h
+}
+
+// setupWith cho phép chỉnh cấu hình và trả cả pool CSDL (dùng cho test IoT: cấp thiết bị, giả lập MQTT).
+func setupWith(t *testing.T, tweak func(*config.Config)) (http.Handler, *pgxpool.Pool) {
+	t.Helper()
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
 		t.Skip("TEST_DATABASE_URL not set")
@@ -43,7 +50,10 @@ func setup(t *testing.T) http.Handler {
 	}
 	cfg := config.Config{JWTSecret: []byte("test-secret-test-secret-test-secret!"), AccessTokenTTL: time.Minute,
 		RefreshTokenTTL: time.Hour, MinAppVersion: "0.1.0", Env: "test"}
-	return New(cfg, db, slog.New(slog.NewTextHandler(io.Discard, nil)))
+	if tweak != nil {
+		tweak(&cfg)
+	}
+	return New(cfg, db, slog.New(slog.NewTextHandler(io.Discard, nil))), db
 }
 
 type client struct {
@@ -54,6 +64,11 @@ type client struct {
 
 func (c *client) do(method, path string, body any, wantStatus int) map[string]any {
 	c.t.Helper()
+	return c.doHeader(method, path, body, nil, wantStatus)
+}
+
+func (c *client) doHeader(method, path string, body any, headers map[string]string, wantStatus int) map[string]any {
+	c.t.Helper()
 	var r io.Reader
 	if body != nil {
 		b, _ := json.Marshal(body)
@@ -63,6 +78,9 @@ func (c *client) do(method, path string, body any, wantStatus int) map[string]an
 	req.Header.Set("Content-Type", "application/json")
 	if c.token != "" {
 		req.Header.Set("Authorization", "Bearer "+c.token)
+	}
+	for k, v := range headers {
+		req.Header.Set(k, v)
 	}
 	w := httptest.NewRecorder()
 	c.h.ServeHTTP(w, req)

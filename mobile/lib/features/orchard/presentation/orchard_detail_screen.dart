@@ -12,6 +12,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../crop_cycle/presentation/crop_cycle_card.dart';
 import '../../finance/domain/finance.dart';
 import '../../harvest/presentation/harvest_section.dart';
+import '../../iot/presentation/orchard_iot.dart';
 import '../../shared_providers.dart';
 import '../domain/orchard.dart';
 import 'orchard_card.dart';
@@ -55,6 +56,7 @@ class OrchardDetailScreen extends ConsumerWidget {
             children: [
               _HeroCard(orchard: o),
               const SizedBox(height: 16),
+              OrchardIotCard(orchardId: orchardId),
               CropCycleCard(orchardId: orchardId),
               const SizedBox(height: 20),
               _SectionHeader(

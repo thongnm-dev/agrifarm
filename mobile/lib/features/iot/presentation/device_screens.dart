@@ -1,0 +1,365 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../../app/theme.dart';
+import '../../../core/network/api_exception.dart';
+import '../../auth/presentation/auth_controller.dart';
+import '../../finance/domain/finance.dart';
+import '../../orchard/presentation/orchard_providers.dart';
+import '../data/iot_repository.dart';
+import '../domain/iot.dart';
+import 'iot_widgets.dart';
+
+String _err(Object e) => e is ApiException ? e.message : '$e';
+
+void _snack(BuildContext context, String text) =>
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+/// Chọn vườn và khu vực (tùy chọn) để gán thiết bị hoặc cảm biến.
+class LocationPicker extends ConsumerWidget {
+  const LocationPicker({
+    super.key,
+    required this.orchardId,
+    required this.blockId,
+    required this.onChanged,
+    this.noneLabel = 'Chưa gán vườn',
+  });
+
+  final String? orchardId;
+  final String? blockId;
+  final void Function(String? orchardId, String? blockId) onChanged;
+  final String noneLabel;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final orchards = (ref.watch(orchardsProvider).value ?? const []).where((o) => o.status != 'ARCHIVED').toList();
+    final blocks = orchardId == null ? const [] : ref.watch(blocksProvider(orchardId!)).value ?? const [];
+    return Column(children: [
+      DropdownButtonFormField<String?>(
+        initialValue: orchards.any((o) => o.id == orchardId) ? orchardId : null,
+        decoration: const InputDecoration(labelText: 'Vườn'),
+        items: [
+          DropdownMenuItem(value: null, child: Text(noneLabel)),
+          for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
+        ],
+        onChanged: (v) => onChanged(v, null),
+      ),
+      if (blocks.isNotEmpty) ...[
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String?>(
+          key: ValueKey('blocks-$orchardId'),
+          initialValue: blocks.any((b) => b.id == blockId) ? blockId : null,
+          decoration: const InputDecoration(labelText: 'Khu vực (tùy chọn)'),
+          items: [
+            const DropdownMenuItem(value: null, child: Text('Cả vườn')),
+            for (final b in blocks) DropdownMenuItem(value: b.id, child: Text(b.name)),
+          ],
+          onChanged: (v) => onChanged(orchardId, v),
+        ),
+      ],
+    ]);
+  }
+}
+
+/// Danh sách thiết bị của trang trại.
+class DevicesScreen extends ConsumerWidget {
+  const DevicesScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final manage = canManageFarm(ref.watch(currentFarmProvider).role);
+    final async = ref.watch(iotOverviewProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Thiết bị')),
+      floatingActionButton: manage
+          ? FloatingActionButton.extended(
+              onPressed: () => context.push('/iot/devices/new'),
+              icon: const Icon(Icons.add),
+              label: const Text('Thêm thiết bị'),
+            )
+          : null,
+      body: async.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text(_err(e))),
+        data: (c) {
+          final devices = c?.value.devices ?? const <IotDevice>[];
+          if (devices.isEmpty) return const Center(child: Text('Chưa có thiết bị.'));
+          return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
+            for (final d in devices)
+              Card(
+                child: ListTile(
+                  leading: Icon(Icons.memory, color: d.online ? AppColors.primary : AppColors.textSecondary),
+                  title: Text(d.name),
+                  subtitle: Text([
+                    d.serial,
+                    if (d.location.isNotEmpty) d.location else 'Chưa gán vườn',
+                    '${d.sensorCount} cảm biến',
+                  ].join(' · ')),
+                  trailing: OnlineDot(online: d.online),
+                  onTap: () => context.push('/iot/devices/${d.id}'),
+                ),
+              ),
+          ]);
+        },
+      ),
+    );
+  }
+}
+
+/// Thêm thiết bị bằng serial và mã kích hoạt trên vỏ hộp.
+class DeviceClaimScreen extends ConsumerStatefulWidget {
+  const DeviceClaimScreen({super.key});
+
+  @override
+  ConsumerState<DeviceClaimScreen> createState() => _DeviceClaimScreenState();
+}
+
+class _DeviceClaimScreenState extends ConsumerState<DeviceClaimScreen> {
+  final _form = GlobalKey<FormState>();
+  final _serial = TextEditingController();
+  final _code = TextEditingController();
+  final _name = TextEditingController();
+  String? _orchardId;
+  String? _blockId;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _serial.dispose();
+    _code.dispose();
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() => _busy = true);
+    final farm = ref.read(currentFarmProvider);
+    try {
+      final d = await ref
+          .read(iotRepositoryProvider)
+          .claim(
+            farm.id,
+            serial: _serial.text.trim(),
+            claimCode: _code.text.trim(),
+            name: _name.text.trim().isEmpty ? null : _name.text.trim(),
+            orchardId: _orchardId,
+            blockId: _blockId,
+          );
+      ref.invalidate(iotOverviewProvider);
+      if (!mounted) return;
+      _snack(context, 'Đã thêm ${d.name}. Số đo sẽ hiện khi thiết bị kết nối.');
+      context.pop();
+    } catch (e) {
+      if (mounted) _snack(context, _err(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Thêm thiết bị')),
+      body: Form(
+        key: _form,
+        child: ListView(padding: const EdgeInsets.all(16), children: [
+          const Text('Nhập số serial và mã kích hoạt in trên vỏ hộp bộ điều khiển.',
+              style: TextStyle(color: AppColors.textSecondary)),
+          const SizedBox(height: 16),
+          TextFormField(
+            controller: _serial,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(labelText: 'Số serial', hintText: 'AF-XXXXXXXX'),
+            validator: (v) => (v ?? '').trim().isEmpty ? 'Nhập số serial' : null,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _code,
+            textCapitalization: TextCapitalization.characters,
+            decoration: const InputDecoration(labelText: 'Mã kích hoạt', hintText: 'XXXX-XXXX'),
+            validator: (v) => (v ?? '').trim().isEmpty ? 'Nhập mã kích hoạt' : null,
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _name,
+            decoration: const InputDecoration(labelText: 'Tên thiết bị (tùy chọn)', hintText: 'Tủ điện vườn A'),
+          ),
+          const SizedBox(height: 12),
+          LocationPicker(
+            orchardId: _orchardId,
+            blockId: _blockId,
+            onChanged: (o, b) => setState(() {
+              _orchardId = o;
+              _blockId = b;
+            }),
+          ),
+          const SizedBox(height: 24),
+          FilledButton(
+            onPressed: _busy ? null : _submit,
+            child: Text(_busy ? 'Đang thêm...' : 'Thêm thiết bị'),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
+/// Chi tiết thiết bị: đổi tên, gán vườn, danh sách cảm biến, gỡ khỏi trang trại.
+class DeviceDetailScreen extends ConsumerStatefulWidget {
+  const DeviceDetailScreen({super.key, required this.deviceId});
+  final String deviceId;
+
+  @override
+  ConsumerState<DeviceDetailScreen> createState() => _DeviceDetailScreenState();
+}
+
+class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
+  final _name = TextEditingController();
+  String? _orchardId;
+  String? _blockId;
+  bool _loaded = false;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_name.text.trim().isEmpty) {
+      _snack(context, 'Nhập tên thiết bị');
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await ref
+          .read(iotRepositoryProvider)
+          .updateDevice(
+            ref.read(currentFarmProvider).id,
+            widget.deviceId,
+            name: _name.text.trim(),
+            orchardId: _orchardId,
+            blockId: _blockId,
+          );
+      ref.invalidate(iotOverviewProvider);
+      if (mounted) _snack(context, 'Đã lưu');
+    } catch (e) {
+      if (mounted) _snack(context, _err(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _remove(IotDevice d) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Gỡ thiết bị?'),
+        content: Text(
+          '${d.name} sẽ không gửi số đo vào trang trại nữa. Lịch sử số đo vẫn được giữ. '
+          'Có thể thêm lại bằng mã kích hoạt trên vỏ hộp.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Gỡ thiết bị')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    try {
+      await ref.read(iotRepositoryProvider).removeDevice(ref.read(currentFarmProvider).id, d.id);
+      ref.invalidate(iotOverviewProvider);
+      if (mounted) context.pop();
+    } catch (e) {
+      if (mounted) _snack(context, _err(e));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final manage = canManageFarm(ref.watch(currentFarmProvider).role);
+    final async = ref.watch(iotOverviewProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Thiết bị')),
+      body: async.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text(_err(e))),
+        data: (c) {
+          final ov = c?.value;
+          final d = ov?.devices.where((x) => x.id == widget.deviceId).firstOrNull;
+          if (ov == null || d == null) return const Center(child: Text('Không tìm thấy thiết bị'));
+          if (!_loaded) {
+            _loaded = true;
+            _name.text = d.name;
+            _orchardId = d.orchardId;
+            _blockId = d.blockId;
+          }
+          final sensors = ov.sensors.where((s) => s.deviceId == d.id).toList();
+          return ListView(padding: const EdgeInsets.all(16), children: [
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(d.serial, style: const TextStyle(fontWeight: FontWeight.w700))),
+                    OnlineDot(online: d.online),
+                  ]),
+                  const SizedBox(height: 4),
+                  Text(
+                    [
+                      'Cập nhật ${timeAgo(d.lastSeenAt)}',
+                      if (d.firmware != null) 'Firmware ${d.firmware}',
+                      'Chu kỳ đo ${(d.sampleSec / 60).round()} phút',
+                    ].join(' · '),
+                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                ]),
+              ),
+            ),
+            if (manage) ...[
+              const SizedBox(height: 8),
+              TextField(controller: _name, decoration: const InputDecoration(labelText: 'Tên thiết bị')),
+              const SizedBox(height: 12),
+              LocationPicker(
+                orchardId: _orchardId,
+                blockId: _blockId,
+                onChanged: (o, b) => setState(() {
+                  _orchardId = o;
+                  _blockId = b;
+                }),
+              ),
+              const SizedBox(height: 12),
+              FilledButton(onPressed: _busy ? null : _save, child: const Text('Lưu')),
+            ] else
+              ListTile(title: const Text('Vị trí'), subtitle: Text(d.location.isEmpty ? 'Chưa gán vườn' : d.location)),
+            const SizedBox(height: 16),
+            const Text('Cảm biến', style: TextStyle(fontWeight: FontWeight.w700)),
+            Card(
+              child: Column(children: [
+                if (sensors.isEmpty)
+                  const ListTile(title: Text('Thiết bị chưa báo cảm biến nào. Kiểm tra kết nối của thiết bị.')),
+                for (final s in sensors)
+                  SensorTile(
+                    sensor: s,
+                    onTap: () => context.push(manage ? '/iot/sensors/${s.id}/settings' : '/iot/sensors/${s.id}'),
+                  ),
+              ]),
+            ),
+            if (manage) ...[
+              const SizedBox(height: 24),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(foregroundColor: AppColors.error),
+                onPressed: () => _remove(d),
+                icon: const Icon(Icons.link_off),
+                label: const Text('Gỡ khỏi trang trại'),
+              ),
+            ],
+          ]);
+        },
+      ),
+    );
+  }
+}

@@ -18,6 +18,7 @@ import (
 	"github.com/thongnm-dev/agrifarm/backend/internal/finance"
 	"github.com/thongnm-dev/agrifarm/backend/internal/harvest"
 	"github.com/thongnm-dev/agrifarm/backend/internal/inventory"
+	"github.com/thongnm-dev/agrifarm/backend/internal/iot"
 	"github.com/thongnm-dev/agrifarm/backend/internal/orchard"
 	"github.com/thongnm-dev/agrifarm/backend/internal/sales"
 	"github.com/thongnm-dev/agrifarm/backend/internal/syncapi"
@@ -51,6 +52,8 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
 	exportH := export.NewHandler(export.NewService(db), finSvc)
 	harvestH := harvest.NewHandler(harvest.NewService(db))
 	salesH := sales.NewHandler(sales.NewService(db))
+	iotH := iot.NewHandler(iot.NewService(db))
+	iot.NewEMQXHooks(db, cfg.EMQXHookSecret, cfg.MQTTUsername, cfg.MQTTPassword, log).Register(r)
 	syncH := syncapi.NewHandler(db)
 	syncH.SetRouter(r)
 
@@ -73,6 +76,7 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger) *gin.Engine {
 	exportH.Register(farmScoped)
 	harvestH.Register(farmScoped)
 	salesH.Register(farmScoped)
+	iotH.Register(farmScoped)
 	syncH.Register(farmScoped)
 	return r
 }

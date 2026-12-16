@@ -18,7 +18,9 @@ import '../features/finance/presentation/report_screen.dart';
 import '../features/finance/presentation/season_screens.dart';
 import '../features/finance/presentation/transaction_form_screen.dart';
 import '../features/harvest/presentation/harvest_form_screen.dart';
+import '../features/iot/presentation/device_screens.dart';
 import '../features/iot/presentation/iot_screen.dart';
+import '../features/iot/presentation/sensor_screens.dart';
 import '../features/members/presentation/members_screen.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/orchard/presentation/block_form_screen.dart';
@@ -121,6 +123,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/orchards/:id',
         builder: (_, s) => OrchardDetailScreen(orchardId: s.pathParameters['id']!),
       ),
+      GoRoute(path: '/iot/devices', builder: (_, _) => const DevicesScreen()),
+      GoRoute(path: '/iot/devices/new', builder: (_, _) => const DeviceClaimScreen()),
+      GoRoute(path: '/iot/devices/:id', builder: (_, s) => DeviceDetailScreen(deviceId: s.pathParameters['id']!)),
+      GoRoute(path: '/iot/sensors/:id', builder: (_, s) => SensorHistoryScreen(sensorId: s.pathParameters['id']!)),
+      GoRoute(
+        path: '/iot/sensors/:id/settings',
+        builder: (_, s) => SensorSettingsScreen(sensorId: s.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/orchards/:id/blocks/new',
         builder: (_, s) => BlockFormScreen(orchardId: s.pathParameters['id']!),
@@ -138,7 +148,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [GoRoute(path: '/finance', builder: (_, _) => const FinanceScreen())],
           ),
           StatefulShellBranch(
-            routes: [GoRoute(path: '/iot', builder: (_, _) => const IotScreen())],
+            routes: [
+              GoRoute(path: '/iot', builder: (_, s) => IotScreen(orchardId: s.uri.queryParameters['orchard'])),
+            ],
           ),
           StatefulShellBranch(
             routes: [GoRoute(path: '/settings', builder: (_, _) => const SettingsScreen())],
