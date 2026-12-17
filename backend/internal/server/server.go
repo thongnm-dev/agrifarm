@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/thongnm-dev/agrifarm/backend/internal/activity"
+	"github.com/thongnm-dev/agrifarm/backend/internal/assistant"
 	"github.com/thongnm-dev/agrifarm/backend/internal/auth"
 	"github.com/thongnm-dev/agrifarm/backend/internal/config"
 	"github.com/thongnm-dev/agrifarm/backend/internal/cropcycle"
@@ -39,6 +40,8 @@ type Options struct {
 	Weather weather.Provider
 	// Now thay đồng hồ của dịch vụ thời tiết (dùng trong test).
 	Now func() time.Time
+	// AIProviders thay các nhà cung cấp AI lấy từ cấu hình (dùng trong test).
+	AIProviders []assistant.Provider
 }
 
 func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options) *gin.Engine {
@@ -97,6 +100,12 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 	taskH := task.NewHandler(task.NewService(db))
 	ledgerH := ledger.NewHandler(ledger.NewService(db, o.Now))
 	syncH := syncapi.NewHandler(db)
+	providers := o.AIProviders
+	if providers == nil {
+		providers = aiProviders(cfg, log)
+	}
+	assistantH := assistant.NewHandler(assistant.NewService(db, finSvc, assistant.Options{Providers: providers,
+		DefaultProvider: cfg.AIProvider, DailyLimit: cfg.AIDailyLimit, Now: o.Now, Log: log}))
 	syncH.SetRouter(r)
 
 	v1 := r.Group("/api/v1")
@@ -123,7 +132,39 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 	taskH.Register(farmScoped)
 	ledgerH.Register(farmScoped)
 	syncH.Register(farmScoped)
+	assistantH.Register(farmScoped)
 	return r
+}
+
+// aiProviders tạo các nhà cung cấp AI có khóa API trong cấu hình.
+func aiProviders(cfg config.Config, log *slog.Logger) []assistant.Provider {
+	var out []assistant.Provider
+	if cfg.AnthropicAPIKey != "" {
+		c := assistant.NewClaude(cfg.AnthropicAPIKey, cfg.AIModelAnthropic)
+		out = append(out, assistant.NewProvider(assistant.ProviderAnthropic, c, c.Model()))
+	}
+	if cfg.OpenAIAPIKey != "" {
+		c := assistant.NewOpenAI(cfg.OpenAIAPIKey, cfg.AIModelOpenAI)
+		out = append(out, assistant.NewProvider(assistant.ProviderOpenAI, c, c.Model()))
+	}
+	if cfg.GeminiAPIKey != "" {
+		c, err := assistant.NewGemini(cfg.GeminiAPIKey, cfg.AIModelGemini, "")
+		if err != nil {
+			log.Error("assistant: gemini client", "err", err)
+		} else {
+			out = append(out, assistant.NewProvider(assistant.ProviderGemini, c, c.Model()))
+		}
+	}
+	// Gói miễn phí đứng cuối: chỉ là mặc định khi không có khóa trả phí nào.
+	if cfg.GeminiFreeAPIKey != "" {
+		c, err := assistant.NewGemini(cfg.GeminiFreeAPIKey, cfg.AIModelGeminiFree, "")
+		if err != nil {
+			log.Error("assistant: gemini free client", "err", err)
+		} else {
+			out = append(out, assistant.NewProvider(assistant.ProviderGeminiFree, c, c.Model()))
+		}
+	}
+	return out
 }
 
 func weatherProvider(cfg config.Config) weather.Provider {

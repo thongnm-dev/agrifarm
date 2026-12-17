@@ -72,6 +72,17 @@ services:
       WEATHER_PROVIDER: ${WEATHER_PROVIDER:-open-meteo}
       OPEN_METEO_URL: ${OPEN_METEO_URL:-}
       OPEN_METEO_API_KEY: ${OPEN_METEO_API_KEY:-}
+      # Trợ lý AI (Phase 5): nhà cung cấp nào có khóa thì chủ trang trại chọn được.
+      AI_PROVIDER: ${AI_PROVIDER:-anthropic}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_FREE_API_KEY: ${GEMINI_FREE_API_KEY:-}
+      AI_MODEL_ANTHROPIC: ${AI_MODEL_ANTHROPIC:-}
+      AI_MODEL_OPENAI: ${AI_MODEL_OPENAI:-}
+      AI_MODEL_GEMINI: ${AI_MODEL_GEMINI:-}
+      AI_MODEL_GEMINI_FREE: ${AI_MODEL_GEMINI_FREE:-gemini-3.5-flash}
+      AI_DAILY_LIMIT: ${AI_DAILY_LIMIT:-20}
     ports:
       - "127.0.0.1:${API_PORT:-8081}:8080"
     depends_on:

@@ -778,10 +778,39 @@ trợ rà soát dữ liệu lịch sử.
    - Giá bán bình quân/kg của tháng < 85% giá bình quân gia quyền 12 tháng
      trước (cần ít nhất 2 tháng có bán theo cân).
    Vì sầu riêng có mùa vụ rõ rệt nên mốc ưu tiên là cùng tháng năm trước.
-3. **Trợ lý AI rà soát dữ liệu**: kiểm tra dữ liệu bằng luật cố định trước;
-   AI (Claude) chỉ giải thích và trả lời dựa trên số liệu server cung cấp.
-   Chủ trang trại phải bật đồng ý gửi dữ liệu; tắt hẳn khi server không có
-   khóa API.
+3. **Trợ lý AI rà soát dữ liệu** (`/assistant`, `/assistant/checks`,
+   `/assistant/ask`, `/assistant/history`, `PUT /assistant/settings`):
+   - Kiểm tra dữ liệu bằng luật cố định, luôn chạy, không cần AI **[GIẢ
+     ĐỊNH]**: bản nháp quá 7 ngày; tồn kho âm; bán theo cân nhiều hơn thu
+     hoạch quá 5% trong 12 tháng; vườn đang hoạt động không có mùa vụ mở;
+     mùa vụ mở quá 450 ngày; thiếu số cây cho trái; thiếu diện tích.
+   - Hỏi AI: server dựng ngữ cảnh gồm kết quả kiểm tra, xu hướng (mục 2) và
+     phân tích 8 mùa vụ gần nhất (mục 1), gửi **một** lần gọi tới nhà cung
+     cấp chủ trang trại đã chọn **[SỬA 2026-12-16: thêm OpenAI và Gemini
+     theo yêu cầu chủ sản phẩm]**: Anthropic Claude (`claude-opus-5-5`,
+     effort trung bình, tự chuyển mô hình dự phòng khi bị bộ lọc an toàn từ
+     chối), OpenAI ChatGPT (`gpt-6.3-astra`, Responses API, reasoning
+     medium, `store=false`) hoặc Google Gemini (`gemini-4-argon`, thinking
+     medium). Nhà cung cấp nào có khóa API trên server thì chọn được;
+     `AI_PROVIDER` là mặc định. Cùng prompt, cùng giới hạn cho cả ba. AI
+     không đọc CSDL, không ghi dữ liệu.
+     **[SỬA 2026-12-16: Gemini gói miễn phí]** `GEMINI_FREE_API_KEY` (khóa
+     miễn phí từ Google AI Studio) tạo nhà cung cấp `gemini_free`
+     (`gemini-3.5-flash`). Chỉ là mặc định khi server không có khóa trả phí
+     nào. Gói miễn phí: Google dùng dữ liệu để cải thiện sản phẩm, người
+     đánh giá có thể đọc; cấm dùng cho người dùng EEA/Thụy Sĩ/Anh và dưới
+     18 tuổi; giới hạn lượt thấp. Hộp thoại đồng ý trong app nêu rõ việc
+     dùng dữ liệu. Nhà cung cấp trả 429 → `AI_PROVIDER_BUSY` (429), không
+     trừ lượt trong ngày.
+   - Chỉ gửi số liệu tổng hợp (tên trang trại, vườn, vật tư, số tiền, sản
+     lượng); không gửi tên, số điện thoại của thành viên, người mua, nhà
+     cung cấp. Chủ trang trại phải bật và đồng ý với đúng nhà cung cấp đã
+     chọn (ghi lại nhà cung cấp, người đồng ý, thời điểm; đổi nhà cung cấp là
+     đồng ý lại); tắt hẳn khi server không có khóa API nào. Giới hạn mặc định 20
+     lượt hỏi mỗi trang trại mỗi ngày (`AI_DAILY_LIMIT`). Lịch sử hỏi đáp
+     lưu ở `ai_conversations`.
+   - Cần quyền xem tài chính; bật/tắt chỉ chủ trang trại. Chỉ dùng khi có
+     mạng.
 
 ## 7. Các quyết định còn mở **[SỬA]**
 
