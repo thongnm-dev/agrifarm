@@ -18,6 +18,8 @@ abstract final class AppColors {
   static const textPrimary = Color(0xFF1A1F1A);
   static const textSecondary = Color(0xFF5B635B);
   static const outline = Color(0xFFDAD7CC);
+  /// Nền của dòng bấm được (AppTile): xanh lá rất nhạt, nổi trên nền trắng ngà và thẻ trắng.
+  static const tappableTile = Color(0xFFEEF6EC);
 }
 
 ThemeData buildTheme() {

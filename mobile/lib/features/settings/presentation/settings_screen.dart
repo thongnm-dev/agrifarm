@@ -9,6 +9,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../farm/domain/farm.dart';
 import '../../finance/domain/finance.dart';
 import '../../members/presentation/invitations_card.dart';
+import '../../../core/widgets/app_tile.dart';
 
 /// WF-17 Cài đặt (tab 5). Nhóm "Kho và danh mục" thêm cùng module kho.
 class SettingsScreen extends ConsumerWidget {
@@ -52,7 +53,8 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           const ListTile(title: Text('Chọn trang trại', style: TextStyle(fontWeight: FontWeight.w700))),
           for (final f in farms)
-            ListTile(
+            AppTile(
+              margin: AppTile.inset,
               leading: Icon(f.id == current.id ? Icons.radio_button_checked : Icons.radio_button_unchecked),
               title: Text(f.name),
               subtitle: Text(roleLabels[f.role] ?? f.role),
@@ -79,20 +81,23 @@ class SettingsScreen extends ConsumerWidget {
       children: [
         const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: InvitationsCard()),
         const _Header('Quản lý trang trại'),
-        ListTile(
+        AppTile(
+          margin: AppTile.inset,
           leading: const Icon(Icons.home_work_outlined),
           title: Text(farm.name),
           subtitle: Text('Vai trò của bạn: ${roleLabels[farm.role] ?? farm.role}'),
           trailing: const Icon(Icons.swap_horiz),
           onTap: () => _switchFarm(context, ref, farm),
         ),
-        ListTile(
+        AppTile(
+          margin: AppTile.inset,
           leading: const Icon(Icons.group_outlined),
           title: const Text('Thành viên và phân quyền'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/settings/members'),
         ),
-        ListTile(
+        AppTile(
+          margin: AppTile.inset,
           leading: const Icon(Icons.description_outlined),
           title: const Text('Xuất nhật ký canh tác'),
           subtitle: const Text('PDF/Excel theo vườn và mùa vụ, phục vụ truy xuất nguồn gốc'),
@@ -100,56 +105,64 @@ class SettingsScreen extends ConsumerWidget {
           onTap: () => context.push('/settings/diary-export'),
         ),
         if (canSeeMoney(farm.role))
-          ListTile(
+          AppTile(
+            margin: AppTile.inset,
             leading: const Icon(Icons.pie_chart_outline),
             title: const Text('Cách phân bổ chi phí chung'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/settings/allocation'),
           ),
         if (canManageFarm(farm.role))
-          ListTile(
+          AppTile(
+            margin: AppTile.inset,
             leading: const Icon(Icons.merge_type),
             title: const Text('Gộp sản phẩm trùng'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/settings/duplicates'),
           ),
         const _Header('Kho và danh mục'),
-        ListTile(
+        AppTile(
+          margin: AppTile.inset,
           leading: const Icon(Icons.inventory_2_outlined),
           title: const Text('Kho vật tư'),
           subtitle: const Text('Tồn kho, giá bình quân, sản phẩm'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/stock'),
         ),
-        ListTile(
+        AppTile(
+          margin: AppTile.inset,
           leading: const Icon(Icons.warehouse_outlined),
           title: const Text('Kho'),
           subtitle: const Text('Kho chung và kho tại vườn'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/warehouses'),
         ),
-        ListTile(
+        AppTile(
+          margin: AppTile.inset,
           leading: const Icon(Icons.event_busy_outlined),
           title: const Text('Lô và hạn dùng'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/stock/lots'),
         ),
         if (manage)
-        ListTile(
+        AppTile(
+          margin: AppTile.inset,
           leading: const Icon(Icons.receipt_long_outlined),
           title: const Text('Đơn đặt hàng'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/purchase-orders'),
         ),
         if (manage)
-        ListTile(
+        AppTile(
+          margin: AppTile.inset,
           leading: const Icon(Icons.add_shopping_cart),
           title: const Text('Nhập kho'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/purchases/new'),
         ),
         if (manage)
-        ListTile(
+        AppTile(
+          margin: AppTile.inset,
           leading: const Icon(Icons.playlist_add),
           title: const Text('Vật tư đang có (tồn đầu kỳ)'),
           trailing: const Icon(Icons.chevron_right),
@@ -161,13 +174,14 @@ class SettingsScreen extends ConsumerWidget {
           title: Text(user?.fullName ?? ''),
           subtitle: Text(user?.phone ?? ''),
         ),
-        ListTile(
+        AppTile(
+          margin: AppTile.inset,
           leading: const Icon(Icons.sync),
           title: const Text('Trạng thái đồng bộ'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/sync'),
         ),
-        ListTile(leading: const Icon(Icons.logout), title: const Text('Đăng xuất'), onTap: () => _logout(context, ref)),
+        AppTile(margin: AppTile.inset, leading: const Icon(Icons.logout), title: const Text('Đăng xuất'), onTap: () => _logout(context, ref)),
         const Padding(
           padding: EdgeInsets.all(16),
           child: Text('AgriFarm ${Env.appVersion}', textAlign: TextAlign.center),

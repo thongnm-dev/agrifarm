@@ -8,6 +8,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart' show canConfirm, canWrite;
 import '../domain/task.dart';
 import 'task_providers.dart';
+import '../../../core/widgets/app_tile.dart';
 
 const _muted = TextStyle(fontSize: 12, color: AppColors.textSecondary);
 
@@ -127,7 +128,7 @@ class TaskTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = task;
     final showRecord = t.isDue() && canAct(ref, t);
-    return ListTile(
+    return AppTile(
       dense: dense,
       contentPadding: dense ? EdgeInsets.zero : null,
       leading: SizedBox(
@@ -183,13 +184,11 @@ class UpcomingTasksCard extends ConsumerWidget {
         ]),
         for (final t in tasks.take(3)) TaskTile(task: t, dense: true),
         if (tasks.isEmpty)
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.add_task, color: AppColors.primary),
-              title: const Text('Chưa có việc nào sắp tới'),
-              subtitle: const Text('Thêm việc cần làm để được nhắc và ghi nhận nhanh'),
-              onTap: () => context.push(newPath),
-            ),
+          AppTile(
+            leading: const Icon(Icons.add_task, color: AppColors.primary),
+            title: const Text('Chưa có việc nào sắp tới'),
+            subtitle: const Text('Thêm việc cần làm để được nhắc và ghi nhận nhanh'),
+            onTap: () => context.push(newPath),
           )
         else if (canConfirm(role))
           Align(

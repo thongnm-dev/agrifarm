@@ -18,6 +18,7 @@ import '../../shared_providers.dart';
 import '../../task/presentation/task_widgets.dart';
 import '../../weather/data/weather_repository.dart';
 import '../../weather/presentation/weather_widgets.dart';
+import '../../../core/widgets/app_tile.dart';
 
 /// Phạm vi đang xem trên Tổng quan: null = Tất cả vườn. Nhớ trong phiên làm việc.
 final dashboardScopeProvider = NotifierProvider<_Scope, String?>(_Scope.new);
@@ -47,9 +48,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       builder: (ctx) => ListView(
         shrinkWrap: true,
         children: [
-          ListTile(leading: const Icon(Icons.select_all), title: const Text('Tất cả vườn'), onTap: () => Navigator.pop(ctx, '')),
+          AppTile(margin: AppTile.inset, leading: const Icon(Icons.select_all), title: const Text('Tất cả vườn'), onTap: () => Navigator.pop(ctx, '')),
           for (final o in orchards)
-            ListTile(leading: const Icon(Icons.park_outlined), title: Text(o.name), onTap: () => Navigator.pop(ctx, o.id)),
+            AppTile(margin: AppTile.inset, leading: const Icon(Icons.park_outlined), title: Text(o.name), onTap: () => Navigator.pop(ctx, o.id)),
         ],
       ),
     );
@@ -163,13 +164,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               onDrafts: () => context.push('/activities'),
             )
           else if (drafts > 0)
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.edit_note, color: AppColors.warning),
-                title: Text('$drafts bản nháp chưa xác nhận'),
-                subtitle: const Text('Bản nháp không được tính vào chi phí và tồn kho'),
-                onTap: () => context.push('/activities'),
-              ),
+            AppTile(
+              leading: const Icon(Icons.edit_note, color: AppColors.warning),
+              title: Text('$drafts bản nháp chưa xác nhận'),
+              subtitle: const Text('Bản nháp không được tính vào chi phí và tồn kho'),
+              onTap: () => context.push('/activities'),
             ),
           if (withMoney && data == null && !dash.isLoading)
             const Card(
@@ -184,7 +183,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           Text('Giai đoạn hiện tại', style: title),
           const SizedBox(height: 4),
           for (final o in inScope)
-            ListTile(
+            AppTile(
               dense: true,
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.spa_outlined, color: AppColors.primary),
@@ -194,12 +193,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               onTap: () => context.push('/orchards/${o.id}'),
             ),
           if (orchards.isEmpty && canConfirm(farm.role))
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.add_circle_outline, color: AppColors.primary),
-                title: const Text('Thêm vườn đầu tiên'),
-                onTap: () => context.push('/orchards/new'),
-              ),
+            AppTile(
+              leading: const Icon(Icons.add_circle_outline, color: AppColors.primary),
+              title: const Text('Thêm vườn đầu tiên'),
+              onTap: () => context.push('/orchards/new'),
             ),
           if (withMoney && months.isNotEmpty) ...[
             const SizedBox(height: 12),
@@ -269,7 +266,7 @@ class _RecentTile extends StatelessWidget {
       'sale' => Icons.storefront,
       _ => isIn ? Icons.south_west : Icons.north_east,
     };
-    return ListTile(
+    return AppTile(
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
         backgroundColor: AppColors.primary.withValues(alpha: 0.1),

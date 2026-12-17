@@ -7,6 +7,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
 import '../domain/member.dart';
+import '../../../core/widgets/app_tile.dart';
 
 final membersProvider = FutureProvider.autoDispose<MemberList>((ref) {
   final farm = ref.watch(currentFarmProvider);
@@ -115,7 +116,8 @@ class MembersScreen extends ConsumerWidget {
               ),
               if (farm.role != 'OWNER') ...[
                 const Divider(),
-                ListTile(
+                AppTile(
+                  margin: AppTile.inset,
                   leading: const Icon(Icons.logout, color: AppColors.error),
                   title: const Text('Rời trang trại', style: TextStyle(color: AppColors.error)),
                   onTap: () => _leave(context, ref),

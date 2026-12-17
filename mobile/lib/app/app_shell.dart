@@ -6,6 +6,7 @@ import '../core/widgets/app_top_bar.dart';
 import '../features/activity/presentation/activity_list.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/finance/domain/finance.dart';
+import '../core/widgets/app_tile.dart';
 
 /// Khung các màn chính: thanh trên cùng và thanh điều hướng 5 mục (đã chốt 2026-12-14):
 /// Tổng quan / Vườn / Thu chi / IoT / Cài đặt.
@@ -60,7 +61,8 @@ Future<void> showQuickActions(BuildContext context, {String? orchardId, required
   final manage = canConfirm(role);
   final suffix = orchardId == null ? '' : '&orchard=$orchardId';
   final query = orchardId == null ? '' : '?orchard=$orchardId';
-  Widget item(BuildContext ctx, IconData icon, String label, String route) => ListTile(
+  Widget item(BuildContext ctx, IconData icon, String label, String route) => AppTile(
+    margin: AppTile.inset,
     leading: Icon(icon),
     title: Text(label),
     onTap: () {

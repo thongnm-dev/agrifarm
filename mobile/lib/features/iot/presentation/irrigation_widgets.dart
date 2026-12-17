@@ -12,6 +12,7 @@ import '../data/irrigation_repository.dart';
 import '../domain/iot.dart';
 import '../domain/irrigation.dart';
 import 'rule_screens.dart';
+import '../../../core/widgets/app_tile.dart';
 
 String irrigationError(Object e) {
   if (e is ApiException && e.isNetwork) return 'Không có mạng. Lệnh tưới không được gửi và không tự gửi lại sau.';
@@ -371,14 +372,12 @@ class IrrigationSection extends ConsumerWidget {
         ),
       PanelWarnings(devices: controllers),
       for (final z in zones.where((z) => z.rule?.paused ?? false))
-        Card(
-          color: AppColors.warning.withValues(alpha: 0.10),
-          child: ListTile(
-            leading: const Icon(Icons.pause_circle_outline, color: AppColors.warning),
-            title: Text('Tưới tự động ${z.name} đang tạm dừng'),
-            subtitle: z.rule!.pausedDetail == null ? null : Text(z.rule!.pausedDetail!),
-            onTap: () => context.push('/iot/zones/${z.id}'),
-          ),
+        AppTile(
+          tileColor: AppColors.warning.withValues(alpha: 0.10),
+          leading: const Icon(Icons.pause_circle_outline, color: AppColors.warning),
+          title: Text('Tưới tự động ${z.name} đang tạm dừng'),
+          subtitle: z.rule!.pausedDetail == null ? null : Text(z.rule!.pausedDetail!),
+          onTap: () => context.push('/iot/zones/${z.id}'),
         ),
       Card(
         child: Column(children: [

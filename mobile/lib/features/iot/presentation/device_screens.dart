@@ -10,6 +10,7 @@ import '../../orchard/presentation/orchard_providers.dart';
 import '../data/iot_repository.dart';
 import '../domain/iot.dart';
 import 'iot_widgets.dart';
+import '../../../core/widgets/app_tile.dart';
 
 String _err(Object e) => e is ApiException ? e.message : '$e';
 
@@ -87,18 +88,16 @@ class DevicesScreen extends ConsumerWidget {
           if (devices.isEmpty) return const Center(child: Text('Chưa có thiết bị.'));
           return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
             for (final d in devices)
-              Card(
-                child: ListTile(
-                  leading: Icon(Icons.memory, color: d.online ? AppColors.primary : AppColors.textSecondary),
-                  title: Text(d.name),
-                  subtitle: Text([
-                    d.serial,
-                    if (d.location.isNotEmpty) d.location else 'Chưa gán vườn',
-                    '${d.sensorCount} cảm biến',
-                  ].join(' · ')),
-                  trailing: OnlineDot(online: d.online),
-                  onTap: () => context.push('/iot/devices/${d.id}'),
-                ),
+              AppTile(
+                leading: Icon(Icons.memory, color: d.online ? AppColors.primary : AppColors.textSecondary),
+                title: Text(d.name),
+                subtitle: Text([
+                  d.serial,
+                  if (d.location.isNotEmpty) d.location else 'Chưa gán vườn',
+                  '${d.sensorCount} cảm biến',
+                ].join(' · ')),
+                trailing: OnlineDot(online: d.online),
+                onTap: () => context.push('/iot/devices/${d.id}'),
               ),
           ]);
         },

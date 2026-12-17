@@ -11,6 +11,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
 import '../../finance/presentation/transaction_form_screen.dart' show parseVndInput;
 import '../../shared_providers.dart';
+import '../../../core/widgets/app_tile.dart';
 
 /// Hai phía của sổ công nợ, trùng tên đường dẫn API.
 abstract final class LedgerSide {
@@ -160,25 +161,23 @@ class PartyBalanceTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final overdue = money(party['overdue_vnd']) > 0;
     final id = party['party_id'] as String? ?? 'none';
-    return Card(
+    return AppTile(
       margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: Icon(_isReceivable(side) ? Icons.person_outline : Icons.store_outlined),
-        title: Text(party['party_name'] as String? ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(partySubtitle(party)),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              formatVnd(money(party['outstanding_vnd'])),
-              style: TextStyle(fontWeight: FontWeight.w800, color: overdue ? AppColors.error : null),
-            ),
-            if (overdue) const Text('Quá hạn', style: TextStyle(color: AppColors.error, fontSize: 12)),
-          ],
-        ),
-        onTap: () => context.push('/ledgers/$side/$id'),
+      leading: Icon(_isReceivable(side) ? Icons.person_outline : Icons.store_outlined),
+      title: Text(party['party_name'] as String? ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(partySubtitle(party)),
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            formatVnd(money(party['outstanding_vnd'])),
+            style: TextStyle(fontWeight: FontWeight.w800, color: overdue ? AppColors.error : null),
+          ),
+          if (overdue) const Text('Quá hạn', style: TextStyle(color: AppColors.error, fontSize: 12)),
+        ],
       ),
+      onTap: () => context.push('/ledgers/$side/$id'),
     );
   }
 }
@@ -261,7 +260,7 @@ class _DocumentTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final outstanding = money(doc['outstanding_vnd']);
     final overdue = doc['overdue'] == true;
-    return ListTile(
+    return AppTile(
       contentPadding: EdgeInsets.zero,
       title: Text(doc['title'] as String? ?? ''),
       subtitle: Text(

@@ -11,6 +11,7 @@ import '../../orchard/presentation/orchard_providers.dart';
 import '../domain/finance.dart';
 import 'finance_providers.dart';
 import 'finance_widgets.dart';
+import '../../../core/widgets/app_tile.dart';
 
 /// "48.000.000" → "48 tr"; số nhỏ giữ nguyên.
 String compactVnd(double v) {
@@ -178,7 +179,7 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
         Text('Theo vườn', style: title),
         const SizedBox(height: 4),
         for (final o in byOrchard)
-          ListTile(
+          AppTile(
             contentPadding: EdgeInsets.zero,
             title: Text(o['name'] as String),
             subtitle: Text(
@@ -194,7 +195,7 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
       ],
       if (s.stockPurchase != null) ...[
         const Divider(height: 32),
-        ListTile(
+        AppTile(
           contentPadding: EdgeInsets.zero,
           title: Text('Mua vật tư nhập kho ${formatVnd(s.stockPurchase!)}'),
           subtitle: const Text('Không tính vào chi phí. Chi phí vật tư ghi nhận khi xuất dùng.'),

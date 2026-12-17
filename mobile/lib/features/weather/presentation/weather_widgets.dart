@@ -9,6 +9,7 @@ import '../../finance/domain/finance.dart' show canConfirm;
 import '../../iot/domain/iot.dart' show timeAgo;
 import '../data/weather_repository.dart';
 import '../domain/weather.dart';
+import '../../../core/widgets/app_tile.dart';
 
 const _muted = TextStyle(fontSize: 12, color: AppColors.textSecondary);
 
@@ -41,7 +42,8 @@ class FarmWeatherCard extends ConsumerWidget {
               ]),
             ),
             for (final i in located)
-              ListTile(
+              AppTile(
+                margin: AppTile.inset,
                 dense: true,
                 leading: Icon(
                   i.current == null ? Icons.cloud_off : weatherCodeInfo(i.current!.code).icon,
@@ -56,7 +58,8 @@ class FarmWeatherCard extends ConsumerWidget {
                 onTap: () => context.push('/weather?orchard=${i.orchardId}'),
               ),
             if (missing > 0)
-              ListTile(
+              AppTile(
+                margin: AppTile.inset,
                 dense: true,
                 leading: const Icon(Icons.location_off_outlined, color: AppColors.textSecondary),
                 title: Text(located.isEmpty
@@ -94,14 +97,13 @@ class OrchardWeatherCard extends ConsumerWidget {
       if (!canConfirm(farm.role)) return const SizedBox.shrink();
       return Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: Card(
-          child: ListTile(
-            leading: const Icon(Icons.add_location_alt_outlined, color: AppColors.primary),
-            title: const Text('Thêm vị trí GPS của vườn'),
-            subtitle: const Text('Để xem dự báo thời tiết đúng nơi vườn'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/orchards/$orchardId/edit'),
-          ),
+        child: AppTile(
+          margin: AppTile.inset,
+          leading: const Icon(Icons.add_location_alt_outlined, color: AppColors.primary),
+          title: const Text('Thêm vị trí GPS của vườn'),
+          subtitle: const Text('Để xem dự báo thời tiết đúng nơi vườn'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/orchards/$orchardId/edit'),
         ),
       );
     }

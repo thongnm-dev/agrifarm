@@ -12,6 +12,7 @@ import '../domain/iot.dart';
 import '../domain/irrigation.dart';
 import 'irrigation_widgets.dart';
 import 'rule_screens.dart';
+import '../../../core/widgets/app_tile.dart';
 
 void _snack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -188,14 +189,16 @@ class PumpsScreen extends ConsumerWidget {
             child: Column(children: [
               if (items.isEmpty) const ListTile(title: Text('Chưa có máy bơm. Thêm máy bơm trước, rồi tạo vùng tưới.')),
               for (final p in items)
-                ListTile(
+                AppTile(
+                  margin: AppTile.inset,
                   leading: const Icon(Icons.water),
                   title: Text(p.name),
                   subtitle: Text('${p.deviceName} · ${p.channel} · tối đa ${p.maxOpenZones} vùng cùng lúc · '
                       '${formatDuration(p.maxRunSec)} mỗi lần'),
                   onTap: () => context.push('/iot/pumps/${p.id}/edit'),
                 ),
-              ListTile(
+              AppTile(
+                margin: AppTile.inset,
                 leading: const Icon(Icons.add),
                 title: const Text('Thêm máy bơm'),
                 onTap: () => context.push('/iot/pumps/new'),
@@ -209,14 +212,16 @@ class PumpsScreen extends ConsumerWidget {
           Card(
             child: Column(children: [
               for (final z in zones)
-                ListTile(
+                AppTile(
+                  margin: AppTile.inset,
                   leading: const Icon(Icons.water_drop_outlined),
                   title: Text(z.name),
                   subtitle: Text('${z.location} · ${z.pumpName} · van ${z.valveChannel}'),
                   onTap: () => context.push('/iot/zones/${z.id}/edit'),
                 ),
               if (items.isNotEmpty)
-                ListTile(
+                AppTile(
+                  margin: AppTile.inset,
                   leading: const Icon(Icons.add),
                   title: const Text('Thêm vùng tưới'),
                   onTap: () => context.push('/iot/zones/new'),

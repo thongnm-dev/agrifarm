@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../network/api_exception.dart';
 import '../providers.dart';
+import '../widgets/app_tile.dart';
 
 /// Định dạng xuất file (Phase 1b).
 enum ExportFormat {
@@ -61,7 +62,8 @@ Future<ExportFormat?> pickExportFormat(BuildContext context) => showModalBottomS
     children: [
       const ListTile(title: Text('Xuất file', style: TextStyle(fontWeight: FontWeight.w700))),
       for (final f in ExportFormat.values)
-        ListTile(
+        AppTile(
+          margin: AppTile.inset,
           leading: Icon(f.icon),
           title: Text(f.label),
           subtitle: Text(f == ExportFormat.pdf ? 'Để in hoặc gửi' : 'Để xem, lọc và tính tiếp'),
