@@ -6,8 +6,8 @@ abstract final class AppColors {
   static const primary = Color(0xFF1F5130);
   /// Xanh lá (màu phụ, kết quả tích cực: doanh thu, lợi nhuận, đã đồng bộ).
   static const secondary = Color(0xFF3F9142);
-  /// Nền trắng ngà ấm.
-  static const background = Color(0xFFF8F6EF);
+  /// Nền màn hình: trắng (trước 2026-12-17 là trắng ngà #F8F6EF).
+  static const background = Colors.white;
   static const surface = Colors.white;
   /// Cảnh báo: vàng hổ phách.
   static const warning = Color(0xFFD99A06);
@@ -82,6 +82,10 @@ ThemeData buildTheme() {
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
+      // Nền app trắng: đổ bóng nhẹ để thanh điều hướng tách khỏi nội dung.
+      elevation: 3,
+      shadowColor: Colors.black,
+      surfaceTintColor: Colors.transparent,
       indicatorColor: AppColors.primary.withValues(alpha: 0.12),
       labelTextStyle: WidgetStateProperty.all(
         const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
