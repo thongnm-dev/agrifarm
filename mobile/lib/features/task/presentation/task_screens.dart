@@ -16,6 +16,7 @@ import '../../shared_providers.dart';
 import '../domain/task.dart';
 import 'task_providers.dart';
 import 'task_widgets.dart';
+import '../../../core/widgets/one_line_label.dart';
 
 /// Danh sách việc: "Cần làm" nhóm theo hạn, "Đã xong" gồm việc xong và việc đã hủy.
 class TaskListScreen extends ConsumerStatefulWidget {
@@ -58,8 +59,8 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
         SegmentedButton<bool>(
           showSelectedIcon: false,
           segments: [
-            ButtonSegment(value: false, label: Text('Cần làm (${open.length})')),
-            const ButtonSegment(value: true, label: Text('Đã xong')),
+            ButtonSegment(value: false, label: OneLineLabel('Cần làm (${open.length})')),
+            const ButtonSegment(value: true, label: OneLineLabel('Đã xong')),
           ],
           selected: {_closed},
           onSelectionChanged: (v) => setState(() => _closed = v.first),

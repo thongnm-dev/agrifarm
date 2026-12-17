@@ -14,6 +14,7 @@ import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/one_line_label.dart';
 
 final buyersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final farm = ref.watch(currentFarmProvider);
@@ -233,9 +234,10 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
           ),
           const SizedBox(height: 12),
           SegmentedButton<bool>(
+            showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: false, label: Text('Theo kg từng loại')),
-              ButtonSegment(value: true, label: Text('Bao vườn')),
+              ButtonSegment(value: false, label: OneLineLabel('Theo kg từng loại')),
+              ButtonSegment(value: true, label: OneLineLabel('Bao vườn')),
             ],
             selected: {_lumpSum},
             onSelectionChanged: (v) => setState(() => _lumpSum = v.first),

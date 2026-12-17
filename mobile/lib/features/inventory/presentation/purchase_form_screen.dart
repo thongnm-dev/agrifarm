@@ -11,6 +11,7 @@ import '../../ledger/presentation/supplier_picker.dart';
 import '../../shared_providers.dart';
 import '../data/purchase_repository.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/one_line_label.dart';
 
 /// WF-24 Nhập kho: mua mới hoặc tồn đầu kỳ. Tiền mua không tính vào Tổng chi (ADR-017).
 class PurchaseFormScreen extends ConsumerStatefulWidget {
@@ -172,9 +173,10 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           SegmentedButton<bool>(
+            showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: false, label: Text('Mua mới')),
-              ButtonSegment(value: true, label: Text('Tồn đầu kỳ')),
+              ButtonSegment(value: false, label: OneLineLabel('Mua mới')),
+              ButtonSegment(value: true, label: OneLineLabel('Tồn đầu kỳ')),
             ],
             selected: {_opening},
             onSelectionChanged: (s) => setState(() => _opening = s.first),

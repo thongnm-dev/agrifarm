@@ -156,7 +156,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                 child: OutlinedButton.icon(
                   onPressed: () => context.push('/finance/new'),
                   icon: const Icon(Icons.add),
-                  label: const Text('Ghi khoản thu/chi'),
+                  label: const Text('Ghi thu/chi'),
                 ),
               ),
               const SizedBox(width: 8),

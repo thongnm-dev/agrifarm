@@ -12,6 +12,7 @@ import '../data/iot_repository.dart';
 import '../domain/iot.dart';
 import 'device_screens.dart';
 import 'iot_widgets.dart';
+import '../../../core/widgets/one_line_label.dart';
 
 String _err(Object e) => e is ApiException ? e.message : '$e';
 
@@ -85,7 +86,8 @@ class _SensorHistoryScreenState extends ConsumerState<SensorHistoryScreen> {
               ),
             const SizedBox(height: 16),
             SegmentedButton<String>(
-              segments: [for (final e in _periods.entries) ButtonSegment(value: e.key, label: Text(e.value))],
+              showSelectedIcon: false,
+              segments: [for (final e in _periods.entries) ButtonSegment(value: e.key, label: OneLineLabel(e.value))],
               selected: {_period},
               onSelectionChanged: (v) => setState(() => _period = v.first),
             ),
