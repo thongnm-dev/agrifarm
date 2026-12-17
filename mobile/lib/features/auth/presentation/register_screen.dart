@@ -110,7 +110,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   ? const SizedBox.square(
                       dimension: 22,
                       child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('TẠO TÀI KHOẢN'),
+                  : const Text('Tạo tài khoản'),
             ),
           ]),
         ),

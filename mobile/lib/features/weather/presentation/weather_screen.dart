@@ -408,7 +408,7 @@ class _AdvisoryRuleScreenState extends ConsumerState<AdvisoryRuleScreen> {
                   child: Text('Đang dùng ngưỡng mặc định.', style: _muted),
                 ),
               const SizedBox(height: 24),
-              FilledButton(onPressed: _saving ? null : _save, child: const Text('LƯU')),
+              FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu')),
             ]),
     );
   }

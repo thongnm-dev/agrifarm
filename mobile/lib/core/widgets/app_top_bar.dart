@@ -20,18 +20,26 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
     final auth = ref.watch(authControllerProvider).value;
     final name = auth is SignedIn ? auth.fullName : '';
     final notifications = auth is SignedIn && auth.farm != null ? ref.watch(notificationCountProvider) : 0;
+    // Máy hẹp hoặc chữ hệ thống phóng to: chip đồng bộ chỉ còn biểu tượng để logo không bị đè.
+    final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+    final compactSync = MediaQuery.sizeOf(context).width / scale < 340;
     return AppBar(
       toolbarHeight: 60,
       titleSpacing: 16,
       title: const Row(children: [
         Icon(Icons.eco, color: AppColors.primary),
         SizedBox(width: 6),
-        Text('AgriFarm',
-            style: TextStyle(
-                fontWeight: FontWeight.w800, color: AppColors.primary)),
+        Flexible(
+          child: Text('AgriFarm',
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.fade,
+              style: TextStyle(
+                  fontWeight: FontWeight.w800, color: AppColors.primary)),
+        ),
       ]),
       actions: [
-        const SyncStatusIndicator(),
+        SyncStatusIndicator(compact: compactSync),
         IconButton(
           tooltip: 'Thông báo',
           onPressed: () => context.push('/notifications'),

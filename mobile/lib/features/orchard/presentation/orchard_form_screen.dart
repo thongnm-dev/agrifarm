@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/util/formatters.dart';
+import '../../../core/widgets/form_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/orchard.dart';
 import 'orchard_providers.dart';
@@ -140,28 +141,19 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
       }
       _fill(o);
     }
-    return Scaffold(
+    return DiscardGuard(
+      dirty: widget.orchardId == null && _name.text.trim().isNotEmpty,
+      child: Scaffold(
       appBar: AppBar(title: Text(widget.orchardId == null ? 'Thêm vườn' : 'Sửa vườn')),
       body: Form(
         key: _form,
         child: ListView(padding: const EdgeInsets.all(16), children: [
           TextFormField(
             controller: _name,
+            onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(labelText: 'Tên vườn *'),
             validator: (v) =>
                 (v == null || v.trim().isEmpty) ? 'Vui lòng nhập tên vườn' : null,
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _code,
-            decoration: const InputDecoration(labelText: 'Mã vườn'),
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: _areaCode,
-            decoration: const InputDecoration(
-                labelText: 'Mã số vùng trồng',
-                helperText: 'Không bắt buộc, dùng cho truy xuất nguồn gốc'),
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -197,6 +189,7 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
               labelText: 'Vị trí GPS (vĩ độ, kinh độ)',
               hintText: 'Ví dụ: 12.681234, 108.041111',
               helperText: 'Dùng để xem dự báo thời tiết đúng nơi vườn. Có thể dán từ Google Maps',
+              helperMaxLines: 2,
             ),
             validator: (v) =>
                 (v != null && v.trim().isNotEmpty && parseLatLon(v) == null) ? 'Tọa độ không hợp lệ' : null,
@@ -213,15 +206,29 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
           ),
           const SizedBox(height: 12),
           TextFormField(
+            controller: _code,
+            decoration: const InputDecoration(labelText: 'Mã vườn (không bắt buộc)'),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
+            controller: _areaCode,
+            decoration: const InputDecoration(
+                labelText: 'Mã số vùng trồng',
+                helperText: 'Không bắt buộc, dùng cho truy xuất nguồn gốc'),
+          ),
+          const SizedBox(height: 12),
+          TextFormField(
             controller: _notes,
             maxLines: 3,
             decoration: const InputDecoration(labelText: 'Ghi chú'),
           ),
           const SizedBox(height: 8),
           if (_editing == null) const Text('Giống và số cây nhập theo khu vực ở bước tiếp theo.'),
-          const SizedBox(height: 24),
-          FilledButton(onPressed: _save, child: const Text('LƯU')),
         ]),
+      ),
+      bottomNavigationBar: FormActionBar(
+        children: [FilledButton(onPressed: _save, child: const Text('Lưu'))],
+      ),
       ),
     );
   }

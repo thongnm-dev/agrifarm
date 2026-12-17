@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/widgets/form_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
@@ -88,15 +89,18 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
     final cats = financeCategories.where((c) => c.kind == _kind).toList();
     final confirmAllowed = canConfirm(farm.role);
-    return Scaffold(
+    final dirty = _amount.text.trim().isNotEmpty || _note.text.trim().isNotEmpty;
+    return DiscardGuard(
+      dirty: dirty && !_saving,
+      child: Scaffold(
       appBar: AppBar(title: const Text('Ghi khoản thu/chi')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           SegmentedButton<String>(
             segments: const [
-              ButtonSegment(value: 'EXPENSE', label: OneLineLabel('CHI'), icon: Icon(Icons.north_east)),
-              ButtonSegment(value: 'REVENUE', label: OneLineLabel('THU'), icon: Icon(Icons.south_west)),
+              ButtonSegment(value: 'EXPENSE', label: OneLineLabel('Chi'), icon: Icon(Icons.north_east)),
+              ButtonSegment(value: 'REVENUE', label: OneLineLabel('Thu'), icon: Icon(Icons.south_west)),
             ],
             selected: {_kind},
             onSelectionChanged: (v) => setState(() {
@@ -107,12 +111,14 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           const SizedBox(height: 16),
           TextField(
             controller: _amount,
+            onChanged: (_) => setState(() {}),
             keyboardType: TextInputType.number,
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
             decoration: const InputDecoration(labelText: 'Số tiền', suffixText: 'đ'),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
+                  isExpanded: true,
             key: ValueKey(_kind),
             initialValue: _category,
             decoration: const InputDecoration(labelText: 'Hạng mục'),
@@ -167,7 +173,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                 const RadioListTile<String?>(
                   value: null,
                   title: Text('Chung trang trại'),
-                  subtitle: Text('Phân bổ cho các vườn từ Phase 1b'),
+                  subtitle: Text('Chia cho các vườn theo cách phân bổ trong Cài đặt'),
                 ),
                 for (final o in orchards) RadioListTile<String?>(value: o.id, title: Text(o.name)),
               ],
@@ -184,27 +190,24 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             ),
           TextField(
             controller: _note,
+            onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(labelText: 'Ghi chú'),
           ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _saving ? null : () => _save(confirm: false),
-                  child: const Text('Lưu nháp'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: _saving || !confirmAllowed ? null : () => _save(confirm: true),
-                  child: const Text('Xác nhận'),
-                ),
-              ),
-            ],
-          ),
         ],
+      ),
+      bottomNavigationBar: FormActionBar(
+        children: [
+          OutlinedButton(
+            onPressed: _saving ? null : () => _save(confirm: false),
+            child: const Text('Lưu nháp'),
+          ),
+          if (confirmAllowed)
+            FilledButton(
+              onPressed: _saving ? null : () => _save(confirm: true),
+              child: const Text('Xác nhận'),
+            ),
+        ],
+      ),
       ),
     );
   }

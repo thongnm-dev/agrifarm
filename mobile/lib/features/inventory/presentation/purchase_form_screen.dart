@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/widgets/form_widgets.dart';
 import '../../activity/presentation/product_picker.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../ledger/presentation/supplier_picker.dart';
@@ -43,6 +44,8 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
     final price = TextEditingController();
     final lot = TextEditingController();
     DateTime? expires;
+    String? qtyError;
+    String? priceError;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -58,13 +61,14 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
                       controller: qty,
                       autofocus: true,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Số lượng'),
+                      decoration: InputDecoration(labelText: 'Số lượng', errorText: qtyError),
                     ),
                   ),
                   const SizedBox(width: 8),
                   SizedBox(
                     width: 110,
                     child: DropdownButtonFormField<String>(
+                  isExpanded: true,
                       initialValue: unit.id,
                       items: [for (final u in units) DropdownMenuItem(value: u.id, child: Text(u.code))],
                       onChanged: (v) => setLocal(() => unit = units.firstWhere((u) => u.id == v)),
@@ -76,7 +80,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
               TextField(
                 controller: price,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: 'Đơn giá', suffixText: 'đ/${unit.code}'),
+                decoration: InputDecoration(labelText: 'Đơn giá (đ/${unit.code})', errorText: priceError),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -105,7 +109,16 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: () {
+                // Không đóng hộp thoại khi nhập sai, tránh mất dòng mà không biết.
+                final q = parseDecimalInput(qty.text);
+                final pr = double.tryParse(price.text.replaceAll('.', '').replaceAll(',', '').trim());
+                setLocal(() {
+                  qtyError = q == null || double.parse(q) <= 0 ? 'Nhập số lượng lớn hơn 0' : null;
+                  priceError = pr == null ? 'Nhập đơn giá (nhập 0 nếu được tặng)' : null;
+                });
+                if (qtyError == null && priceError == null) Navigator.pop(ctx, true);
+              },
               child: const Text('Thêm'),
             ),
           ],
@@ -167,7 +180,9 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
   Widget build(BuildContext context) {
     final total = _lines.fold<double>(0, (s, l) => s + l.amount);
     final whs = (ref.watch(warehousesProvider).value ?? const []).where((w) => w['archived'] != true).toList();
-    return Scaffold(
+    return DiscardGuard(
+      dirty: _lines.isNotEmpty && !_saving,
+      child: Scaffold(
       appBar: AppBar(title: const Text('Nhập kho vật tư')),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -201,6 +216,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
           if (whs.length > 1) ...[
             const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
+                  isExpanded: true,
               initialValue: _warehouseId,
               decoration: const InputDecoration(labelText: 'Nhập vào kho'),
               items: [
@@ -294,19 +310,14 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
                 : 'Tiền mua vật tư được ghi riêng, chỉ tính vào chi phí khi vật tư được dùng.',
             style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(onPressed: _saving ? null : () => _save(false), child: const Text('Lưu nháp')),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(onPressed: _saving ? null : () => _save(true), child: const Text('XÁC NHẬN')),
-              ),
-            ],
-          ),
         ],
+      ),
+      bottomNavigationBar: FormActionBar(
+        children: [
+          OutlinedButton(onPressed: _saving ? null : () => _save(false), child: const Text('Lưu nháp')),
+          FilledButton(onPressed: _saving ? null : () => _save(true), child: const Text('Xác nhận')),
+        ],
+      ),
       ),
     );
   }

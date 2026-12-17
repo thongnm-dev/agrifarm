@@ -67,6 +67,7 @@ class _DiaryExportScreenState extends ConsumerState<DiaryExportScreen> {
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
+                  isExpanded: true,
             initialValue: _orchardId,
             decoration: const InputDecoration(labelText: 'Vườn'),
             items: [for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name))],
@@ -90,6 +91,7 @@ class _DiaryExportScreenState extends ConsumerState<DiaryExportScreen> {
             cycles.isEmpty
                 ? const Text('Vườn này chưa có mùa vụ. Chọn "Theo khoảng ngày".')
                 : DropdownButtonFormField<String>(
+                  isExpanded: true,
                     initialValue: _cycleId,
                     decoration: const InputDecoration(labelText: 'Mùa vụ'),
                     items: [
