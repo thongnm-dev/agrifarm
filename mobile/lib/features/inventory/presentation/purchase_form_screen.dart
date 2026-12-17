@@ -10,6 +10,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../ledger/presentation/supplier_picker.dart';
 import '../../shared_providers.dart';
 import '../data/purchase_repository.dart';
+import '../../../core/widgets/app_tile.dart';
 
 /// WF-24 Nhập kho: mua mới hoặc tồn đầu kỳ. Tiền mua không tính vào Tổng chi (ADR-017).
 class PurchaseFormScreen extends ConsumerStatefulWidget {
@@ -235,7 +236,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
           TextButton.icon(onPressed: _addLine, icon: const Icon(Icons.add), label: const Text('Thêm sản phẩm')),
           const SizedBox(height: 8),
           if (!_opening) ...[
-            ListTile(
+            AppTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.store_outlined),
               title: Text(_supplier?['name'] as String? ?? 'Chọn nhà cung cấp (nơi mua)'),

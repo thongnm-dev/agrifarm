@@ -13,6 +13,7 @@ import '../../finance/presentation/transaction_form_screen.dart' show parseVndIn
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
+import '../../../core/widgets/app_tile.dart';
 
 final buyersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final farm = ref.watch(currentFarmProvider);
@@ -95,7 +96,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
           children: [
             const Text('Người mua', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
             for (final b in list)
-              ListTile(
+              AppTile(
                 leading: const Icon(Icons.person_outline),
                 title: Text(b['name'] as String),
                 subtitle: b['phone'] == null ? null : Text(b['phone'] as String),
@@ -186,7 +187,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          ListTile(
+          AppTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.person_outline),
             title: Text(_buyer?['name'] as String? ?? 'Chọn người mua'),

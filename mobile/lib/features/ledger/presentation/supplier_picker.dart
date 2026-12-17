@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../auth/presentation/auth_controller.dart';
 import '../../shared_providers.dart';
+import '../../../core/widgets/app_tile.dart';
 
 final suppliersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final farm = ref.watch(currentFarmProvider);
@@ -26,7 +27,7 @@ Future<Map<String, dynamic>?> pickSupplier(BuildContext context, WidgetRef ref) 
         children: [
           const Text('Nhà cung cấp', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
           for (final s in list)
-            ListTile(
+            AppTile(
               leading: const Icon(Icons.store_outlined),
               title: Text(s['name'] as String),
               subtitle: s['phone'] == null ? null : Text(s['phone'] as String),

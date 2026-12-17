@@ -6,6 +6,7 @@ import '../../../app/theme.dart';
 import '../data/iot_repository.dart';
 import '../domain/iot.dart';
 import 'iot_widgets.dart';
+import '../../../core/widgets/app_tile.dart';
 
 /// Số đo IoT của vườn trên Tổng quan, card vườn và chi tiết vườn (Phase 1c).
 /// Vườn không có cảm biến thì không hiện gì (ADR-018: không hiển thị số liệu chưa có nguồn).
@@ -107,7 +108,8 @@ class FarmMoistureCard extends ConsumerWidget {
       child: Card(
         child: Column(children: [
           for (final s in orchards)
-            ListTile(
+            AppTile(
+              margin: AppTile.inset,
               dense: true,
               leading: Icon(Icons.water_drop_outlined,
                   color: s.stale || s.soilMoisture == null ? AppColors.textSecondary : levelColor(s.level)),

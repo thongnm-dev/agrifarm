@@ -11,6 +11,7 @@ import '../data/irrigation_repository.dart';
 import '../domain/iot.dart';
 import 'iot_widgets.dart';
 import 'irrigation_widgets.dart';
+import '../../../core/widgets/app_tile.dart';
 
 /// Tab IoT (WF-13 Giám sát cảm biến). Khi trang trại chưa có thiết bị: màn "Kết nối thiết bị".
 class IotScreen extends ConsumerStatefulWidget {
@@ -193,14 +194,12 @@ class _Monitor extends ConsumerWidget {
       ),
       IrrigationSection(orchardId: orchardId, devices: ov.devices),
       for (final a in alerts)
-        Card(
-          color: AppColors.warning.withValues(alpha: 0.12),
-          child: ListTile(
-            leading: const Icon(Icons.warning_amber, color: AppColors.warning),
-            title: Text(a.message),
-            subtitle: Text('Từ ${DateFormat('HH:mm dd/MM').format(a.openedAt)}'),
-            onTap: () => context.push('/iot/sensors/${a.sensorId}'),
-          ),
+        AppTile(
+          tileColor: AppColors.warning.withValues(alpha: 0.12),
+          leading: const Icon(Icons.warning_amber, color: AppColors.warning),
+          title: Text(a.message),
+          subtitle: Text('Từ ${DateFormat('HH:mm dd/MM').format(a.openedAt)}'),
+          onTap: () => context.push('/iot/sensors/${a.sensorId}'),
         ),
       if (chartSensor != null)
         Card(
@@ -244,7 +243,8 @@ class _Monitor extends ConsumerWidget {
         Card(
           child: Column(children: [
             for (final d in offline)
-              ListTile(
+              AppTile(
+                margin: AppTile.inset,
                 leading: const Icon(Icons.cloud_off, color: AppColors.error),
                 title: Text(d.name),
                 subtitle: Text('Cập nhật ${timeAgo(d.lastSeenAt)} · số đo cũ, không dùng để tưới'),

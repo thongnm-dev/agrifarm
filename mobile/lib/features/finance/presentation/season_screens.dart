@@ -8,6 +8,7 @@ import '../domain/finance.dart';
 import 'finance_providers.dart';
 import 'finance_widgets.dart';
 import 'report_screen.dart';
+import '../../../core/widgets/app_tile.dart';
 
 String _dateRange(Map<String, dynamic> s) {
   final end = s['end_date'] as String?;
@@ -51,23 +52,21 @@ class SeasonListScreen extends ConsumerWidget {
               StaleNote(fetchedAt: c.fetchedAt, stale: c.stale),
               const SizedBox(height: 8),
               for (final s in items)
-                Card(
-                  child: ListTile(
-                    title: Text('${s['crop_cycle_name']} · ${s['orchard_name']}'),
-                    subtitle: Text(
-                      [
-                        _dateRange(s),
-                        'Chi ${compactVnd(money(s['expense_vnd']))} · thu ${compactVnd(money(s['revenue_vnd']))}',
-                        if (money(s['yield_kg']) > 0)
-                          '${formatNumber(money(s['yield_kg']))} kg · giá thành ${costPerKgLabel(s['cost_per_kg'])}'
-                        else
-                          'Chưa có sản lượng',
-                      ].join('\n'),
-                    ),
-                    isThreeLine: true,
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () => context.push('/seasons/${s['crop_cycle_id']}'),
+                AppTile(
+                  title: Text('${s['crop_cycle_name']} · ${s['orchard_name']}'),
+                  subtitle: Text(
+                    [
+                      _dateRange(s),
+                      'Chi ${compactVnd(money(s['expense_vnd']))} · thu ${compactVnd(money(s['revenue_vnd']))}',
+                      if (money(s['yield_kg']) > 0)
+                        '${formatNumber(money(s['yield_kg']))} kg · giá thành ${costPerKgLabel(s['cost_per_kg'])}'
+                      else
+                        'Chưa có sản lượng',
+                    ].join('\n'),
                   ),
+                  isThreeLine: true,
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/seasons/${s['crop_cycle_id']}'),
                 ),
             ],
           );

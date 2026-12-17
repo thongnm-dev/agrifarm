@@ -12,6 +12,7 @@ import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
 import '../data/inventory_repository.dart';
+import '../../../core/widgets/app_tile.dart';
 
 String apiErrorText(Object e) => e is ApiException
     ? (e.isNetwork ? 'Cần kết nối mạng để thực hiện thao tác này.' : e.message)
@@ -49,22 +50,21 @@ class WarehousesScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 8),
             for (final w in list)
-              Card(
+              AppTile(
                 margin: const EdgeInsets.only(bottom: 8),
-                child: ListTile(
-                  leading: Icon(w['is_default'] == true ? Icons.home_work_outlined : Icons.warehouse_outlined),
-                  title: Text(w['name'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
-                  subtitle: Text(
-                    w['is_default'] == true
-                        ? 'Kho chung'
-                        : [
-                            if (w['orchard_name'] != null) 'Tại ${w['orchard_name']}',
-                            if (w['archived'] == true) 'Ngừng dùng',
-                          ].join(' · '),
-                  ),
-                  trailing: manage ? const Icon(Icons.edit_outlined) : null,
-                  onTap: manage ? () => editWarehouse(context, ref, warehouse: w) : null,
+                cardWhenStatic: true,
+                leading: Icon(w['is_default'] == true ? Icons.home_work_outlined : Icons.warehouse_outlined),
+                title: Text(w['name'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text(
+                  w['is_default'] == true
+                      ? 'Kho chung'
+                      : [
+                          if (w['orchard_name'] != null) 'Tại ${w['orchard_name']}',
+                          if (w['archived'] == true) 'Ngừng dùng',
+                        ].join(' · '),
                 ),
+                trailing: manage ? const Icon(Icons.edit_outlined) : null,
+                onTap: manage ? () => editWarehouse(context, ref, warehouse: w) : null,
               ),
           ],
         ),

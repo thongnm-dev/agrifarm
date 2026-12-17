@@ -9,6 +9,7 @@ import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
 import '../domain/finance.dart';
+import '../../../core/widgets/app_tile.dart';
 
 /// Đọc số tiền người dùng gõ ("1.200.000", "1200000") về số nguyên VND.
 double? parseVndInput(String raw) {
@@ -172,7 +173,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             ),
           ),
           if (_kind == 'EXPENSE')
-            ListTile(
+            AppTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.inventory_2_outlined),
               title: const Text('Mua phân, thuốc?'),

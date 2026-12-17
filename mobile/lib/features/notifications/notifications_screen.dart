@@ -10,6 +10,7 @@ import '../task/domain/task.dart';
 import '../task/presentation/task_providers.dart';
 import '../task/presentation/task_widgets.dart';
 import '../weather/data/weather_repository.dart';
+import '../../core/widgets/app_tile.dart';
 
 /// Lô vật tư hết hạn trong 30 ngày (cần mạng; mất mạng thì bỏ qua).
 final expiringLotsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
@@ -57,7 +58,7 @@ class NotificationsScreen extends ConsumerWidget {
                 Text('Thời tiết', style: header),
                 for (final w in weather)
                   for (final a in w.advisories)
-                    ListTile(
+                    AppTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(a.icon, color: AppColors.warning),
                       title: Text(w.orchardName),
@@ -69,7 +70,7 @@ class NotificationsScreen extends ConsumerWidget {
               if (lots.isNotEmpty) ...[
                 Text('Vật tư sắp hết hạn', style: header),
                 for (final l in lots)
-                  ListTile(
+                  AppTile(
                     contentPadding: EdgeInsets.zero,
                     leading: const Icon(Icons.event_busy_outlined, color: AppColors.warning),
                     title: Text(l['product_name'] as String? ?? ''),

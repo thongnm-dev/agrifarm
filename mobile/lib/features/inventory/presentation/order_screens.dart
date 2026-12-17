@@ -12,6 +12,7 @@ import '../../ledger/presentation/supplier_picker.dart';
 import '../../shared_providers.dart';
 import '../data/inventory_repository.dart';
 import 'warehouse_screens.dart';
+import '../../../core/widgets/app_tile.dart';
 
 final ordersProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, bool>((ref, openOnly) {
   final farm = ref.watch(currentFarmProvider);
@@ -87,24 +88,22 @@ class OrderTile extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final overdue = order['overdue'] == true;
-    return Card(
+    return AppTile(
       margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        title: Text(order['supplier_name'] as String? ?? 'Nhà cung cấp', style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(
-          [
-            'Đặt ${formatDate(order['ordered_on'] as String)}',
-            if (order['expected_on'] != null) 'dự kiến ${formatDate(order['expected_on'] as String)}',
-            orderStatusLabel(order['status'] as String?),
-          ].join(' · '),
-          style: TextStyle(color: overdue ? AppColors.error : null),
-        ),
-        trailing: Text(formatVnd(money(order['total_vnd'])), style: const TextStyle(fontWeight: FontWeight.w700)),
-        onTap: () async {
-          await context.push('/purchase-orders/${order['id']}');
-          ref.invalidate(ordersProvider);
-        },
+      title: Text(order['supplier_name'] as String? ?? 'Nhà cung cấp', style: const TextStyle(fontWeight: FontWeight.w700)),
+      subtitle: Text(
+        [
+          'Đặt ${formatDate(order['ordered_on'] as String)}',
+          if (order['expected_on'] != null) 'dự kiến ${formatDate(order['expected_on'] as String)}',
+          orderStatusLabel(order['status'] as String?),
+        ].join(' · '),
+        style: TextStyle(color: overdue ? AppColors.error : null),
       ),
+      trailing: Text(formatVnd(money(order['total_vnd'])), style: const TextStyle(fontWeight: FontWeight.w700)),
+      onTap: () async {
+        await context.push('/purchase-orders/${order['id']}');
+        ref.invalidate(ordersProvider);
+      },
     );
   }
 }
@@ -246,7 +245,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          ListTile(
+          AppTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.store_outlined),
             title: Text(_supplier?['name'] as String? ?? 'Chọn nhà cung cấp'),

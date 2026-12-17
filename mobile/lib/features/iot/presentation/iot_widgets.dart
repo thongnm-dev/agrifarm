@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../domain/iot.dart';
+import '../../../core/widgets/app_tile.dart';
 
 /// Màu theo mức; luôn đi kèm biểu tượng + chữ, không chỉ dựa vào màu (WF-13).
 Color levelColor(SensorLevel l) => switch (l) {
@@ -307,7 +308,8 @@ class SensorTile extends StatelessWidget {
       if (s.isSoil) s.uncalibrated ? 'Chưa hiệu chuẩn' : s.thresholdLabel,
       timeAgo(s.lastReadingAt),
     ].join(' · ');
-    return ListTile(
+    return AppTile(
+      margin: AppTile.inset,
       onTap: onTap,
       leading: Icon(sensorIcon(s.type), color: s.stale ? AppColors.textSecondary : AppColors.primary),
       title: Text(s.name),

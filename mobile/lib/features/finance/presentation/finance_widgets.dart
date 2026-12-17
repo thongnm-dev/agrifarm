@@ -7,6 +7,7 @@ import '../../../core/sync/sync_state.dart';
 import '../../../core/util/formatters.dart';
 import '../../orchard/presentation/orchard_card.dart';
 import '../domain/finance.dart';
+import '../../../core/widgets/app_tile.dart';
 
 /// Màu theo layout: chi phí cam, doanh thu xanh (WF-02).
 const expenseColor = Color(0xFFE8833A);
@@ -242,37 +243,36 @@ class LedgerTile extends StatelessWidget {
     };
     final state = SyncState.fromCode(r.syncState);
     final amount = r.amount == null ? null : money(r.amount);
-    return Card(
+    return AppTile(
       margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        onTap: onTap,
-        leading: CircleAvatar(
-          backgroundColor: (r.kind == 'harvest' ? AppColors.primary : (isIn ? revenueColor : expenseColor)).withValues(
-            alpha: 0.12,
-          ),
-          child: Icon(icon, color: r.kind == 'harvest' ? AppColors.primary : (isIn ? revenueColor : expenseColor)),
+      cardWhenStatic: true,
+      onTap: onTap,
+      leading: CircleAvatar(
+        backgroundColor: (r.kind == 'harvest' ? AppColors.primary : (isIn ? revenueColor : expenseColor)).withValues(
+          alpha: 0.12,
         ),
-        title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-        subtitle: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              [formatDate(r.occurredOn), if (r.subtitle.isNotEmpty) r.subtitle].join(' · '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            if (r.status == 'DRAFT')
-              const Text('Nháp · chưa tính vào tổng', style: TextStyle(color: AppColors.warning, fontSize: 12)),
-            if (state != SyncState.synced) PendingSyncLabel(state: state),
-          ],
-        ),
-        trailing: showMoney && amount != null
-            ? Text(
-                '${isIn ? '+' : '-'}${formatVnd(amount)}',
-                style: TextStyle(fontWeight: FontWeight.w700, color: isIn ? revenueColor : null),
-              )
-            : (r.quantity != null ? Text('${formatQty(money(r.quantity))} kg') : null),
+        child: Icon(icon, color: r.kind == 'harvest' ? AppColors.primary : (isIn ? revenueColor : expenseColor)),
       ),
+      title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [formatDate(r.occurredOn), if (r.subtitle.isNotEmpty) r.subtitle].join(' · '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          if (r.status == 'DRAFT')
+            const Text('Nháp · chưa tính vào tổng', style: TextStyle(color: AppColors.warning, fontSize: 12)),
+          if (state != SyncState.synced) PendingSyncLabel(state: state),
+        ],
+      ),
+      trailing: showMoney && amount != null
+          ? Text(
+              '${isIn ? '+' : '-'}${formatVnd(amount)}',
+              style: TextStyle(fontWeight: FontWeight.w700, color: isIn ? revenueColor : null),
+            )
+          : (r.quantity != null ? Text('${formatQty(money(r.quantity))} kg') : null),
     );
   }
 }

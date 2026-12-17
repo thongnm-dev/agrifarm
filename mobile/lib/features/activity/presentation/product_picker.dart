@@ -6,6 +6,7 @@ import '../../../core/util/formatters.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../shared_providers.dart';
+import '../../../core/widgets/app_tile.dart';
 
 /// WF-08 Chọn sản phẩm: tìm, lọc theo nhóm, hiển thị tồn và giá bình quân.
 Future<ProductInfo?> pickProduct(BuildContext context, {String? preferCategory}) {
@@ -88,7 +89,8 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
               controller: scroll,
               children: [
                 for (final p in shown)
-                  ListTile(
+                  AppTile(
+                    margin: AppTile.inset,
                     title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(
                       'Tồn ${formatQty(p.stockQty)} ${p.baseUnitCode ?? ''}'
@@ -98,7 +100,8 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
                     trailing: const Icon(Icons.add_circle_outline, color: AppColors.primary),
                     onTap: () => Navigator.pop(context, p),
                   ),
-                ListTile(
+                AppTile(
+                  margin: AppTile.inset,
                   leading: const Icon(Icons.add, color: AppColors.primary),
                   title: const Text('Thêm sản phẩm mới'),
                   onTap: () async {

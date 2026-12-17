@@ -206,6 +206,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.textContaining('Đang mất mạng'), findsOneWidget);
       await tester.scrollUntilVisible(find.text('THIẾT BỊ MẤT KẾT NỐI'), 200);
+      await tester.scrollUntilVisible(find.textContaining('không dùng để tưới'), 200);
       expect(find.textContaining('không dùng để tưới'), findsOneWidget);
     });
 

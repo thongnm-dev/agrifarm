@@ -13,6 +13,7 @@ import '../../orchard/presentation/orchard_providers.dart';
 import '../data/weather_repository.dart';
 import '../domain/weather.dart';
 import 'weather_widgets.dart';
+import '../../../core/widgets/app_tile.dart';
 
 const _muted = TextStyle(fontSize: 12, color: AppColors.textSecondary);
 
@@ -41,7 +42,8 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       useSafeArea: true,
       builder: (ctx) => ListView(shrinkWrap: true, children: [
         for (final o in located)
-          ListTile(
+          AppTile(
+            margin: AppTile.inset,
             leading: const Icon(Icons.place_outlined),
             title: Text(o.name),
             subtitle: o.address == null ? null : Text(o.address!),
@@ -82,7 +84,7 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
   Widget _body(String id, List<Orchard> located) {
     final async = ref.watch(orchardWeatherProvider(id));
     final orchard = located.where((o) => o.id == id).firstOrNull;
-    final header = ListTile(
+    final header = AppTile(
       contentPadding: EdgeInsets.zero,
       leading: const Icon(Icons.place, color: AppColors.primary),
       title: Text(orchard?.name ?? async.value?.value.orchardName ?? 'Vườn',
