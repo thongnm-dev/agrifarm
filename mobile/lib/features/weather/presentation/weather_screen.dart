@@ -14,6 +14,7 @@ import '../data/weather_repository.dart';
 import '../domain/weather.dart';
 import 'weather_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/one_line_label.dart';
 
 const _muted = TextStyle(fontSize: 12, color: AppColors.textSecondary);
 
@@ -120,9 +121,9 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       SegmentedButton<String>(
         showSelectedIcon: false,
         segments: const [
-          ButtonSegment(value: 'today', label: Text('Hôm nay')),
-          ButtonSegment(value: 'week', label: Text('7 ngày')),
-          ButtonSegment(value: 'hourly', label: Text('Theo giờ')),
+          ButtonSegment(value: 'today', label: OneLineLabel('Hôm nay')),
+          ButtonSegment(value: 'week', label: OneLineLabel('7 ngày')),
+          ButtonSegment(value: 'hourly', label: OneLineLabel('Theo giờ')),
         ],
         selected: {_tab},
         onSelectionChanged: (v) => setState(() => _tab = v.first),

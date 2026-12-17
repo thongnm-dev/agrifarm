@@ -10,6 +10,7 @@ import '../../crop_cycle/domain/crop_cycle.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
+import '../../../core/widgets/one_line_label.dart';
 
 /// Xuất nhật ký canh tác (Phase 1b) phục vụ truy xuất nguồn gốc, mã số vùng trồng.
 class DiaryExportScreen extends ConsumerStatefulWidget {
@@ -76,9 +77,10 @@ class _DiaryExportScreenState extends ConsumerState<DiaryExportScreen> {
           ),
           const SizedBox(height: 16),
           SegmentedButton<bool>(
+            showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: true, label: Text('Theo mùa vụ')),
-              ButtonSegment(value: false, label: Text('Theo khoảng ngày')),
+              ButtonSegment(value: true, label: OneLineLabel('Theo mùa vụ')),
+              ButtonSegment(value: false, label: OneLineLabel('Theo khoảng ngày')),
             ],
             selected: {_byCycle},
             onSelectionChanged: (v) => setState(() => _byCycle = v.first),

@@ -10,6 +10,7 @@ import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
 import '../domain/finance.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/one_line_label.dart';
 
 /// Đọc số tiền người dùng gõ ("1.200.000", "1200000") về số nguyên VND.
 double? parseVndInput(String raw) {
@@ -94,8 +95,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         children: [
           SegmentedButton<String>(
             segments: const [
-              ButtonSegment(value: 'EXPENSE', label: Text('CHI'), icon: Icon(Icons.north_east)),
-              ButtonSegment(value: 'REVENUE', label: Text('THU'), icon: Icon(Icons.south_west)),
+              ButtonSegment(value: 'EXPENSE', label: OneLineLabel('CHI'), icon: Icon(Icons.north_east)),
+              ButtonSegment(value: 'REVENUE', label: OneLineLabel('THU'), icon: Icon(Icons.south_west)),
             ],
             selected: {_kind},
             onSelectionChanged: (v) => setState(() {

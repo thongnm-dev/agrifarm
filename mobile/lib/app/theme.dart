@@ -22,6 +22,19 @@ abstract final class AppColors {
   static const tappableTile = Color(0xFFEEF6EC);
 }
 
+const _buttonPadding = EdgeInsets.symmetric(horizontal: 16);
+
+/// Nhãn nút luôn nằm trên một dòng: không xuống dòng, nếu thiếu chỗ thì thu nhỏ
+/// vừa khung thay vì ngắt chữ. Dùng làm `foregroundBuilder` cho mọi loại nút trong theme;
+/// nút tự đặt `style` vẫn được hưởng vì style riêng được gộp với style của theme.
+Widget oneLineButtonLabel(BuildContext context, Set<WidgetState> states, Widget? child) {
+  if (child == null) return const SizedBox.shrink();
+  return FittedBox(
+    fit: BoxFit.scaleDown,
+    child: DefaultTextStyle.merge(softWrap: false, maxLines: 1, child: child),
+  );
+}
+
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.primary,
@@ -57,18 +70,31 @@ ThemeData buildTheme() {
       ),
     ),
     // Vùng chạm tối thiểu ~48 logical pixel (mục 6).
+    // Mọi nút giữ chữ trên một dòng (xem oneLineButtonLabel); đệm ngang 16 thay vì 24
+    // để hai nút cạnh nhau trên máy 360dp còn đủ chỗ cho nhãn tiếng Việt.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
+        padding: _buttonPadding,
         textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
+      ).copyWith(foregroundBuilder: oneLineButtonLabel),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
+        padding: _buttonPadding,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
+      ).copyWith(foregroundBuilder: oneLineButtonLabel),
+    ),
+    textButtonTheme: const TextButtonThemeData(
+      style: ButtonStyle(foregroundBuilder: oneLineButtonLabel),
+    ),
+    elevatedButtonTheme: const ElevatedButtonThemeData(
+      style: ButtonStyle(foregroundBuilder: oneLineButtonLabel),
+    ),
+    segmentedButtonTheme: const SegmentedButtonThemeData(
+      style: ButtonStyle(foregroundBuilder: oneLineButtonLabel),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,

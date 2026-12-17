@@ -12,6 +12,7 @@ import '../domain/finance.dart';
 import 'finance_providers.dart';
 import 'finance_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/one_line_label.dart';
 
 /// "48.000.000" → "48 tr"; số nhỏ giữ nguyên.
 String compactVnd(double v) {
@@ -90,9 +91,10 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
           PeriodChips(value: _period, onChanged: (p) => setState(() => _period = p)),
           const SizedBox(height: 8),
           SegmentedButton<bool>(
+            showSelectedIcon: false,
             segments: const [
-              ButtonSegment(value: false, label: Text('Chi phí & lợi nhuận')),
-              ButtonSegment(value: true, label: Text('Dòng tiền')),
+              ButtonSegment(value: false, label: OneLineLabel('Chi phí & lợi nhuận')),
+              ButtonSegment(value: true, label: OneLineLabel('Dòng tiền')),
             ],
             selected: {_cash},
             onSelectionChanged: (v) => setState(() => _cash = v.first),

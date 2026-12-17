@@ -19,6 +19,7 @@ import '../../task/presentation/task_widgets.dart';
 import '../../weather/data/weather_repository.dart';
 import '../../weather/presentation/weather_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/one_line_label.dart';
 
 /// Phạm vi đang xem trên Tổng quan: null = Tất cả vườn. Nhớ trong phiên làm việc.
 final dashboardScopeProvider = NotifierProvider<_Scope, String?>(_Scope.new);
@@ -207,8 +208,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   showSelectedIcon: false,
                   style: const ButtonStyle(visualDensity: VisualDensity.compact),
                   segments: const [
-                    ButtonSegment(value: '6m', label: Text('6 tháng')),
-                    ButtonSegment(value: 'season', label: Text('Vụ')),
+                    ButtonSegment(value: '6m', label: OneLineLabel('6 tháng')),
+                    ButtonSegment(value: 'season', label: OneLineLabel('Vụ')),
                   ],
                   selected: {_chart},
                   onSelectionChanged: (v) => setState(() => _chart = v.first),
