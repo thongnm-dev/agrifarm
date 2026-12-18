@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/widgets/form_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../finance/data/finance_repository.dart';
@@ -183,7 +184,12 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
     final total = _lumpSum ? (parseVndInput(_lump.text) ?? 0) : saleTotal(lines);
     final deposit = parseVndInput(_deposit.text) ?? 0;
 
-    return Scaffold(
+    final dirty = _buyer != null ||
+        [..._kg.values, ..._price.values, _lump, _deposit, _notes].any((c) => c.text.trim().isNotEmpty);
+
+    return DiscardGuard(
+      dirty: dirty && !_saving,
+      child: Scaffold(
       appBar: AppBar(title: const Text('Phiếu bán')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -196,41 +202,36 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
             trailing: const Icon(Icons.chevron_right),
             onTap: _pickBuyer,
           ),
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<String?>(
-                  initialValue: _orchardId,
-                  decoration: const InputDecoration(labelText: 'Vườn'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Không gắn vườn')),
-                    for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-                  ],
-                  onChanged: (v) => setState(() {
-                    _orchardId = v;
-                    _harvestIds.clear();
-                  }),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: InkWell(
-                  onTap: () async {
-                    final d = await showDatePicker(
-                      context: context,
-                      initialDate: _date,
-                      firstDate: DateTime(2015),
-                      lastDate: DateTime.now(),
-                    );
-                    if (d != null) setState(() => _date = d);
-                  },
-                  child: InputDecorator(
-                    decoration: const InputDecoration(labelText: 'Ngày bán'),
-                    child: Text(formatDate(isoDate(_date))),
-                  ),
-                ),
-              ),
+          const SizedBox(height: 12),
+          // Hai ô xếp dọc: đặt cạnh nhau thì máy 360dp hoặc chữ lớn bị cắt chữ.
+          DropdownButtonFormField<String?>(
+            isExpanded: true,
+            initialValue: _orchardId,
+            decoration: const InputDecoration(labelText: 'Vườn'),
+            items: [
+              const DropdownMenuItem(value: null, child: Text('Không gắn vườn')),
+              for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
             ],
+            onChanged: (v) => setState(() {
+              _orchardId = v;
+              _harvestIds.clear();
+            }),
+          ),
+          const SizedBox(height: 12),
+          InkWell(
+            onTap: () async {
+              final d = await showDatePicker(
+                context: context,
+                initialDate: _date,
+                firstDate: DateTime(2015),
+                lastDate: DateTime.now(),
+              );
+              if (d != null) setState(() => _date = d);
+            },
+            child: InputDecorator(
+              decoration: const InputDecoration(labelText: 'Ngày bán', suffixIcon: Icon(Icons.calendar_today)),
+              child: Text(formatDate(isoDate(_date))),
+            ),
           ),
           const SizedBox(height: 12),
           SegmentedButton<bool>(
@@ -277,7 +278,8 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                         controller: _c(_kg, g.id),
                         onChanged: (_) => setState(() {}),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(suffixText: 'kg', isDense: true),
+                        // Nhãn luôn hiện để không nhập nhầm giá vào ô kg.
+                        decoration: const InputDecoration(labelText: 'Số kg', isDense: true),
                       ),
                     ),
                     const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('×')),
@@ -286,7 +288,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                         controller: _c(_price, g.id),
                         onChanged: (_) => setState(() {}),
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(suffixText: 'đ/kg', isDense: true),
+                        decoration: const InputDecoration(labelText: 'Giá/kg', isDense: true),
                       ),
                     ),
                   ],
@@ -310,26 +312,26 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
           const SizedBox(height: 4),
           Text('Còn phải thu: ${formatVnd(total - deposit)}', style: const TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 12),
-          TextField(controller: _notes, decoration: const InputDecoration(labelText: 'Ghi chú')),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _saving ? null : () => _save(confirm: false),
-                  child: const Text('Lưu nháp'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: _saving || !canConfirm(farm.role) ? null : () => _save(confirm: true),
-                  child: const Text('Xác nhận'),
-                ),
-              ),
-            ],
+          TextField(
+            controller: _notes,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(labelText: 'Ghi chú'),
           ),
         ],
+      ),
+      bottomNavigationBar: FormActionBar(
+        children: [
+          OutlinedButton(
+            onPressed: _saving ? null : () => _save(confirm: false),
+            child: const Text('Lưu nháp'),
+          ),
+          if (canConfirm(farm.role))
+            FilledButton(
+              onPressed: _saving ? null : () => _save(confirm: true),
+              child: const Text('Xác nhận'),
+            ),
+        ],
+      ),
       ),
     );
   }

@@ -106,6 +106,15 @@ ThemeData buildTheme() {
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     ),
+    // Chữ cuối dòng danh sách (thường là số tiền, số kg, %) mặc định của Material 3 chỉ 11sp,
+    // nhỏ hơn cả dòng phụ; nâng lên 14sp đậm vì đây là con số người dùng cần đọc nhất.
+    listTileTheme: const ListTileThemeData(
+      leadingAndTrailingTextStyle: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+      ),
+    ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
       // Nền app trắng: đổ bóng nhẹ để thanh điều hướng tách khỏi nội dung.

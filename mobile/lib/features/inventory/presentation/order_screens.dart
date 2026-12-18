@@ -155,6 +155,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
                   SizedBox(
                     width: 110,
                     child: DropdownButtonFormField<String>(
+                  isExpanded: true,
                       initialValue: unit.id,
                       items: [for (final u in units) DropdownMenuItem(value: u.id, child: Text(u.code))],
                       onChanged: (v) => setLocal(() => unit = units.firstWhere((u) => u.id == v)),
@@ -261,6 +262,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
           if (whs.length > 1) ...[
             const SizedBox(height: 8),
             DropdownButtonFormField<String?>(
+                  isExpanded: true,
               initialValue: _warehouseId,
               decoration: const InputDecoration(labelText: 'Nhận vào kho'),
               items: [

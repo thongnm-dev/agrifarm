@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/util/formatters.dart';
+import '../../../core/widgets/form_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/orchard.dart';
 import 'orchard_providers.dart';
@@ -119,9 +120,10 @@ class _BlockFormScreenState extends ConsumerState<BlockFormScreen> {
               return null;
             },
           ),
-          const SizedBox(height: 24),
-          FilledButton(onPressed: _save, child: const Text('LƯU')),
         ]),
+      ),
+      bottomNavigationBar: FormActionBar(
+        children: [FilledButton(onPressed: _save, child: const Text('Lưu'))],
       ),
     );
   }

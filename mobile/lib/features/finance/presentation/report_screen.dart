@@ -79,6 +79,7 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           DropdownButtonFormField<String?>(
+                  isExpanded: true,
             initialValue: _orchardId,
             decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.park_outlined)),
             items: [

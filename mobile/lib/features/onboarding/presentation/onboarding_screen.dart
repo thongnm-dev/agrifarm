@@ -197,6 +197,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         if (_inSeason) ...[
           const SizedBox(height: 8),
           DropdownButtonFormField<String>(
+                  isExpanded: true,
             initialValue: _stageId,
             decoration: const InputDecoration(labelText: 'Giai đoạn hiện tại'),
             items: [for (final s in stages) DropdownMenuItem(value: s.id, child: Text(s.name))],

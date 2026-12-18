@@ -284,16 +284,13 @@ class PeriodChips extends StatelessWidget {
   final ValueChanged<FinancePeriod> onChanged;
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    child: Row(
-      children: [
-        for (final p in FinancePeriod.values)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: ChoiceChip(label: Text(p.label), selected: value == p, onSelected: (_) => onChanged(p)),
-          ),
-      ],
-    ),
+  // Xuống dòng thay vì cuộn ngang: trên máy 360dp các lựa chọn cuối bị che khuất và người dùng không biết còn.
+  Widget build(BuildContext context) => Wrap(
+    spacing: 8,
+    runSpacing: 4,
+    children: [
+      for (final p in FinancePeriod.values)
+        ChoiceChip(label: Text(p.label), selected: value == p, onSelected: (_) => onChanged(p)),
+    ],
   );
 }

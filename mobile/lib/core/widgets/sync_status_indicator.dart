@@ -8,12 +8,22 @@ import '../sync/sync_providers.dart';
 /// Chỉ báo đồng bộ bắt buộc trên thanh trên cùng (WF mục 2). Chạm để mở WF-18.
 /// Không chỉ dựa vào màu: luôn có biểu tượng và chữ.
 class SyncStatusIndicator extends ConsumerWidget {
-  const SyncStatusIndicator({super.key});
+  const SyncStatusIndicator({super.key, this.compact = false});
+
+  /// Chỉ giữ biểu tượng và con số (máy hẹp hoặc chữ hệ thống phóng to). Bên trong AppBar
+  /// cỡ chữ đã bị giới hạn nên nơi gọi tự tính, xem [AppTopBar].
+  final bool compact;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(syncSummaryProvider).value ?? const SyncSummary();
     final offline = ref.watch(offlineProvider);
+
+    final count = summary.conflicts > 0
+        ? summary.conflicts
+        : summary.failed > 0
+            ? summary.failed
+            : (!offline && summary.pending > 0 ? summary.pending : 0);
 
     final (IconData icon, String label, Color color) = switch (summary) {
       SyncSummary(conflicts: > 0) => (
@@ -49,11 +59,13 @@ class SyncStatusIndicator extends ConsumerWidget {
             borderRadius: BorderRadius.circular(20),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 4),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w600, color: color)),
+            Icon(icon, size: compact ? 20 : 16, color: color),
+            if (!compact || count > 0) ...[
+              const SizedBox(width: 4),
+              Text(compact ? '$count' : label,
+                  style: TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w600, color: color)),
+            ],
           ]),
         ),
       ),

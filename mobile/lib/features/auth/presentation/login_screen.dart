@@ -111,7 +111,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ? const SizedBox.square(
                             dimension: 22,
                             child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('ĐĂNG NHẬP'),
+                        : const Text('Đăng nhập'),
                   ),
                   const SizedBox(height: 12),
                   TextButton(

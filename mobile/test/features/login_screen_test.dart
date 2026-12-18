@@ -20,7 +20,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('AgriFarm'), findsOneWidget);
-    await tester.tap(find.text('ĐĂNG NHẬP'));
+    await tester.tap(find.text('Đăng nhập'));
     await tester.pump();
     expect(find.text('Vui lòng nhập số điện thoại'), findsOneWidget);
     expect(find.text('Vui lòng nhập mật khẩu'), findsOneWidget);

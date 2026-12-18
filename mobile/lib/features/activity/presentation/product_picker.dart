@@ -188,6 +188,7 @@ class _NewProductDialogState extends ConsumerState<_NewProductDialog> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+                  isExpanded: true,
               initialValue: _category?.id,
               decoration: const InputDecoration(labelText: 'Nhóm'),
               items: [for (final c in categories) DropdownMenuItem(value: c.id, child: Text(c.name))],
@@ -215,6 +216,7 @@ class _NewProductDialogState extends ConsumerState<_NewProductDialog> {
             ],
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+                  isExpanded: true,
               initialValue: _unitId,
               decoration: const InputDecoration(
                 labelText: 'Đơn vị gốc',

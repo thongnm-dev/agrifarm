@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/widgets/form_widgets.dart';
+import '../../dashboard/presentation/dashboard_screen.dart' show dashboardScopeProvider;
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
 import '../../catalog/domain/catalog.dart';
@@ -35,6 +37,9 @@ class ActivityFormScreen extends ConsumerStatefulWidget {
 class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
   late String _typeCode = widget.typeCode ?? 'SPRAY';
   late final Set<String> _orchardIds = {?widget.orchardId};
+
+  /// Người dùng đã tự chọn hoặc bỏ chọn vườn: không tự chọn sẵn nữa.
+  late bool _orchardTouched = widget.orchardId != null;
   DateTime _date = DateTime.now();
   final List<ActivityProductDraft> _products = [];
   final _targetNote = TextEditingController();
@@ -78,6 +83,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     final water = TextEditingController();
     final dosage = TextEditingController();
     final isSpray = _typeCode == 'SPRAY';
+    String? qtyError;
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -94,13 +100,14 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                         controller: qty,
                         autofocus: true,
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(labelText: 'Số lượng'),
+                        decoration: InputDecoration(labelText: 'Số lượng', errorText: qtyError),
                       ),
                     ),
                     const SizedBox(width: 8),
                     SizedBox(
                       width: 110,
                       child: DropdownButtonFormField<String>(
+                  isExpanded: true,
                         initialValue: unit.id,
                         items: [for (final u in units) DropdownMenuItem(value: u.id, child: Text(u.code))],
                         onChanged: (v) => setLocal(() => unit = units.firstWhere((u) => u.id == v)),
@@ -133,7 +140,15 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: () {
+                // Không đóng hộp thoại khi số lượng sai, tránh mất dòng sản phẩm mà không biết.
+                final q = parseDecimalInput(qty.text);
+                if (q == null || double.parse(q) <= 0) {
+                  setLocal(() => qtyError = 'Nhập số lượng lớn hơn 0');
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
               child: const Text('Thêm'),
             ),
           ],
@@ -259,6 +274,12 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
     final cycles = ref.watch(openCyclesProvider).value ?? const {};
     final others = types.where((t) => !_tabTypes.contains(t.code)).toList();
+    // Chọn sẵn vườn: vườn đang xem trên Tổng quan, hoặc vườn duy nhất của trang trại.
+    if (!_orchardTouched && _orchardIds.isEmpty && orchards.isNotEmpty) {
+      final scope = ref.read(dashboardScopeProvider);
+      final pick = orchards.length == 1 ? orchards.first.id : orchards.where((o) => o.id == scope).firstOrNull?.id;
+      if (pick != null) _orchardIds.add(pick);
+    }
     final firstCycle = _orchardIds.isEmpty ? null : cycles[_orchardIds.first];
     final draft = ActivityDraft(
       activityTypeId: '',
@@ -272,9 +293,15 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     );
     final showTarget = _typeCode == 'SPRAY' || _typeCode == 'ROOT_TREATMENT';
 
-    return Scaffold(
+    final dirty = _products.isNotEmpty ||
+        [_targetNote, _notes, _workdays, _rate].any((c) => c.text.trim().isNotEmpty);
+    final manage = canConfirm(ref.watch(currentFarmProvider).role);
+
+    return DiscardGuard(
+      dirty: dirty && !_saving,
+      child: Scaffold(
       appBar: AppBar(
-        title: const Text('Ghi nhận hoạt động'),
+        title: const Text('Ghi hoạt động'),
         actions: [
           TextButton.icon(onPressed: _repeatLast, icon: const Icon(Icons.replay), label: const Text('Lặp lại')),
         ],
@@ -315,7 +342,10 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                 FilterChip(
                   label: Text(o.name),
                   selected: _orchardIds.contains(o.id),
-                  onSelected: (v) => setState(() => v ? _orchardIds.add(o.id) : _orchardIds.remove(o.id)),
+                  onSelected: (v) => setState(() {
+                    _orchardTouched = true;
+                    v ? _orchardIds.add(o.id) : _orchardIds.remove(o.id);
+                  }),
                 ),
             ],
           ),
@@ -344,13 +374,15 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
               child: Text(DateFormat('dd/MM/yyyy').format(_date)),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            firstCycle == null
-                ? 'Vườn chưa có mùa vụ đang mở (đang chuẩn bị)'
-                : '${firstCycle.name} · Giai đoạn: ${firstCycle.currentStageName ?? 'chưa ghi'}',
-            style: const TextStyle(color: AppColors.textSecondary),
-          ),
+          if (_orchardIds.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              firstCycle == null
+                  ? 'Vườn chưa có mùa vụ đang mở (đang chuẩn bị)'
+                  : '${firstCycle.name} · Giai đoạn: ${firstCycle.currentStageName ?? 'chưa ghi'}',
+              style: const TextStyle(color: AppColors.textSecondary),
+            ),
+          ],
           const SizedBox(height: 20),
           Row(
             children: [
@@ -365,6 +397,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           if (showTarget) ...[
             TextField(
               controller: _targetNote,
+              onChanged: (_) => setState(() {}),
               decoration: const InputDecoration(labelText: 'Đối tượng / bệnh'),
             ),
             const SizedBox(height: 8),
@@ -400,6 +433,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           const SizedBox(height: 12),
           TextField(
             controller: _notes,
+            onChanged: (_) => setState(() {}),
             maxLines: 3,
             decoration: const InputDecoration(labelText: 'Ghi chú'),
           ),
@@ -423,28 +457,22 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _saving ? null : () => _save(confirm: false),
-                  child: const Text('Lưu nháp'),
-                ),
-              ),
-              // Công nhân chỉ lưu nháp; quản lý hoặc chủ vườn xác nhận sau (ADR mục 5).
-              if (canConfirm(ref.watch(currentFarmProvider).role)) ...[
-                const SizedBox(width: 12),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: _saving ? null : () => _save(confirm: true),
-                    child: const Text('LƯU & XÁC NHẬN'),
-                  ),
-                ),
-              ],
-            ],
-          ),
         ],
+      ),
+      bottomNavigationBar: FormActionBar(
+        children: [
+          OutlinedButton(
+            onPressed: _saving ? null : () => _save(confirm: false),
+            child: const Text('Lưu nháp'),
+          ),
+          // Công nhân chỉ lưu nháp; quản lý hoặc chủ vườn xác nhận sau (ADR mục 5).
+          if (manage)
+            FilledButton(
+              onPressed: _saving ? null : () => _save(confirm: true),
+              child: const Text('Lưu & xác nhận'),
+            ),
+        ],
+      ),
       ),
     );
   }

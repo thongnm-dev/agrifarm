@@ -132,8 +132,8 @@ class SettingsScreen extends ConsumerWidget {
         AppTile(
           margin: AppTile.inset,
           leading: const Icon(Icons.warehouse_outlined),
-          title: const Text('Kho'),
-          subtitle: const Text('Kho chung và kho tại vườn'),
+          title: const Text('Danh sách kho'),
+          subtitle: const Text('Kho chung và kho đặt tại từng vườn'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/warehouses'),
         ),

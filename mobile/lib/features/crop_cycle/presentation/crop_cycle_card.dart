@@ -128,6 +128,7 @@ Future<void> showCreateCycleDialog(BuildContext context, WidgetRef ref, String o
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+                  isExpanded: true,
               initialValue: stage?.id,
               decoration: const InputDecoration(labelText: 'Giai đoạn hiện tại'),
               items: [for (final s in stages) DropdownMenuItem(value: s.id, child: Text(s.name))],
@@ -175,6 +176,7 @@ Future<void> showChangeStageDialog(BuildContext context, WidgetRef ref, CropCycl
           mainAxisSize: MainAxisSize.min,
           children: [
             DropdownButtonFormField<String>(
+                  isExpanded: true,
               initialValue: stage?.id,
               decoration: const InputDecoration(labelText: 'Giai đoạn mới'),
               items: [for (final s in stages) DropdownMenuItem(value: s.id, child: Text(s.name))],

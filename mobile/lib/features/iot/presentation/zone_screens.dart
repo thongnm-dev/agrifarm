@@ -338,6 +338,7 @@ class _PumpFormScreenState extends ConsumerState<PumpFormScreen> {
               style: TextStyle(color: AppColors.warning))
         else ...[
           DropdownButtonFormField<String>(
+                  isExpanded: true,
             initialValue: device?.id,
             decoration: const InputDecoration(labelText: 'Bộ điều khiển'),
             items: [for (final d in devices) DropdownMenuItem(value: d.id, child: Text(d.name))],
@@ -348,6 +349,7 @@ class _PumpFormScreenState extends ConsumerState<PumpFormScreen> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
+                  isExpanded: true,
             key: ValueKey('pump-ch-$_deviceId'),
             initialValue: channels.contains(_channel) ? _channel : null,
             decoration: const InputDecoration(labelText: 'Đầu ra bơm'),
@@ -503,6 +505,7 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
         TextField(controller: _name, decoration: const InputDecoration(labelText: 'Tên vùng', hintText: 'Vùng tưới 1')),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+                  isExpanded: true,
           initialValue: orchards.any((o) => o.id == _orchardId) ? _orchardId : null,
           decoration: const InputDecoration(labelText: 'Vườn'),
           items: [for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name))],
@@ -526,6 +529,7 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
         ],
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+                  isExpanded: true,
           initialValue: pumps.any((p) => p.id == _pumpId) ? _pumpId : null,
           decoration: const InputDecoration(labelText: 'Máy bơm'),
           items: [for (final p in pumps) DropdownMenuItem(value: p.id, child: Text('${p.name} · ${p.deviceName}'))],
@@ -536,6 +540,7 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+                  isExpanded: true,
           key: ValueKey('valve-$_pumpId'),
           initialValue: valves.contains(_valve) ? _valve : null,
           decoration: const InputDecoration(labelText: 'Van', helperText: 'Van phải nằm trên cùng bộ điều khiển với máy bơm'),

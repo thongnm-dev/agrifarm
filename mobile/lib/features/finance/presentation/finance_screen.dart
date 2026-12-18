@@ -61,6 +61,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
             children: [
               Expanded(
                 child: DropdownButtonFormField<String?>(
+                  isExpanded: true,
                   initialValue: _orchardId,
                   decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.park_outlined)),
                   items: [

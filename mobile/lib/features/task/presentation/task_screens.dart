@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/widgets/form_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../finance/domain/finance.dart' show canConfirm;
@@ -205,6 +206,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String?>(
+                  isExpanded: true,
             initialValue: _orchardId,
             decoration: const InputDecoration(labelText: 'Vườn'),
             items: [
@@ -258,6 +260,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
           ]),
           const SizedBox(height: 12),
           DropdownButtonFormField<int?>(
+                  isExpanded: true,
             initialValue: _repeatOptions.contains(_repeat) ? _repeat : null,
             decoration: const InputDecoration(
               labelText: 'Lặp lại',
@@ -273,6 +276,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String?>(
+                  isExpanded: true,
             initialValue: _assigneeId,
             decoration: InputDecoration(
               labelText: 'Giao cho',
@@ -288,9 +292,10 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
           ),
           const SizedBox(height: 12),
           TextFormField(controller: _notes, maxLines: 3, decoration: const InputDecoration(labelText: 'Ghi chú')),
-          const SizedBox(height: 24),
-          FilledButton(onPressed: () => _save(orchards, types, members), child: const Text('LƯU')),
         ]),
+      ),
+      bottomNavigationBar: FormActionBar(
+        children: [FilledButton(onPressed: () => _save(orchards, types, members), child: const Text('Lưu'))],
       ),
     );
   }

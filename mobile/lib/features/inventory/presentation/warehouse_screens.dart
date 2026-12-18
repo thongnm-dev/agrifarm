@@ -95,6 +95,7 @@ Future<void> editWarehouse(BuildContext context, WidgetRef ref, {Map<String, dyn
             if (!isDefault) ...[
               const SizedBox(height: 8),
               DropdownButtonFormField<String?>(
+                  isExpanded: true,
                 initialValue: orchardId,
                 decoration: const InputDecoration(labelText: 'Đặt tại vườn'),
                 items: [
@@ -306,6 +307,7 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
               mainAxisSize: MainAxisSize.min,
               children: [
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: from,
                   decoration: const InputDecoration(labelText: 'Từ kho'),
                   items: [for (final w in whs) DropdownMenuItem(value: w['id'] as String, child: Text(w['name'] as String))],
@@ -318,6 +320,7 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
                   },
                 ),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   key: ValueKey('to-$from'),
                   initialValue: to,
                   decoration: const InputDecoration(labelText: 'Đến kho'),
@@ -329,6 +332,7 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
                 ),
                 if (lots.isNotEmpty)
                   DropdownButtonFormField<String?>(
+                  isExpanded: true,
                     key: ValueKey('lot-$from'),
                     initialValue: lotId,
                     decoration: const InputDecoration(labelText: 'Lô'),

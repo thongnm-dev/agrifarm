@@ -38,6 +38,7 @@ class LocationPicker extends ConsumerWidget {
     final blocks = orchardId == null ? const [] : ref.watch(blocksProvider(orchardId!)).value ?? const [];
     return Column(children: [
       DropdownButtonFormField<String?>(
+                  isExpanded: true,
         initialValue: orchards.any((o) => o.id == orchardId) ? orchardId : null,
         decoration: const InputDecoration(labelText: 'Vườn'),
         items: [
@@ -49,6 +50,7 @@ class LocationPicker extends ConsumerWidget {
       if (blocks.isNotEmpty) ...[
         const SizedBox(height: 12),
         DropdownButtonFormField<String?>(
+                  isExpanded: true,
           key: ValueKey('blocks-$orchardId'),
           initialValue: blocks.any((b) => b.id == blockId) ? blockId : null,
           decoration: const InputDecoration(labelText: 'Khu vực (tùy chọn)'),

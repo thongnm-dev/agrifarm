@@ -110,7 +110,21 @@ Future<void> showTaskSheet(BuildContext context, WidgetRef ref, FarmTask t) {
                   style: const TextStyle(color: AppColors.error)),
               onPressed: () async {
                 Navigator.pop(ctx);
-                await ref.read(taskRepositoryProvider).cancel(t);
+                final ok = await showDialog<bool>(
+                  context: context,
+                  builder: (d) => AlertDialog(
+                    title: Text(t.repeatDays == null ? 'Hủy việc này?' : 'Hủy việc và dừng lặp?'),
+                    content: Text(t.title),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Không')),
+                      TextButton(
+                        onPressed: () => Navigator.pop(d, true),
+                        child: const Text('Hủy việc', style: TextStyle(color: AppColors.error)),
+                      ),
+                    ],
+                  ),
+                );
+                if (ok == true) await ref.read(taskRepositoryProvider).cancel(t);
               },
             ),
           ]),
@@ -144,7 +158,7 @@ class TaskTile extends ConsumerWidget {
         ]),
       ),
       title: Text(t.title,
-          maxLines: 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(decoration: t.status == 'CANCELLED' ? TextDecoration.lineThrough : null)),
       subtitle: Text(taskSubtitle(t), maxLines: 1, overflow: TextOverflow.ellipsis),

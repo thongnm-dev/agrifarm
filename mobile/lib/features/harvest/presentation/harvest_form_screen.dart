@@ -9,6 +9,8 @@ import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/widgets/form_widgets.dart';
+import '../../dashboard/presentation/dashboard_screen.dart' show dashboardScopeProvider;
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../finance/domain/finance.dart';
@@ -74,6 +76,7 @@ class HarvestFormScreen extends ConsumerStatefulWidget {
 
 class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
   late String? _orchardId = widget.orchardId;
+  late bool _orchardTouched = widget.orchardId != null;
   String? _blockId;
   DateTime _date = DateTime.now();
   final _weights = <String, TextEditingController>{};
@@ -138,17 +141,28 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
         : ref.watch(phiWarningsProvider((orchardId: _orchardId!, blockId: _blockId, date: isoDate(_date))));
     final total = _items.values.fold<double>(0, (s, v) => s + v);
     final confirmAllowed = canConfirm(farm.role);
+    // Chọn sẵn vườn: vườn đang xem trên Tổng quan, hoặc vườn duy nhất của trang trại.
+    if (!_orchardTouched && _orchardId == null && orchards.isNotEmpty) {
+      final scope = ref.read(dashboardScopeProvider);
+      _orchardId = orchards.length == 1 ? orchards.first.id : orchards.where((o) => o.id == scope).firstOrNull?.id;
+    }
+    final dirty = total > 0 || _notes.text.trim().isNotEmpty;
 
-    return Scaffold(
+    return DiscardGuard(
+      dirty: dirty && !_saving,
+      child: Scaffold(
       appBar: AppBar(title: const Text('Ghi thu hoạch')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           DropdownButtonFormField<String>(
+                  isExpanded: true,
+            key: ValueKey('orchard-$_orchardId'),
             initialValue: _orchardId,
             decoration: const InputDecoration(labelText: 'Vườn'),
             items: [for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name))],
             onChanged: (v) => setState(() {
+              _orchardTouched = true;
               _orchardId = v;
               _blockId = null;
             }),
@@ -176,6 +190,7 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: DropdownButtonFormField<String?>(
+                  isExpanded: true,
                   key: ValueKey(_orchardId),
                   initialValue: _blockId,
                   decoration: const InputDecoration(labelText: 'Khu vực'),
@@ -222,14 +237,19 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
                 children: [
                   Expanded(child: Text(g.name, style: const TextStyle(fontSize: 16))),
                   SizedBox(
-                    width: 150,
+                    width: 130,
                     child: TextField(
                       controller: _ctrl(g.id),
                       onChanged: (_) => setState(() {}),
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       textAlign: TextAlign.end,
-                      decoration: const InputDecoration(suffixText: 'kg', isDense: true),
+                      decoration: const InputDecoration(hintText: '0', isDense: true),
                     ),
+                  ),
+                  // Đơn vị luôn hiện (suffixText chỉ hiện khi đã bấm vào ô).
+                  const Padding(
+                    padding: EdgeInsets.only(left: 8),
+                    child: Text('kg', style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
                   ),
                 ],
               ),
@@ -244,32 +264,33 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
             ],
           ),
           const SizedBox(height: 12),
-          TextField(controller: _notes, decoration: const InputDecoration(labelText: 'Ghi chú')),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: _saving ? null : () => _save(confirm: false),
-                  child: const Text('Lưu nháp'),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: _saving || !confirmAllowed ? null : () => _save(confirm: true),
-                  child: const Text('Xác nhận'),
-                ),
-              ),
-            ],
+          TextField(
+            controller: _notes,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(labelText: 'Ghi chú'),
           ),
-          if (confirmAllowed && canSeeMoney(farm.role))
-            TextButton.icon(
-              onPressed: _saving ? null : () => _save(confirm: true, thenSell: true),
-              icon: const Icon(Icons.storefront),
-              label: const Text('Xác nhận và tạo phiếu bán'),
+        ],
+      ),
+      bottomNavigationBar: FormActionBar(
+        footer: confirmAllowed && canSeeMoney(farm.role)
+            ? TextButton.icon(
+                onPressed: _saving ? null : () => _save(confirm: true, thenSell: true),
+                icon: const Icon(Icons.storefront),
+                label: const Text('Xác nhận và tạo phiếu bán'),
+              )
+            : null,
+        children: [
+          OutlinedButton(
+            onPressed: _saving ? null : () => _save(confirm: false),
+            child: const Text('Lưu nháp'),
+          ),
+          if (confirmAllowed)
+            FilledButton(
+              onPressed: _saving ? null : () => _save(confirm: true),
+              child: const Text('Xác nhận'),
             ),
         ],
+      ),
       ),
     );
   }
