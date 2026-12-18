@@ -4,8 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
-import '../../orchard/domain/orchard.dart';
-import '../../orchard/presentation/orchard_providers.dart';
 import '../domain/finance.dart';
 import 'charts.dart';
 import 'finance_providers.dart';
@@ -22,51 +20,30 @@ const _muted = TextStyle(color: AppColors.textSecondary, fontSize: 12);
 const _chartSeasons = 8;
 
 /// Phân tích mùa vụ (Phase 5): so sánh chi phí, doanh thu, năng suất và giá thành giữa các mùa vụ.
-class SeasonAnalyticsScreen extends ConsumerStatefulWidget {
-  const SeasonAnalyticsScreen({super.key, this.orchardId});
+/// Là một tab của màn Báo cáo ([ReportsScreen]); bộ lọc vườn nằm ở màn cha.
+class SeasonAnalyticsBody extends ConsumerWidget {
+  const SeasonAnalyticsBody({super.key, this.orchardId});
   final String? orchardId;
 
   @override
-  ConsumerState<SeasonAnalyticsScreen> createState() => _SeasonAnalyticsScreenState();
-}
-
-class _SeasonAnalyticsScreenState extends ConsumerState<SeasonAnalyticsScreen> {
-  late String? _orchardId = widget.orchardId;
-
-  @override
-  Widget build(BuildContext context) {
-    final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
-    final data = ref.watch(seasonAnalyticsProvider(_orchardId));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Phân tích mùa vụ')),
-      body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(seasonAnalyticsProvider(_orchardId)),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-          children: [
-            DropdownButtonFormField<String?>(
-                  isExpanded: true,
-              initialValue: _orchardId,
-              decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.park_outlined)),
-              items: [
-                const DropdownMenuItem(value: null, child: Text('Tất cả vườn')),
-                for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-              ],
-              onChanged: (v) => setState(() => _orchardId = v),
-            ),
-            const SizedBox(height: 8),
-            ...data.when(
-              loading: () => [const Center(child: CircularProgressIndicator())],
-              error: (e, _) => [Text('$e')],
-              data: (c) => c == null
-                  ? [const Text('Chưa có số liệu. Hãy kết nối mạng để tải phân tích.')]
-                  : [
-                      StaleNote(fetchedAt: c.fetchedAt, stale: c.stale),
-                      ..._body(context, c.value, allOrchards: _orchardId == null),
-                    ],
-            ),
-          ],
-        ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(seasonAnalyticsProvider(orchardId));
+    return RefreshIndicator(
+      onRefresh: () async => ref.invalidate(seasonAnalyticsProvider(orchardId)),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          ...data.when(
+            loading: () => [const Center(child: CircularProgressIndicator())],
+            error: (e, _) => [Text('$e')],
+            data: (c) => c == null
+                ? [const Text('Chưa có số liệu. Hãy kết nối mạng để tải phân tích.')]
+                : [
+                    StaleNote(fetchedAt: c.fetchedAt, stale: c.stale),
+                    ..._body(context, c.value, allOrchards: orchardId == null),
+                  ],
+          ),
+        ],
       ),
     );
   }

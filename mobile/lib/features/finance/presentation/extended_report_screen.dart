@@ -1,12 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/one_line_label.dart';
+
 import '../../../app/theme.dart';
-import '../../../core/export/file_export.dart';
 import '../../../core/util/formatters.dart';
-import '../../auth/presentation/auth_controller.dart';
-import '../../orchard/domain/orchard.dart';
-import '../../orchard/presentation/orchard_providers.dart';
 import '../domain/finance.dart';
 import 'charts.dart';
 import 'finance_providers.dart';
@@ -18,89 +16,51 @@ List<Map<String, dynamic>> _list(Object? v) => (v as List? ?? const []).cast<Map
 /// Giá trị có thể trống (không đủ dữ liệu để tính) → "—".
 String _opt(Object? v, String Function(double) fmt) => v == null ? '—' : fmt(money(v));
 
-/// Báo cáo mở rộng: so sánh các vườn, vật tư đã dùng, nhân công, bán hàng.
-class ExtendedReportScreen extends ConsumerStatefulWidget {
-  const ExtendedReportScreen({super.key});
+/// Báo cáo chi tiết (trước đây "Báo cáo mở rộng"): so sánh các vườn, vật tư đã dùng, nhân công, bán hàng.
+/// Là một tab của màn Báo cáo ([ReportsScreen]); chọn mục bằng chip thay vì tab lồng trong tab.
+class ExtendedReportBody extends StatefulWidget {
+  const ExtendedReportBody({super.key, this.orchardId, required this.period});
+  final String? orchardId;
+  final FinancePeriod period;
 
   @override
-  ConsumerState<ExtendedReportScreen> createState() => _ExtendedReportScreenState();
+  State<ExtendedReportBody> createState() => _ExtendedReportBodyState();
 }
 
-class _ExtendedReportScreenState extends ConsumerState<ExtendedReportScreen> {
-  String? _orchardId;
-  FinancePeriod _period = FinancePeriod.season;
+class _ExtendedReportBodyState extends State<ExtendedReportBody> {
+  static const _sections = ['Theo vườn', 'Vật tư', 'Nhân công', 'Bán hàng'];
+  int _section = 0;
 
   @override
   Widget build(BuildContext context) {
-    final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
-    return DefaultTabController(
-      length: 4,
-      child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Báo cáo mở rộng'),
-          actions: [
-            IconButton(
-              tooltip: 'Xuất Excel/PDF',
-              icon: const Icon(Icons.ios_share),
-              onPressed: () async {
-                final f = await pickExportFormat(context);
-                if (f == null || !context.mounted) return;
-                final farm = ref.read(currentFarmProvider);
-                await downloadAndShare(
-                  context,
-                  ref,
-                  path: '/farms/${farm.id}/exports/extended-report',
-                  query: {'period': _period.code, 'orchard_id': ?_orchardId},
-                  format: f,
-                  fallbackName: _orchardId == null ? 'bao-cao-mo-rong' : 'bao-cao-mo-rong-vuon',
-                );
-              },
+    final period = widget.period;
+    final orchardId = widget.orchardId;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<int>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(visualDensity: VisualDensity.compact),
+              segments: [
+                for (var i = 0; i < _sections.length; i++) ButtonSegment(value: i, label: OneLineLabel(_sections[i])),
+              ],
+              selected: {_section},
+              onSelectionChanged: (v) => setState(() => _section = v.first),
             ),
-          ],
-          bottom: const TabBar(
-            isScrollable: true,
-            tabs: [
-              Tab(text: 'Theo vườn'),
-              Tab(text: 'Vật tư'),
-              Tab(text: 'Nhân công'),
-              Tab(text: 'Bán hàng'),
-            ],
           ),
         ),
-        body: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Column(
-                children: [
-                  DropdownButtonFormField<String?>(
-                  isExpanded: true,
-                    initialValue: _orchardId,
-                    decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.park_outlined)),
-                    items: [
-                      const DropdownMenuItem(value: null, child: Text('Tất cả vườn')),
-                      for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-                    ],
-                    onChanged: (v) => setState(() => _orchardId = v),
-                  ),
-                  const SizedBox(height: 8),
-                  PeriodChips(value: _period, onChanged: (p) => setState(() => _period = p)),
-                ],
-              ),
-            ),
-            Expanded(
-              child: TabBarView(
-                children: [
-                  _ReportTab(kind: 'orchards', orchardId: null, period: _period, builder: _orchardsBody),
-                  _ReportTab(kind: 'materials', orchardId: _orchardId, period: _period, builder: _materialsBody),
-                  _ReportTab(kind: 'labor', orchardId: _orchardId, period: _period, builder: _laborBody),
-                  _ReportTab(kind: 'sales', orchardId: _orchardId, period: _period, builder: _salesBody),
-                ],
-              ),
-            ),
-          ],
+        Expanded(
+          child: switch (_section) {
+            0 => _ReportTab(kind: 'orchards', orchardId: null, period: period, builder: _orchardsBody),
+            1 => _ReportTab(kind: 'materials', orchardId: orchardId, period: period, builder: _materialsBody),
+            2 => _ReportTab(kind: 'labor', orchardId: orchardId, period: period, builder: _laborBody),
+            _ => _ReportTab(kind: 'sales', orchardId: orchardId, period: period, builder: _salesBody),
+          },
         ),
-      ),
+      ],
     );
   }
 }

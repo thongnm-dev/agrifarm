@@ -101,7 +101,7 @@ void main() {
         return Cached(data[k.kind]!, DateTime(2026, 12, 16));
       }),
     ],
-    child: MaterialApp(theme: buildTheme(), home: const ExtendedReportScreen()),
+    child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: ExtendedReportBody(period: FinancePeriod.season))),
   );
 
   testWidgets('so sánh vườn, vật tư, nhân công, bán hàng', (tester) async {

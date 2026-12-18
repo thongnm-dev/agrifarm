@@ -66,7 +66,7 @@ void main() {
             return Cached(body, DateTime(2026, 12, 16));
           }),
         ],
-        child: MaterialApp(theme: buildTheme(), home: const SeasonAnalyticsScreen()),
+        child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: SeasonAnalyticsBody())),
       ),
     );
     await tester.pumpAndSettle();

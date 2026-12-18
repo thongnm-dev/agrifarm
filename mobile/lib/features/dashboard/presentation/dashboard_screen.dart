@@ -30,7 +30,7 @@ class _Scope extends Notifier<String?> {
   void set(String? v) => state = v;
 }
 
-/// WF-02 Tổng quan: thẻ phạm vi, lối tắt, thu chi mùa vụ, giai đoạn hiện tại,
+/// WF-02 Tổng quan: thẻ phạm vi, việc sắp tới, lối tắt, thời tiết, thu chi mùa vụ, giai đoạn hiện tại,
 /// biểu đồ chi phí và doanh thu, hoạt động gần đây. Khối thời tiết (theo GPS vườn) và cảm biến ẩn khi chưa có dữ liệu.
 class DashboardScreen extends ConsumerStatefulWidget {
   const DashboardScreen({super.key});
@@ -123,12 +123,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          if (scope == null)
-            const FarmWeatherCard()
-          else
-            OrchardWeatherCard(orchardId: scope, hasLocation: selected?.hasLocation ?? false),
-          if (scope == null) const FarmMoistureCard() else OrchardIotCard(orchardId: scope),
+          // Thứ tự: việc hôm nay/quá hạn trước (việc cần làm ngay), rồi lối tắt, thời tiết, cảm biến, tiền.
+          UpcomingTasksCard(orchardId: scope),
+          const SizedBox(height: 8),
           // Lối tắt; khi đang chọn một vườn thì mở đúng phần của vườn đó.
           Wrap(
             spacing: 8,
@@ -156,7 +153,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
+          if (scope == null)
+            const FarmWeatherCard()
+          else
+            OrchardWeatherCard(orchardId: scope, hasLocation: selected?.hasLocation ?? false),
+          if (scope == null) const FarmMoistureCard() else OrchardIotCard(orchardId: scope),
           if (withMoney && summaryJson != null)
             SummaryCard(
               data: Cached(FinanceSummary.fromJson(summaryJson), data!.fetchedAt, stale: data.stale),
@@ -179,7 +181,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 subtitle: Text('Kết nối mạng để tải tổng thu chi mùa vụ.'),
               ),
             ),
-          UpcomingTasksCard(orchardId: scope),
           const SizedBox(height: 12),
           Text('Giai đoạn hiện tại', style: title),
           const SizedBox(height: 4),

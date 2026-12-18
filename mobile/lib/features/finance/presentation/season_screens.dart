@@ -34,7 +34,7 @@ class SeasonListScreen extends ConsumerWidget {
             tooltip: 'So sánh mùa vụ',
             icon: const Icon(Icons.insights_outlined),
             onPressed: () => context.push(
-              Uri(path: '/analytics/seasons', queryParameters: {'orchard': ?orchardId}).toString(),
+              Uri(path: '/reports', queryParameters: {'tab': 'seasons', 'orchard': ?orchardId}).toString(),
             ),
           ),
         ],

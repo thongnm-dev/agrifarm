@@ -58,7 +58,7 @@ void main() {
           orchardsProvider.overrideWith((ref) => Stream.value(const [])),
           trendsProvider.overrideWith((ref, orchardId) async => Cached(body, DateTime(2026, 12, 16))),
         ],
-        child: MaterialApp(theme: buildTheme(), home: const TrendsScreen()),
+        child: MaterialApp(theme: buildTheme(), home: const Scaffold(body: TrendsBody())),
       ),
     );
     await tester.pumpAndSettle();

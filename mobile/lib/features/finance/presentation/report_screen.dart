@@ -3,11 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
-import '../../../core/export/file_export.dart';
 import '../../../core/util/formatters.dart';
-import '../../auth/presentation/auth_controller.dart';
-import '../../orchard/domain/orchard.dart';
-import '../../orchard/presentation/orchard_providers.dart';
 import '../domain/finance.dart';
 import 'finance_providers.dart';
 import 'finance_widgets.dart';
@@ -24,94 +20,48 @@ String compactVnd(double v) {
 /// Bảng màu cho các nhóm chi phí; mỗi dòng đều có nhãn chữ nên vẫn đọc được khi in đen trắng.
 const _palette = [Color(0xFFE8833A), Color(0xFF2E7D32), Color(0xFF1565C0), Color(0xFF8E24AA), Color(0xFF6D4C41)];
 
-/// WF-26 Báo cáo tài chính.
-class FinanceReportScreen extends ConsumerStatefulWidget {
-  const FinanceReportScreen({super.key});
+/// WF-26 Báo cáo tài chính: tab "Tổng hợp" của màn Báo cáo ([ReportsScreen]).
+/// Vườn và kỳ do màn cha chọn; bấm một vườn trong mục "Theo vườn" thì báo lên màn cha.
+class FinanceReportBody extends ConsumerStatefulWidget {
+  const FinanceReportBody({super.key, this.orchardId, required this.period, required this.onOrchardSelected});
+  final String? orchardId;
+  final FinancePeriod period;
+  final ValueChanged<String> onOrchardSelected;
 
   @override
-  ConsumerState<FinanceReportScreen> createState() => _FinanceReportScreenState();
+  ConsumerState<FinanceReportBody> createState() => _FinanceReportBodyState();
 }
 
-class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
-  String? _orchardId;
-  FinancePeriod _period = FinancePeriod.season;
+class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
   bool _cash = false;
 
   @override
   Widget build(BuildContext context) {
-    final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
-    final key = (orchardId: _orchardId, period: _period.code);
+    final key = (orchardId: widget.orchardId, period: widget.period.code);
     final report = _cash ? ref.watch(cashFlowProvider(key)) : ref.watch(financeReportProvider(key));
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Báo cáo tài chính'),
-        actions: [
-          IconButton(
-            tooltip: 'Xuất Excel/PDF',
-            icon: const Icon(Icons.ios_share),
-            onPressed: () async {
-              final f = await pickExportFormat(context);
-              if (f == null || !context.mounted) return;
-              final farm = ref.read(currentFarmProvider);
-              await downloadAndShare(
-                context,
-                ref,
-                path: '/farms/${farm.id}/exports/finance-report',
-                query: {'period': _period.code, 'orchard_id': ?_orchardId},
-                format: f,
-                fallbackName: 'bao-cao-tai-chinh',
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Báo cáo mở rộng',
-            icon: const Icon(Icons.analytics_outlined),
-            onPressed: () => context.push('/finance/extended'),
-          ),
-          TextButton.icon(
-            onPressed: () => context.push(_orchardId == null ? '/seasons' : '/seasons?orchard=$_orchardId'),
-            icon: const Icon(Icons.timeline),
-            label: const Text('Mùa vụ'),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          DropdownButtonFormField<String?>(
-                  isExpanded: true,
-            initialValue: _orchardId,
-            decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.park_outlined)),
-            items: [
-              const DropdownMenuItem(value: null, child: Text('Tất cả vườn')),
-              for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-            ],
-            onChanged: (v) => setState(() => _orchardId = v),
-          ),
-          const SizedBox(height: 8),
-          PeriodChips(value: _period, onChanged: (p) => setState(() => _period = p)),
-          const SizedBox(height: 8),
-          SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: false, label: OneLineLabel('Chi phí & lợi nhuận')),
-              ButtonSegment(value: true, label: OneLineLabel('Dòng tiền')),
-            ],
-            selected: {_cash},
-            onSelectionChanged: (v) => setState(() => _cash = v.first),
-          ),
-          const SizedBox(height: 12),
-          ...report.when(
-            loading: () => [const Center(child: CircularProgressIndicator())],
-            error: (e, _) => [Text('$e')],
-            data: (c) => c == null
-                ? [const Text('Chưa có số liệu. Hãy kết nối mạng để tải báo cáo.')]
-                : _cash
-                ? _cashBody(context, c.value, c)
-                : _body(context, c.value, c),
-          ),
-        ],
-      ),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      children: [
+        SegmentedButton<bool>(
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: false, label: OneLineLabel('Chi phí & lợi nhuận')),
+            ButtonSegment(value: true, label: OneLineLabel('Dòng tiền')),
+          ],
+          selected: {_cash},
+          onSelectionChanged: (v) => setState(() => _cash = v.first),
+        ),
+        const SizedBox(height: 12),
+        ...report.when(
+          loading: () => [const Center(child: CircularProgressIndicator())],
+          error: (e, _) => [Text('$e')],
+          data: (c) => c == null
+              ? [const Text('Chưa có số liệu. Hãy kết nối mạng để tải báo cáo.')]
+              : _cash
+              ? _cashBody(context, c.value, c)
+              : _body(context, c.value, c),
+        ),
+      ],
     );
   }
 
@@ -189,7 +139,7 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
               'chi ${compactVnd(money(o['expense_vnd']))} · thu ${compactVnd(money(o['revenue_vnd']))}',
             ),
             trailing: o['orchard_id'] == null ? null : const Icon(Icons.chevron_right),
-            onTap: o['orchard_id'] == null ? null : () => setState(() => _orchardId = o['orchard_id'] as String),
+            onTap: o['orchard_id'] == null ? null : () => widget.onOrchardSelected(o['orchard_id'] as String),
           ),
         const Text(
           'Chi phí của từng vườn đã gồm phần chi phí chung được phân bổ. Đổi cách chia ở Cài đặt.',
@@ -210,7 +160,7 @@ class _FinanceReportScreenState extends ConsumerState<FinanceReportScreen> {
   }
 }
 
-extension on _FinanceReportScreenState {
+extension on _FinanceReportBodyState {
   List<Widget> _cashBody(BuildContext context, Map<String, dynamic> r, Cached<Map<String, dynamic>> c) {
     final title = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
     final ins = (r['in'] as List? ?? []).cast<Map<String, dynamic>>();
