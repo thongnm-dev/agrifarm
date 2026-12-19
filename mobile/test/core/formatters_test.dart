@@ -32,4 +32,10 @@ void main() {
     expect(parseDecimalInput(formatDecimalInput('1234.5')), '1234.5');
     expect(formatDecimalInput(null), '');
   });
+
+  test('formatListDate bỏ năm khi là năm nay', () {
+    final now = DateTime(2026, 12, 19);
+    expect(formatListDate('2026-12-16', now: now), '16/12');
+    expect(formatListDate('2025-12-16', now: now), '16/12/2025');
+  });
 }

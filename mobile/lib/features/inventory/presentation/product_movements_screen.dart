@@ -91,14 +91,14 @@ class _MovementRow extends StatelessWidget {
     final orchard = m['orchard_name'] as String?;
     final title = switch (type) {
       'RECEIPT' => 'Nhập kho',
-      'OPENING' => 'Tồn đầu kỳ',
+      'OPENING' => 'Hàng có sẵn ban đầu',
       'ISSUE' => orchard == null ? 'Xuất dùng' : 'Dùng cho $orchard',
       'COUNT' || 'ADJUSTMENT' => 'Kiểm kê điều chỉnh',
       'TRANSFER' => qty >= 0 ? 'Chuyển vào ${m['warehouse_name'] ?? ''}' : 'Chuyển khỏi ${m['warehouse_name'] ?? ''}',
       _ => type,
     };
     final details = [
-      formatDate(m['occurred_on'] as String),
+      formatListDate(m['occurred_on'] as String),
       if (m['lot_code'] != null) 'lô ${m['lot_code']}',
       if (m['reason'] is String && (m['reason'] as String).isNotEmpty) m['reason'] as String,
     ].join(' · ');

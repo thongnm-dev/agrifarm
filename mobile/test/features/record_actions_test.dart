@@ -5,6 +5,7 @@ import 'package:agrifarm/core/network/api_client.dart';
 import 'package:agrifarm/core/storage/token_storage.dart';
 import 'package:agrifarm/features/activity/data/activity_repository.dart';
 import 'package:agrifarm/features/finance/data/finance_repository.dart';
+import 'package:agrifarm/features/finance/domain/finance.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -72,4 +73,28 @@ void main() {
     expect(status[h], 'CONFIRMED');
     expect(status[t], 'CANCELLED');
   });
+
+  test('phiếu bán: xóa lần thanh toán ghi nhầm rồi hủy phiếu, thu hoạch trở về chưa bán', () async {
+    final repo = FinanceRepository(api, db);
+    final h = await repo.saveHarvest('f1', orchardId: 'o1', orchardName: 'Vườn A', harvestedOn: '2026-12-12',
+        items: {'g1': 500}, confirm: true);
+    final s = await repo.saveSale('f1', orchardId: 'o1', orchardName: 'Vườn A', soldOn: '2026-12-13', lumpSum: false,
+        lines: const [SaleLineDraft(gradeId: 'g1', gradeName: 'Loại 1', weightKg: 500, unitPrice: 90000)],
+        harvestIds: [h], deposit: 1000000, confirm: true);
+    final sale = await (db.select(db.ledgerRecords)..where((t) => t.id.equals(s))).getSingle();
+    final payId = ((jsonDecode(sale.data) as Map)['payments'] as List).single['id'] as String;
+
+    await repo.deleteSalePayment('f1', s, payId);
+    await repo.cancelSale('f1', s, reason: 'ghi nhầm người mua');
+
+    final rows = {for (final r in await db.select(db.ledgerRecords).get()) r.id: r};
+    final data = jsonDecode(rows[s]!.data) as Map;
+    expect(data['payments'], isEmpty);
+    expect(data['paid_vnd'], 0);
+    expect(rows[s]!.status, 'CANCELLED');
+    expect(rows[h]!.saleId, isNull);
+    final ops = (await outbox()).where((o) => o.$1 == 'ACTION').map((o) => o.$2['path']).toList();
+    expect(ops, ['/farms/f1/sales/$s/payments/$payId/delete', '/farms/f1/sales/$s/cancel']);
+  });
 }
+

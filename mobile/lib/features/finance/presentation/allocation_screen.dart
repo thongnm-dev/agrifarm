@@ -146,7 +146,7 @@ class _AllocationScreenState extends ConsumerState<AllocationScreen> {
                           ),
                         )
                       : Text(
-                          _method == st['method'] ? '${formatNumber(money(o['percent']))}%' : '–',
+                          _method == st['method'] ? '${formatNumber((money(o['percent']) * 10).round() / 10)}%' : '–',
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                 ),

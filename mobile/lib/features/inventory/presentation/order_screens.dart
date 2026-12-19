@@ -14,6 +14,7 @@ import '../../shared_providers.dart';
 import '../data/inventory_repository.dart';
 import 'warehouse_screens.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/form_widgets.dart' show FormActionBar;
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
 
@@ -264,6 +265,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
               if (s != null && mounted) setState(() => _supplier = s);
             },
           ),
+          const SizedBox(height: 12),
           _date('Ngày đặt', _ordered, (d) => setState(() => _ordered = d), last: DateTime.now()),
           const SizedBox(height: 8),
           _date('Dự kiến nhận', _expected, (d) => setState(() => _expected = d)),
@@ -301,14 +303,13 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
             'Đơn đặt chưa ghi kho hay tiền. Khi nhận hàng, app tạo phiếu nhập kho tương ứng.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(child: OutlinedButton(onPressed: _saving ? null : () => _save(false), child: const Text('Lưu nháp'))),
-              const SizedBox(width: 12),
-              Expanded(child: FilledButton(onPressed: _saving ? null : () => _save(true), child: const Text('Đã đặt hàng'))),
-            ],
-          ),
+        ],
+      ),
+      // Nút lưu cố định ở đáy như các form khác.
+      bottomNavigationBar: FormActionBar(
+        children: [
+          OutlinedButton(onPressed: _saving ? null : () => _save(false), child: const Text('Lưu nháp')),
+          FilledButton(onPressed: _saving ? null : () => _save(true), child: const Text('Đã đặt hàng')),
         ],
       ),
     );

@@ -408,6 +408,7 @@ class FinanceRepository {
     final base = switch (kind) {
       LedgerKind.harvest => 'harvests',
       LedgerKind.financeTxn => 'finance/transactions',
+      LedgerKind.sale => 'sales',
       _ => throw ArgumentError('Không hỗ trợ $kind'),
     };
     return _db.transaction(() async {
@@ -428,6 +429,42 @@ class FinanceRepository {
       );
     });
   }
+
+  /// Hủy phiếu bán ghi sai (server chỉ cho hủy khi không còn lần thanh toán nào).
+  /// Các lần thu hoạch của phiếu trở về "chưa bán" ngay trên máy.
+  Future<void> cancelSale(String farmId, String saleId, {String? reason}) async {
+    await _recordAction(farmId, LedgerKind.sale, saleId, 'cancel', 'CANCELLED', {
+      if (reason != null && reason.isNotEmpty) 'reason': reason,
+    });
+    await (_db.update(_db.ledgerRecords)..where((t) => t.saleId.equals(saleId)))
+        .write(const db.LedgerRecordsCompanion(saleId: Value(null)));
+  }
+
+  /// Xóa một lần thanh toán ghi nhầm của phiếu bán.
+  Future<void> deleteSalePayment(String farmId, String saleId, String paymentId) => _db.transaction(() async {
+    final row = await (_db.select(_db.ledgerRecords)..where((t) => t.id.equals(saleId))).getSingleOrNull();
+    if (row != null) {
+      final data = jsonDecode(row.data) as Map<String, dynamic>;
+      final payments = [...(data['payments'] as List? ?? const [])];
+      final removed = payments.where((p) => (p as Map)['id'] == paymentId).toList();
+      payments.removeWhere((p) => (p as Map)['id'] == paymentId);
+      data['payments'] = payments;
+      for (final p in removed) {
+        data['paid_vnd'] = money(data['paid_vnd']) - money((p as Map)['amount_vnd']);
+      }
+      await (_db.update(_db.ledgerRecords)..where((t) => t.id.equals(saleId))).write(
+        db.LedgerRecordsCompanion(data: Value(jsonEncode(data)), syncState: Value(SyncState.pending.code)),
+      );
+    }
+    await _db.enqueue(
+      farmId: farmId,
+      entityType: LedgerKind.sale,
+      entityId: saleId,
+      operation: 'ACTION',
+      path: '/farms/$farmId/sales/$saleId/payments/$paymentId/delete',
+      body: const {},
+    );
+  });
 
   // -------------------------------------------------------------------------
   // Dữ liệu từ server

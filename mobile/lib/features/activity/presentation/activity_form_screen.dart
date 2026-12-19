@@ -158,7 +158,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                 ],
                 const SizedBox(height: 8),
                 Text(
-                  'Tồn kho: ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)}',
+                  'Đang có: ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)}',
                   style: const TextStyle(color: AppColors.textSecondary),
                 ),
               ],
@@ -599,7 +599,7 @@ class _ProductLineTile extends StatelessWidget {
                   Text(
                     negative
                         ? 'Kho chỉ còn ${formatQty(l.stockQty)} ${unitLabel(l.baseUnitCode)}: tồn sẽ âm'
-                        : 'Tồn sau: ${formatQty(l.stockAfter)} ${unitLabel(l.baseUnitCode)}',
+                        : 'Còn sau khi dùng: ${formatQty(l.stockAfter)} ${unitLabel(l.baseUnitCode)}',
                     style: TextStyle(color: negative ? AppColors.warning : AppColors.textSecondary, fontSize: 12),
                   ),
                 ],

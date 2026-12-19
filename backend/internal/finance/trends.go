@@ -148,7 +148,7 @@ func (s *Service) Trends(ctx context.Context, farmID uuid.UUID, orchardID *uuid.
 		switch cat {
 		case "MATERIAL":
 			p.MaterialVND = p.MaterialVND.Add(amt)
-		case "LABOR":
+		case "LABOR", "HIRED_LABOR":
 			p.LaborVND = p.LaborVND.Add(amt)
 		default:
 			p.OtherVND = p.OtherVND.Add(amt)

@@ -278,6 +278,7 @@ class LedgerTile extends StatelessWidget {
     };
     final state = SyncState.fromCode(r.syncState);
     final amount = r.amount == null ? null : money(r.amount);
+    final harvestByOrchard = r.kind == 'harvest' && r.subtitle.isNotEmpty && !(showMoney && amount != null);
     return AppTile(
       margin: const EdgeInsets.only(bottom: 8),
       cardWhenStatic: true,
@@ -288,13 +289,14 @@ class LedgerTile extends StatelessWidget {
         ),
         child: Icon(icon, color: r.kind == 'harvest' ? AppColors.primary : (isIn ? revenueColor : expenseColor)),
       ),
-      title: Text(r.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      // Thu hoạch: số kg đã nằm ở cột phải, nên dòng chính là tên vườn thay vì "Thu hoạch 600 kg".
+      title: Text(harvestByOrchard ? r.subtitle : r.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            [formatDate(r.occurredOn), if (r.subtitle.isNotEmpty) r.subtitle].join(' · '),
-            maxLines: 1,
+            [formatListDate(r.occurredOn), if (!harvestByOrchard && r.subtitle.isNotEmpty) r.subtitle].join(' · '),
+            maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           if (r.status == 'DRAFT')

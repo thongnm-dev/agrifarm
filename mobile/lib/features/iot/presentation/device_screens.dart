@@ -207,12 +207,15 @@ class _DeviceClaimScreenState extends ConsumerState<DeviceClaimScreen> {
               _blockId = b;
             }),
           ),
-          const SizedBox(height: 24),
+        ]),
+      ),
+      bottomNavigationBar: FormActionBar(
+        children: [
           FilledButton(
             onPressed: _busy ? null : _submit,
             child: Text(_busy ? 'Đang thêm...' : 'Thêm thiết bị'),
           ),
-        ]),
+        ],
       ),
     );
   }

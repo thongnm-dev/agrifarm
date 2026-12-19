@@ -98,7 +98,7 @@ Future<void> showRecordSheet(
               TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: AppColors.error, minimumSize: const Size.fromHeight(48)),
                 onPressed: () async {
-                  final reason = await _askCancel(ctx, needReason: !isDraft);
+                  final reason = await askCancelReason(ctx, needReason: !isDraft);
                   if (reason == null) return;
                   if (ctx.mounted) Navigator.pop(ctx);
                   try {
@@ -126,7 +126,7 @@ String _errorText(Object e) => e is ApiException
 
 /// Hỏi lại trước khi hủy. Bản đã xác nhận bắt buộc ghi lý do (server lưu vào nhật ký sửa đổi).
 /// Trả về null nếu người dùng bỏ qua, chuỗi rỗng nếu không cần lý do.
-Future<String?> _askCancel(BuildContext context, {required bool needReason}) {
+Future<String?> askCancelReason(BuildContext context, {required bool needReason}) {
   final reason = TextEditingController();
   return showDialog<String>(
     context: context,
