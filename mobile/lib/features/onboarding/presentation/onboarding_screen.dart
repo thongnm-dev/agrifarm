@@ -35,12 +35,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   final _farmName = TextEditingController();
   final _orchardName = TextEditingController(text: 'Vườn 1');
   final _area = TextEditingController();
+  final _trees = TextEditingController();
 
   @override
   void dispose() {
     _farmName.dispose();
     _orchardName.dispose();
     _area.dispose();
+    _trees.dispose();
     super.dispose();
   }
 
@@ -65,9 +67,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     }
     if (_step == 1) {
       if (!_orchardForm.currentState!.validate()) return;
-      _orchardId = await ref
-          .read(orchardRepositoryProvider)
-          .createOrchard(_farmId!, OrchardDraft(name: _orchardName.text.trim(), areaHa: parseDecimalInput(_area.text)));
+      final repo = ref.read(orchardRepositoryProvider);
+      final area = parseDecimalInput(_area.text);
+      _orchardId = await repo.createOrchard(_farmId!, OrchardDraft(name: _orchardName.text.trim(), areaHa: area));
+      // Số cây nằm ở khu vực: tạo sẵn một khu vực "Cả vườn" để Tổng quan không hiện "0 cây".
+      final trees = int.tryParse(_trees.text.trim());
+      if (trees != null && trees > 0) {
+        await repo.createBlock(_farmId!, _orchardId!, BlockDraft(name: 'Cả vườn', areaHa: area, treeCount: trees));
+      }
       setState(() => _step = 2);
       return;
     }
@@ -134,7 +141,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   Expanded(
                     child: FilledButton(
                       onPressed: _busy ? null : _next,
-                      child: Text(_step == _steps - 1 ? 'HOÀN TẤT' : 'TIẾP TỤC'),
+                      child: _busy
+                          ? const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2))
+                          : Text(_step == _steps - 1 ? 'Hoàn tất' : 'Tiếp tục'),
                     ),
                   ),
                 ],
@@ -232,7 +241,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         Text('Vườn đầu tiên', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         const Text(
-          'Giống và số cây nhập theo khu vực ở màn chi tiết vườn.',
+          'Chia vườn thành nhiều khu vực, ghi giống cây sau ở màn chi tiết vườn.',
           style: TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 24),
@@ -245,9 +254,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         TextFormField(
           controller: _area,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'Diện tích', suffixText: 'ha'),
+          // Đơn vị nằm trong nhãn: suffixText chỉ hiện khi đã bấm vào ô.
+          decoration: const InputDecoration(labelText: 'Diện tích (ha)', hintText: 'Ví dụ 1,5'),
           validator: (v) =>
               (v != null && v.trim().isNotEmpty && parseDecimalInput(v) == null) ? 'Diện tích không hợp lệ' : null,
+        ),
+        const SizedBox(height: 16),
+        TextFormField(
+          controller: _trees,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Số cây (không bắt buộc)'),
+          validator: (v) =>
+              (v != null && v.trim().isNotEmpty && (int.tryParse(v.trim()) ?? -1) < 0) ? 'Nhập số nguyên, ví dụ 120' : null,
         ),
       ],
     ),

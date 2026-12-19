@@ -86,3 +86,11 @@ Future<bool> confirmDiscard(BuildContext context) async {
   );
   return ok == true;
 }
+
+/// Thông báo ngắn ở đáy màn hình. Ẩn thông báo đang hiện trước khi hiện cái mới: thông báo
+/// "Đã lưu" của màn trước không được che mất lỗi người dùng vừa gặp (các SnackBar xếp hàng).
+void showSnack(BuildContext context, String message) {
+  ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(message)));
+}

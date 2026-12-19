@@ -99,7 +99,10 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
   };
 
   Future<void> _save({required bool confirm, bool thenSell = false}) async {
-    if (_orchardId == null) return _snack('Vui lòng chọn vườn');
+    if (_orchardId == null) {
+      setState(() => _orchardError = 'Chọn vườn thu hoạch');
+      return;
+    }
     final items = _items;
     if (items.isEmpty) return _snack('Nhập sản lượng ít nhất một loại');
     final farm = ref.read(currentFarmProvider);
@@ -126,7 +129,9 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
     }
   }
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) => showSnack(context, m);
+
+  String? _orchardError;
 
   @override
   Widget build(BuildContext context) {
@@ -159,9 +164,10 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
                   isExpanded: true,
             key: ValueKey('orchard-$_orchardId'),
             initialValue: _orchardId,
-            decoration: const InputDecoration(labelText: 'Vườn'),
+            decoration: InputDecoration(labelText: 'Vườn', errorText: _orchardError),
             items: [for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name))],
             onChanged: (v) => setState(() {
+              _orchardError = null;
               _orchardTouched = true;
               _orchardId = v;
               _blockId = null;

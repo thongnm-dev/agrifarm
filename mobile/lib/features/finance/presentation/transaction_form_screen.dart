@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/util/vnd_input_formatter.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
@@ -40,6 +41,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   final _amount = TextEditingController();
   final _note = TextEditingController();
   bool _saving = false;
+  String? _amountError;
+  String? _categoryError;
 
   @override
   void dispose() {
@@ -57,8 +60,12 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 
   Future<void> _save({required bool confirm}) async {
     final amount = parseVndInput(_amount.text);
-    if (amount == null) return _snack('Vui lòng nhập số tiền');
-    if (_category == null) return _snack('Vui lòng chọn hạng mục');
+    // Báo lỗi ngay dưới ô cần sửa, không dùng thông báo ở đáy màn hình.
+    setState(() {
+      _amountError = amount == null ? 'Nhập số tiền' : null;
+      _categoryError = _category == null ? 'Chọn hạng mục' : null;
+    });
+    if (amount == null || _category == null) return;
     final farm = ref.read(currentFarmProvider);
     final orchards = ref.read(orchardsProvider).value ?? const <Orchard>[];
     setState(() => _saving = true);
@@ -81,7 +88,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     context.pop();
   }
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) => showSnack(context, m);
 
   @override
   Widget build(BuildContext context) {
@@ -111,19 +118,23 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           const SizedBox(height: 16),
           TextField(
             controller: _amount,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => setState(() => _amountError = null),
             keyboardType: TextInputType.number,
+            inputFormatters: const [VndInputFormatter()],
             style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
-            decoration: const InputDecoration(labelText: 'Số tiền', suffixText: 'đ'),
+            decoration: InputDecoration(labelText: 'Số tiền', suffixText: 'đ', errorText: _amountError),
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
                   isExpanded: true,
             key: ValueKey(_kind),
             initialValue: _category,
-            decoration: const InputDecoration(labelText: 'Hạng mục'),
+            decoration: InputDecoration(labelText: 'Hạng mục', errorText: _categoryError),
             items: [for (final c in cats) DropdownMenuItem(value: c.code, child: Text(c.name))],
-            onChanged: (v) => setState(() => _category = v),
+            onChanged: (v) => setState(() {
+              _category = v;
+              _categoryError = null;
+            }),
           ),
           if (_category == 'DURIAN_SALE')
             const Padding(

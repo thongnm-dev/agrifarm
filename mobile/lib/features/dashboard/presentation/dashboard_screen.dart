@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/sync/sync_actions.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/util/formatters.dart';
 import '../../activity/presentation/activity_list.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -79,6 +80,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final recent = ((data?.value['recent'] as List?) ?? const []).cast<Map<String, dynamic>>();
     final drafts = (data?.value['draft_count'] as num?)?.toInt() ?? localRecent.where((e) => e.isDraft).length;
     final title = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
+    final firstLoad = orchards.isEmpty && !(ref.watch(initialSyncDoneProvider).value ?? true);
+    final offline = ref.watch(offlineProvider);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -111,7 +114,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     ],
                   ),
                   Text(
-                    selected == null ? 'Tất cả vườn · ${orchards.length} vườn' : selected.displayStatus.label,
+                    firstLoad
+                        ? 'Đang tải dữ liệu…'
+                        : selected == null ? 'Tất cả vườn · ${orchards.length} vườn' : selected.displayStatus.label,
                     style: const TextStyle(color: Colors.white70),
                   ),
                   const SizedBox(height: 16),
@@ -125,6 +130,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ),
             ),
           ),
+          // Lần đầu đăng nhập trên máy này: dữ liệu chưa tải về, đừng hiện "0 vườn", "Chưa có việc".
+          if (firstLoad)
+            _FirstLoadCard(offline: offline)
+          else ...[
           // Thứ tự: việc hôm nay/quá hạn trước (việc cần làm ngay), rồi lối tắt, thời tiết, cảm biến, tiền.
           UpcomingTasksCard(orchardId: scope),
           const SizedBox(height: 8),
@@ -245,6 +254,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 style: TextStyle(color: AppColors.textSecondary),
               ),
           ],
+          ],
         ],
       ),
     );
@@ -314,4 +324,40 @@ class _Stat extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// Thẻ chờ khi máy chưa tải xong dữ liệu trang trại lần đầu (mạng ruộng có thể chậm vài phút).
+class _FirstLoadCard extends StatelessWidget {
+  const _FirstLoadCard({required this.offline});
+  final bool offline;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(top: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(children: [
+          if (offline)
+            const Icon(Icons.cloud_off, size: 40, color: AppColors.textSecondary)
+          else
+            const SizedBox.square(dimension: 36, child: CircularProgressIndicator(strokeWidth: 3)),
+          const SizedBox(height: 12),
+          Text(
+            offline ? 'Chưa tải được dữ liệu trang trại' : 'Đang tải dữ liệu trang trại',
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            offline
+                ? 'Máy đang không có mạng. Khi có mạng, kéo màn hình xuống để tải lại.'
+                : 'Lần đầu đăng nhập trên máy này cần tải vườn, việc và nhật ký về máy. Mạng yếu có thể mất vài phút.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+        ]),
+      ),
+    );
+  }
 }

@@ -117,6 +117,24 @@ class TaskRepository {
 
   Future<void> cancel(FarmTask t) => _transition(t, 'cancel', 'CANCELLED');
 
+  /// Hoàn tác "Xong" khi lệnh chưa gửi lên server: xóa lệnh trong hàng đợi và mở lại việc.
+  /// Trả về false nếu lệnh đã gửi (lúc đó việc đã xong trên server, không hoàn tác được).
+  Future<bool> undoComplete(FarmTask t) async {
+    final op = await _pendingOp(t.id, const ['ACTION']);
+    if (op == null || !('${jsonDecode(op.payload)['path']}').endsWith('/complete')) return false;
+    await _db.transaction(() async {
+      await (_db.delete(_db.syncOutbox)..where((o) => o.seq.equals(op.seq))).go();
+      await (_db.update(_db.tasks)..where((r) => r.id.equals(t.id))).write(db.TasksCompanion(
+            status: const Value('OPEN'),
+            doneAt: const Value(null),
+            activityId: const Value(null),
+            syncState: Value(t.syncState.code),
+            localUpdatedAt: Value(DateTime.now()),
+          ));
+    });
+    return true;
+  }
+
   Future<void> _transition(FarmTask t, String action, String status,
       {Map<String, dynamic> body = const {}, db.TasksCompanion extra = const db.TasksCompanion()}) async {
     await _db.transaction(() async {

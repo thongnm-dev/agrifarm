@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/one_line_label.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
@@ -39,17 +39,17 @@ class _ExtendedReportBodyState extends State<ExtendedReportBody> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: SizedBox(
-            width: double.infinity,
-            child: SegmentedButton<int>(
-              showSelectedIcon: false,
-              style: const ButtonStyle(visualDensity: VisualDensity.compact),
-              segments: [
-                for (var i = 0; i < _sections.length; i++) ButtonSegment(value: i, label: OneLineLabel(_sections[i])),
-              ],
-              selected: {_section},
-              onSelectionChanged: (v) => setState(() => _section = v.first),
-            ),
+          // Hàng chip trượt ngang như các bộ lọc khác: 4 ô chia đều bị thu nhỏ chữ không đều
+          // ("Theo vườn" nhỏ hơn "Vật tư") khi chữ hệ thống lớn.
+          child: ChipScrollRow(
+            children: [
+              for (var i = 0; i < _sections.length; i++)
+                ChoiceChip(
+                  label: Text(_sections[i]),
+                  selected: _section == i,
+                  onSelected: (_) => setState(() => _section = i),
+                ),
+            ],
           ),
         ),
         Expanded(

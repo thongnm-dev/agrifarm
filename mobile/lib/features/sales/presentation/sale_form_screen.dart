@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/util/vnd_input_formatter.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
@@ -166,7 +167,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
     context.pushReplacement('/sales/$id');
   }
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) => showSnack(context, m);
 
   @override
   Widget build(BuildContext context) {
@@ -198,7 +199,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.person_outline),
             title: Text(_buyer?['name'] as String? ?? 'Chọn người mua'),
-            subtitle: const Text('Người mua'),
+            subtitle: _buyer == null ? const Text('Không bắt buộc, có thể để trống') : const Text('Người mua'),
             trailing: const Icon(Icons.chevron_right),
             onTap: _pickBuyer,
           ),
@@ -264,6 +265,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
               controller: _lump,
               onChanged: (_) => setState(() {}),
               keyboardType: TextInputType.number,
+              inputFormatters: const [VndInputFormatter()],
               decoration: const InputDecoration(labelText: 'Tổng giá trị trọn gói', suffixText: 'đ'),
             )
           else
@@ -288,7 +290,8 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
                         controller: _c(_price, g.id),
                         onChanged: (_) => setState(() {}),
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Giá/kg', isDense: true),
+                        inputFormatters: const [VndInputFormatter()],
+              decoration: const InputDecoration(labelText: 'Giá/kg', isDense: true),
                       ),
                     ),
                   ],
@@ -307,7 +310,8 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
             controller: _deposit,
             onChanged: (_) => setState(() {}),
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Tiền cọc / đã nhận', suffixText: 'đ'),
+            inputFormatters: const [VndInputFormatter()],
+              decoration: const InputDecoration(labelText: 'Tiền cọc / đã nhận', suffixText: 'đ'),
           ),
           const SizedBox(height: 4),
           Text('Còn phải thu: ${formatVnd(total - deposit)}', style: const TextStyle(fontWeight: FontWeight.w600)),

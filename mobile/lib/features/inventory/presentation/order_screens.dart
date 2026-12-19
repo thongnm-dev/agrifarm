@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/util/vnd_input_formatter.dart';
 import '../../activity/presentation/product_picker.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
@@ -172,6 +173,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
               TextField(
                 controller: price,
                 keyboardType: TextInputType.number,
+                inputFormatters: const [VndInputFormatter()],
                 decoration: InputDecoration(labelText: 'Đơn giá dự kiến', suffixText: 'đ/${unit.code}'),
               ),
             ],

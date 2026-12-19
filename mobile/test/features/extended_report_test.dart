@@ -119,17 +119,20 @@ void main() {
     expect(find.text('Tổng cộng'), findsOneWidget);
     expect(asked.first.orchardId, isNull);
 
-    await tester.tap(find.text('Vật tư'));
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Vật tư'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Vật tư'));
     await tester.pumpAndSettle();
     expect(find.text('NPK'), findsOneWidget);
     expect(find.text('150 kg · 100%'), findsOneWidget);
 
-    await tester.tap(find.text('Nhân công'));
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Nhân công'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Nhân công'));
     await tester.pumpAndSettle();
     expect(find.text('300.000đ'), findsOneWidget);
     expect(find.text('2 công'), findsOneWidget);
 
-    await tester.tap(find.text('Bán hàng'));
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Bán hàng'));
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Bán hàng'));
     await tester.pumpAndSettle();
     expect(find.text('1 phiếu · 1.000 kg · TB 90.000đ/kg'), findsOneWidget);
     expect(find.text('Trong đó bán bao vườn'), findsOneWidget);

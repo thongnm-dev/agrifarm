@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/util/vnd_input_formatter.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../activity/presentation/product_picker.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -80,6 +81,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
               TextField(
                 controller: price,
                 keyboardType: TextInputType.number,
+                inputFormatters: const [VndInputFormatter()],
                 decoration: InputDecoration(labelText: 'Đơn giá (đ/${unit.code})', errorText: priceError),
               ),
               const SizedBox(height: 12),

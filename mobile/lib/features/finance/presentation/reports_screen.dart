@@ -97,40 +97,40 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> with SingleTicker
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-            // Vườn và kỳ trên cùng một hàng để phần báo cáo còn nhiều chỗ trên màn nhỏ.
-            child: Row(
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: DropdownButtonFormField<String?>(
-                    key: ValueKey('report-orchard-$_orchardId'),
-                    isExpanded: true,
-                    initialValue: _orchardId,
-                    decoration: const InputDecoration(isDense: true, labelText: 'Vườn'),
-                    items: [
-                      const DropdownMenuItem(value: null, child: Text('Tất cả vườn')),
-                      for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-                    ],
-                    onChanged: (v) => setState(() => _orchardId = v),
-                  ),
-                ),
-                if (_tab.usesPeriod) ...[
-                  const SizedBox(width: 8),
-                  Expanded(
-                    flex: 2,
-                    child: DropdownButtonFormField<FinancePeriod>(
-                      isExpanded: true,
-                      initialValue: _period,
-                      decoration: const InputDecoration(isDense: true, labelText: 'Kỳ'),
-                      items: [
-                        for (final p in FinancePeriod.values) DropdownMenuItem(value: p, child: Text(p.label)),
-                      ],
-                      onChanged: (v) => setState(() => _period = v ?? _period),
-                    ),
-                  ),
+            // Vườn và kỳ trên cùng một hàng để phần báo cáo còn nhiều chỗ trên màn nhỏ;
+            // chữ hệ thống lớn thì xếp dọc để "Mùa vụ" không bị cắt còn "Mùa".
+            child: Builder(builder: (context) {
+              final orchardField = DropdownButtonFormField<String?>(
+                key: ValueKey('report-orchard-$_orchardId'),
+                isExpanded: true,
+                initialValue: _orchardId,
+                decoration: const InputDecoration(isDense: true, labelText: 'Vườn'),
+                items: [
+                  const DropdownMenuItem(value: null, child: Text('Tất cả vườn')),
+                  for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
                 ],
-              ],
-            ),
+                onChanged: (v) => setState(() => _orchardId = v),
+              );
+              final periodField = DropdownButtonFormField<FinancePeriod>(
+                isExpanded: true,
+                initialValue: _period,
+                decoration: const InputDecoration(isDense: true, labelText: 'Kỳ'),
+                items: [
+                  for (final p in FinancePeriod.values) DropdownMenuItem(value: p, child: Text(p.label)),
+                ],
+                onChanged: (v) => setState(() => _period = v ?? _period),
+              );
+              if (MediaQuery.textScalerOf(context).scale(14) > 16) {
+                return Column(children: [
+                  orchardField,
+                  if (_tab.usesPeriod) ...[const SizedBox(height: 8), periodField],
+                ]);
+              }
+              return Row(children: [
+                Expanded(flex: 3, child: orchardField),
+                if (_tab.usesPeriod) ...[const SizedBox(width: 8), Expanded(flex: 2, child: periodField)],
+              ]);
+            }),
           ),
           Expanded(
             child: TabBarView(
