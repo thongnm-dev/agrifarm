@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -93,6 +94,7 @@ Future<void> showActivitySheet(BuildContext context, WidgetRef ref, ActivityEntr
     draftNote: 'Bản nháp chưa trừ kho và chưa tính vào chi phí. Kiểm tra lại rồi bấm Xác nhận.',
     onConfirm: () => repo.confirm(farm.id, e.id),
     onCancel: (reason) => repo.cancel(farm.id, e.id, reason: reason),
+    onEdit: canWrite(farm.role) ? () => context.push('/activities/${e.id}/edit') : null,
   );
 }
 

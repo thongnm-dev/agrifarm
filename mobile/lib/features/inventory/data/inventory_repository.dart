@@ -75,6 +75,21 @@ class InventoryRepository {
     },
   );
 
+  /// Phiếu nhập kho gần đây (đọc trực tiếp từ server, cần mạng).
+  Future<List<Map<String, dynamic>>> purchases(String farmId) async {
+    final res = await _api.get('/farms/$farmId/purchases');
+    return (res['items'] as List? ?? const []).cast<Map<String, dynamic>>();
+  }
+
+  Future<Map<String, dynamic>> purchase(String farmId, String id) => _api.get('/farms/$farmId/purchases/$id');
+
+  /// Xác nhận phiếu nhập nháp: server cộng kho và tính lại giá bình quân.
+  Future<Map<String, dynamic>> confirmPurchase(String farmId, String id) =>
+      _api.post('/farms/$farmId/purchases/$id/confirm');
+
+  Future<Map<String, dynamic>> cancelPurchase(String farmId, String id) =>
+      _api.post('/farms/$farmId/purchases/$id/cancel');
+
   Future<List<Map<String, dynamic>>> orders(String farmId, {String? status}) async {
     final res = await _api.get('/farms/$farmId/purchase-orders', query: {'status': ?status});
     return (res['items'] as List? ?? const []).cast<Map<String, dynamic>>();

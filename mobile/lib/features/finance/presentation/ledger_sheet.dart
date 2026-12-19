@@ -50,6 +50,9 @@ void openLedgerRecord(BuildContext context, WidgetRef ref, db.LedgerRecord r) {
         : 'Bản nháp chưa được tính vào tổng thu chi. Kiểm tra số tiền rồi bấm Xác nhận.',
     onConfirm: () => repo.confirmRecord(farm.id, r.kind, r.id),
     onCancel: (reason) => repo.cancelRecord(farm.id, r.kind, r.id, reason: reason),
+    onEdit: canWrite(farm.role)
+        ? () => context.push(r.kind == LedgerKind.harvest ? '/harvests/${r.id}/edit' : '/finance/${r.id}/edit')
+        : null,
   );
 }
 

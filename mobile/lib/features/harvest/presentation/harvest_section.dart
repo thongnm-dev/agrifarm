@@ -62,6 +62,14 @@ class HarvestSection extends ConsumerWidget {
           ),
         const SizedBox(height: 8),
         for (final h in harvests.take(3)) LedgerTile(record: h, showMoney: false, onTap: () => openLedgerRecord(context, ref, h)),
+        if (harvests.length > 3)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => context.push('/harvests?orchard=$orchardId'),
+              child: Text(_moreLabel(harvests.length, harvests.where((h) => h.status == 'DRAFT').length)),
+            ),
+          ),
         if (withMoney) ...[
           for (final s in sales.take(3)) LedgerTile(record: s, onTap: () => context.push('/sales/${s.id}')),
           Align(
@@ -77,6 +85,9 @@ class HarvestSection extends ConsumerWidget {
     );
   }
 }
+
+String _moreLabel(int total, int drafts) =>
+    'Xem tất cả $total lần thu hoạch${drafts > 0 ? ' ($drafts bản nháp)' : ''}';
 
 class _YieldTile extends StatelessWidget {
   const _YieldTile(this.label, this.value);

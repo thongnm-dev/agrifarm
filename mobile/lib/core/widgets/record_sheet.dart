@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import '../network/api_exception.dart';
 import 'form_widgets.dart';
 
 /// Bảng chi tiết một bản ghi đã lưu (hoạt động, thu hoạch, khoản thu/chi) với hai thao tác
@@ -16,6 +17,7 @@ Future<void> showRecordSheet(
   required bool canManage,
   required Future<void> Function() onConfirm,
   required Future<void> Function(String? reason) onCancel,
+  VoidCallback? onEdit,
   String draftNote = 'Bản nháp chưa được tính vào chi phí, tồn kho và báo cáo.',
 }) {
   final isDraft = status == 'DRAFT';
@@ -64,14 +66,30 @@ Future<void> showRecordSheet(
                 style: const TextStyle(color: AppColors.warning),
               ),
             ],
-            if (canManage) ...[
+            if (isDraft && onEdit != null) ...[
               const SizedBox(height: 16),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  onEdit();
+                },
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Sửa'),
+              ),
+            ],
+            if (canManage) ...[
+              SizedBox(height: isDraft && onEdit != null ? 8 : 16),
               if (isDraft)
                 FilledButton.icon(
                   onPressed: () async {
                     Navigator.pop(ctx);
-                    await onConfirm();
-                    if (context.mounted) showSnack(context, 'Đã xác nhận', success: true);
+                    try {
+                      await onConfirm();
+                      if (context.mounted) showSnack(context, 'Đã xác nhận', success: true);
+                    } catch (e) {
+                      if (context.mounted) showSnack(context, _errorText(e));
+                    }
                   },
                   icon: const Icon(Icons.check),
                   label: const Text('Xác nhận'),
@@ -83,8 +101,12 @@ Future<void> showRecordSheet(
                   final reason = await _askCancel(ctx, needReason: !isDraft);
                   if (reason == null) return;
                   if (ctx.mounted) Navigator.pop(ctx);
-                  await onCancel(reason.isEmpty ? null : reason);
-                  if (context.mounted) showSnack(context, 'Đã hủy bản ghi');
+                  try {
+                    await onCancel(reason.isEmpty ? null : reason);
+                    if (context.mounted) showSnack(context, 'Đã hủy bản ghi');
+                  } catch (e) {
+                    if (context.mounted) showSnack(context, _errorText(e));
+                  }
                 },
                 icon: const Icon(Icons.delete_outline),
                 label: Text(isDraft ? 'Xóa bản nháp' : 'Hủy bản ghi này'),
@@ -96,6 +118,11 @@ Future<void> showRecordSheet(
     ),
   );
 }
+
+/// Thao tác cần mạng (phiếu nhập kho) có thể lỗi: báo lại thay vì báo thành công.
+String _errorText(Object e) => e is ApiException
+    ? (e.isNetwork ? 'Không có mạng. Hãy thử lại khi có mạng.' : e.message)
+    : 'Chưa lưu được, hãy thử lại.';
 
 /// Hỏi lại trước khi hủy. Bản đã xác nhận bắt buộc ghi lý do (server lưu vào nhật ký sửa đổi).
 /// Trả về null nếu người dùng bỏ qua, chuỗi rỗng nếu không cần lý do.

@@ -32,6 +32,45 @@ extension OutboxWriter on AppDatabase {
     ));
   }
 
+  /// Sửa một bản ghi đã lưu. Nếu thao tác tạo/sửa của bản này còn chờ đẩy thì ghép vào body của thao tác đó
+  /// (bản chưa lên server không có version để PUT, và tránh gửi hai lần sửa cùng base_version);
+  /// ngược lại thêm một PUT kèm base_version.
+  Future<void> enqueueEdit({
+    required String farmId,
+    required String entityType,
+    required String entityId,
+    required String path,
+    required Map<String, dynamic> body,
+    int? baseVersion,
+  }) async {
+    final pending = await (select(syncOutbox)
+          ..where((o) =>
+              o.entityType.equals(entityType) &
+              o.entityId.equals(entityId) &
+              o.state.equals('PENDING') &
+              o.operation.isIn(const [OutboxOps.create, OutboxOps.update]))
+          ..orderBy([(o) => OrderingTerm.desc(o.seq)])
+          ..limit(1))
+        .getSingleOrNull();
+    if (pending != null) {
+      final p = jsonDecode(pending.payload) as Map<String, dynamic>;
+      p['body'] = {...(p['body'] as Map<String, dynamic>), ...body};
+      await (update(syncOutbox)..where((o) => o.seq.equals(pending.seq)))
+          .write(SyncOutboxCompanion(payload: Value(jsonEncode(p))));
+      return;
+    }
+    await enqueue(
+      farmId: farmId,
+      entityType: entityType,
+      entityId: entityId,
+      operation: OutboxOps.update,
+      method: 'PUT',
+      path: path,
+      body: body,
+      baseVersion: baseVersion,
+    );
+  }
+
   Stream<List<SyncOutboxData>> watchOpenOutbox() => (select(syncOutbox)
         ..where((t) => t.state.isNotValue('DONE'))
         ..orderBy([(t) => OrderingTerm.asc(t.seq)]))

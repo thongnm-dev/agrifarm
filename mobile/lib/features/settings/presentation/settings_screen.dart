@@ -166,6 +166,14 @@ class SettingsScreen extends ConsumerWidget {
         if (manage)
         AppTile(
           margin: AppTile.inset,
+          leading: const Icon(Icons.inventory_outlined),
+          title: const Text('Phiếu nhập kho'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/purchases'),
+        ),
+        if (manage)
+        AppTile(
+          margin: AppTile.inset,
           leading: const Icon(Icons.receipt_long_outlined),
           title: const Text('Đơn đặt hàng'),
           trailing: const Icon(Icons.chevron_right),

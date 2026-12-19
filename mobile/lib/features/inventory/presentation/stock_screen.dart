@@ -64,6 +64,11 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                 ),
               if (canSeeMoney(role))
                 PopupMenuItem(
+                  value: () => context.push('/purchases'),
+                  child: const ListTile(leading: Icon(Icons.inventory_outlined), title: Text('Phiếu nhập kho')),
+                ),
+              if (canSeeMoney(role))
+                PopupMenuItem(
                   value: () => context.push('/purchase-orders'),
                   child: const ListTile(leading: Icon(Icons.receipt_long_outlined), title: Text('Đơn đặt hàng')),
                 ),

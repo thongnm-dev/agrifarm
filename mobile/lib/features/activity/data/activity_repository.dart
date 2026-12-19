@@ -53,15 +53,7 @@ class ActivityRepository {
             ),
           );
       // Trừ tạm tồn kho trên máy để form sau hiển thị đúng "Tồn sau".
-      if (confirm) {
-        for (final p in d.products) {
-          await _db.customUpdate(
-            'UPDATE products SET stock_qty = CAST(CAST(stock_qty AS REAL) - ? AS TEXT) WHERE id = ?',
-            variables: [Variable.withReal(p.baseQuantity), Variable.withString(p.productId)],
-            updates: {_db.products},
-          );
-        }
-      }
+      if (confirm) await _deductStock(d);
       await _db.enqueue(
         farmId: farmId,
         entityType: 'activity',
@@ -72,6 +64,64 @@ class ActivityRepository {
       );
     });
     return id;
+  }
+
+  /// Sửa bản nháp. Bản chưa lên server: thay body thao tác tạo đang chờ; bản đã lên: PUT kèm version.
+  /// confirm=true là sửa xong xác nhận luôn (server chỉ cho sửa bản nháp).
+  Future<void> update(String farmId, String id, ActivityDraft d, {required bool confirm}) async {
+    final body = d.toJson(id, confirm: confirm);
+    await _db.transaction(() async {
+      final row = await (_db.select(_db.activities)..where((t) => t.id.equals(id))).getSingle();
+      await (_db.update(_db.activities)..where((t) => t.id.equals(id))).write(db.ActivitiesCompanion(
+        typeCode: Value(d.activityTypeCode),
+        typeName: Value(d.activityTypeName),
+        performedOn: Value(d.performedOn),
+        status: Value(confirm ? 'CONFIRMED' : 'DRAFT'),
+        orchardIds: Value(jsonEncode(d.orchardIds)),
+        orchardNames: Value(d.orchardNames.join(', ')),
+        summary: Value(_summary(d)),
+        provisionalCost: Value(d.provisionalCost.toStringAsFixed(0)),
+        totalCost: const Value(null),
+        payload: Value(jsonEncode(body)),
+        syncState: Value(SyncState.pending.code),
+        localUpdatedAt: Value(DateTime.now()),
+      ));
+      if (confirm) await _deductStock(d);
+      await _db.enqueueEdit(
+        farmId: farmId,
+        entityType: 'activity',
+        entityId: id,
+        path: '/farms/$farmId/activities/$id',
+        body: body,
+        baseVersion: row.serverVersion,
+      );
+    });
+  }
+
+  /// Dữ liệu để mở form sửa, cùng dạng body gửi server. Bản ghi trên máy có sẵn; bản người khác ghi
+  /// (về máy qua đồng bộ, không có body) thì hỏi server. Trả về null nếu không lấy được (mất mạng).
+  Future<Map<String, dynamic>?> editPayload(String farmId, String id) async {
+    final row = await (_db.select(_db.activities)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (row == null) return null;
+    final local = jsonDecode(row.payload) as Map<String, dynamic>;
+    final base = {'activity_type_code': row.typeCode, 'performed_on': row.performedOn};
+    if (local.isNotEmpty) return {...local, ...base};
+    try {
+      final a = await _api.get('/farms/$farmId/activities/$id');
+      return {...a, ...base};
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _deductStock(ActivityDraft d) async {
+    for (final p in d.products) {
+      await _db.customUpdate(
+        'UPDATE products SET stock_qty = CAST(CAST(stock_qty AS REAL) - ? AS TEXT) WHERE id = ?',
+        variables: [Variable.withReal(p.baseQuantity), Variable.withString(p.productId)],
+        updates: {_db.products},
+      );
+    }
   }
 
   /// Xác nhận bản nháp (quản lý/chủ). Trên máy đổi trạng thái ngay, server xuất kho và ghi chi phí khi đồng bộ.

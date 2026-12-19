@@ -43,7 +43,7 @@ type check struct {
 var checks = []check{
 	{
 		code: "STALE_DRAFTS", severity: "HIGH", title: "Bản nháp lâu chưa xác nhận",
-		action: "Chạm vào bản nháp trong Nhật ký hoặc Thu chi để xác nhận hoặc hủy; bản nháp không được tính vào báo cáo.",
+		action: "Chạm vào bản nháp trong Nhật ký, Thu chi hoặc Phiếu nhập kho (Cài đặt) để sửa, xác nhận hoặc hủy; bản nháp không được tính vào báo cáo.",
 		detail: func(n int) string {
 			return fmt.Sprintf("%d bản ghi ở trạng thái nháp quá %d ngày. Báo cáo chi phí, sản lượng chỉ tính bản ghi đã xác nhận nên đang thiếu số liệu.", n, staleDraftDays)
 		},
