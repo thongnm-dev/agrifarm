@@ -41,28 +41,32 @@ class _StockScreenState extends ConsumerState<StockScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Kho vật tư'),
+        // Các việc ít dùng gom vào menu có chữ thay vì 4 biểu tượng trơn: người ít dùng điện thoại
+        // không đoán được biểu tượng, và tiêu đề không bị cắt.
         actions: [
-          IconButton(
-            tooltip: 'Lô và hạn dùng',
-            onPressed: () => context.push('/stock/lots'),
-            icon: const Icon(Icons.event_busy_outlined),
-          ),
-          if (canConfirm(role) && whs.length > 1)
-            IconButton(
-              tooltip: 'Chuyển kho',
-              onPressed: () => showTransferDialog(context, ref, fromWarehouseId: _warehouseId),
-              icon: const Icon(Icons.swap_horiz),
-            ),
-          if (canSeeMoney(role))
-            IconButton(
-              tooltip: 'Đơn đặt hàng',
-              onPressed: () => context.push('/purchase-orders'),
-              icon: const Icon(Icons.receipt_long_outlined),
-            ),
-          IconButton(
-            tooltip: 'Thêm sản phẩm',
-            onPressed: () => showNewProductDialog(context, ref),
-            icon: const Icon(Icons.add_box_outlined),
+          PopupMenuButton<VoidCallback>(
+            tooltip: 'Thêm lựa chọn',
+            onSelected: (f) => f(),
+            itemBuilder: (_) => [
+              PopupMenuItem(
+                value: () => showNewProductDialog(context, ref),
+                child: const ListTile(leading: Icon(Icons.add_box_outlined), title: Text('Thêm sản phẩm')),
+              ),
+              PopupMenuItem(
+                value: () => context.push('/stock/lots'),
+                child: const ListTile(leading: Icon(Icons.event_busy_outlined), title: Text('Lô và hạn dùng')),
+              ),
+              if (canConfirm(role) && whs.length > 1)
+                PopupMenuItem(
+                  value: () => showTransferDialog(context, ref, fromWarehouseId: _warehouseId),
+                  child: const ListTile(leading: Icon(Icons.swap_horiz), title: Text('Chuyển kho')),
+                ),
+              if (canSeeMoney(role))
+                PopupMenuItem(
+                  value: () => context.push('/purchase-orders'),
+                  child: const ListTile(leading: Icon(Icons.receipt_long_outlined), title: Text('Đơn đặt hàng')),
+                ),
+            ],
           ),
         ],
       ),
@@ -75,7 +79,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
           ? const EmptyState(
               icon: Icons.inventory_2_outlined,
               title: 'Kho chưa có vật tư',
-              message: 'Nhập vật tư đang có (tồn đầu kỳ) hoặc phiếu mua mới để theo dõi tồn kho và giá bình quân.',
+              message: 'Bấm "Nhập kho" để ghi thuốc, phân đang có sẵn hoặc vừa mua. App sẽ tự trừ kho mỗi lần phun, bón.',
             )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -101,11 +105,14 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                 if (_warehouseId != null)
                   _WarehouseStock(warehouseId: _warehouseId!)
                 else ...[
+                // Số tiền đặt dưới nhãn (không ở cuối dòng) để chữ lớn không ép nhãn thành cột chữ dọc.
                 Card(
-                  child: ListTile(
-                    title: const Text('Giá trị tồn'),
-                    trailing: Text(formatVnd(value), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
-                    subtitle: const Text('Theo lần đồng bộ gần nhất'),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('Tiền hàng đang có trong kho', style: TextStyle(color: AppColors.textSecondary)),
+                      Text(formatVnd(value), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 22)),
+                    ]),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -118,11 +125,11 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Tồn: ${formatQty(p.stockQty)} ${p.baseUnitCode ?? ''}'
+                            'Tồn: ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)}'
                             '${p.stockQty < 0 ? '  ⚠ âm: thiếu phiếu nhập' : ''}',
                             style: TextStyle(color: p.stockQty < 0 ? AppColors.error : AppColors.textPrimary),
                           ),
-                          if (p.avgCost > 0) Text('Giá bình quân ${formatVnd(p.avgCost)}/${p.baseUnitCode}'),
+                          if (p.avgCost > 0) Text('Giá bình quân ${formatVnd(p.avgCost)}/${unitLabel(p.baseUnitCode)}'),
                           if (p.pendingSync)
                             const Text('Chờ đồng bộ', style: TextStyle(color: AppColors.warning, fontSize: 12)),
                         ],
@@ -166,7 +173,7 @@ class _WarehouseStock extends ConsumerWidget {
                 child: ListTile(
                   title: Text(p['name'] as String? ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(
-                    'Tồn: ${formatQty(qtyOf(p['stock_qty']))} ${p['base_unit_code'] ?? ''}',
+                    'Tồn: ${formatQty(qtyOf(p['stock_qty']))} ${unitLabel(p['base_unit_code'] as String?)}',
                     style: TextStyle(color: qtyOf(p['stock_qty']) < 0 ? AppColors.error : AppColors.textPrimary),
                   ),
                 ),

@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/util/vnd_input_formatter.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/quick_date_field.dart';
 import '../../dashboard/presentation/dashboard_screen.dart' show dashboardScopeProvider;
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
@@ -111,7 +111,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                       child: DropdownButtonFormField<String>(
                   isExpanded: true,
                         initialValue: unit.id,
-                        items: [for (final u in units) DropdownMenuItem(value: u.id, child: Text(u.code))],
+                        items: [for (final u in units) DropdownMenuItem(value: u.id, child: Text(unitLabel(u.code)))],
                         onChanged: (v) => setLocal(() => unit = units.firstWhere((u) => u.id == v)),
                       ),
                     ),
@@ -132,7 +132,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                 ],
                 const SizedBox(height: 8),
                 Text(
-                  'Tồn kho: ${formatQty(p.stockQty)} ${p.baseUnitCode ?? ''}',
+                  'Tồn kho: ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)}',
                   style: const TextStyle(color: AppColors.textSecondary),
                 ),
               ],
@@ -265,7 +265,16 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     final task = widget.taskId == null ? null : await ref.read(taskRepositoryProvider).watchOne(widget.taskId!).first;
     if (task != null && task.isOpen) await ref.read(taskRepositoryProvider).complete(task, activityId: activityId);
     if (!mounted) return;
-    _snack([confirm ? 'Đã lưu và xác nhận' : 'Đã lưu nháp', if (task != null && task.isOpen) 'việc đã xong'].join(', '));
+    showSnack(
+      context,
+      [
+        confirm
+            ? 'Đã lưu ${type.name.toLowerCase()}'
+            : canConfirm(farm.role) ? 'Đã lưu nháp' : 'Đã lưu, chờ chủ vườn duyệt',
+        if (task != null && task.isOpen) 'việc đã xong',
+      ].join(', '),
+      success: true,
+    );
     context.pop();
   }
 
@@ -307,13 +316,6 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       child: Scaffold(
       appBar: AppBar(
         title: const Text('Ghi hoạt động'),
-        actions: [
-          // Chữ hệ thống phóng to: chỉ còn biểu tượng để tiêu đề không bị cắt.
-          if (MediaQuery.textScalerOf(context).scale(14) > 16)
-            IconButton(onPressed: _repeatLast, tooltip: 'Lặp lại lần ghi trước', icon: const Icon(Icons.replay))
-          else
-            TextButton.icon(onPressed: _repeatLast, icon: const Icon(Icons.replay), label: const Text('Lặp lại')),
-        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -339,7 +341,17 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          // Nút điền lại lần ghi trước đặt ngay trong form (trước đây là chữ nhỏ trên thanh tiêu đề, ít người thấy):
+          // phun thuốc, bón phân thường lặp lại cùng thuốc, cùng liều.
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: _repeatLast,
+              icon: const Icon(Icons.replay),
+              label: Text('Điền giống lần ${(types.where((t) => t.code == _typeCode).firstOrNull?.name ?? 'ghi').toLowerCase()} trước'),
+            ),
+          ),
+          const SizedBox(height: 4),
           const _Label('Vườn'),
           ChipScrollRow(
             children: [
@@ -369,22 +381,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
               ),
             ),
           const SizedBox(height: 12),
-          InkWell(
-            onTap: () async {
-              final d = await showDatePicker(
-                context: context,
-                initialDate: _date,
-                firstDate: DateTime(2015),
-                lastDate: DateTime.now(),
-                locale: const Locale('vi'),
-              );
-              if (d != null) setState(() => _date = d);
-            },
-            child: InputDecorator(
-              decoration: const InputDecoration(labelText: 'Ngày thực hiện', suffixIcon: Icon(Icons.calendar_today)),
-              child: Text(DateFormat('dd/MM/yyyy').format(_date)),
-            ),
-          ),
+          QuickDateField(label: 'Ngày làm', value: _date, onChanged: (d) => setState(() => _date = d)),
           if (_orchardIds.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
@@ -397,19 +394,23 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           const SizedBox(height: 20),
           Row(
             children: [
-              const Expanded(child: _Label('Sản phẩm sử dụng')),
-              TextButton.icon(onPressed: _addProduct, icon: const Icon(Icons.add), label: const Text('Thêm sản phẩm')),
+              const Expanded(child: _Label('Thuốc, phân đã dùng')),
+              TextButton.icon(onPressed: _addProduct, icon: const Icon(Icons.add), label: const Text('Thêm')),
             ],
           ),
           for (var i = 0; i < _products.length; i++)
             _ProductLineTile(line: _products[i], onRemove: () => setState(() => _products.removeAt(i))),
-          if (_products.isEmpty) const Text('Chưa có sản phẩm', style: TextStyle(color: AppColors.textSecondary)),
+          if (_products.isEmpty)
+            const Text(
+              'Bấm "Thêm" để chọn thuốc, phân lấy từ kho. Không dùng gì thì bỏ qua.',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
           const SizedBox(height: 16),
           if (showTarget) ...[
             TextField(
               controller: _targetNote,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(labelText: 'Đối tượng / bệnh'),
+              decoration: const InputDecoration(labelText: 'Trị sâu bệnh gì', hintText: 'Ví dụ: nấm hồng, rầy xanh'),
             ),
             const SizedBox(height: 8),
           ],
@@ -418,7 +419,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Text('Thời gian cách ly: ${draft.phiDays} ngày (theo thông tin thuốc)'),
             ),
-          const _Label('Nhân công'),
+          const _Label('Thuê người làm (nếu có)'),
           Row(
             children: [
               Expanded(
@@ -426,7 +427,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                 child: TextField(
                   controller: _workdays,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Số công'),
+                  decoration: const InputDecoration(labelText: 'Số công', hintText: 'Ví dụ: 2'),
                   onChanged: (_) => setState(() {}),
                 ),
               ),
@@ -437,7 +438,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                   controller: _rate,
                   keyboardType: TextInputType.number,
                   inputFormatters: const [VndInputFormatter()],
-                  decoration: const InputDecoration(labelText: 'Đơn giá công', suffixText: 'đ'),
+                  decoration: const InputDecoration(labelText: 'Tiền 1 công', suffixText: 'đ'),
                   onChanged: (_) => setState(() {}),
                 ),
               ),
@@ -450,6 +451,8 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
             maxLines: 3,
             decoration: const InputDecoration(labelText: 'Ghi chú'),
           ),
+          // Chưa dùng thuốc phân, chưa thuê người: không hiện "0đ (tạm tính)" gây khó hiểu.
+          if (draft.provisionalCost > 0) ...[
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(16),
@@ -470,20 +473,18 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
               ],
             ),
           ),
+          ],
         ],
       ),
       bottomNavigationBar: FormActionBar(
+        // Chủ/quản lý: "Lưu" là nút chính (xuất kho, tính chi phí ngay), "Lưu nháp" để xem lại sau.
+        // Công nhân chỉ có một nút "Lưu": bản ghi vào dạng nháp chờ chủ vườn duyệt (ADR mục 5).
         children: [
-          OutlinedButton(
-            onPressed: _saving ? null : () => _save(confirm: false),
-            child: const Text('Lưu nháp'),
-          ),
-          // Công nhân chỉ lưu nháp; quản lý hoặc chủ vườn xác nhận sau (ADR mục 5).
-          if (manage)
-            FilledButton(
-              onPressed: _saving ? null : () => _save(confirm: true),
-              child: const Text('Lưu & xác nhận'),
-            ),
+          if (manage) ...[
+            OutlinedButton(onPressed: _saving ? null : () => _save(confirm: false), child: const Text('Lưu nháp')),
+            FilledButton(onPressed: _saving ? null : () => _save(confirm: true), child: const Text('Lưu')),
+          ] else
+            FilledButton(onPressed: _saving ? null : () => _save(confirm: false), child: const Text('Lưu')),
         ],
       ),
       ),
@@ -524,9 +525,9 @@ class _ProductLineTile extends StatelessWidget {
                   Text(l.productName, style: const TextStyle(fontWeight: FontWeight.w700)),
                   Text(
                     [
-                      '${formatQty(l.quantity)} ${l.unitCode}',
-                      if (l.unitCode != l.baseUnitCode) '= ${formatQty(l.baseQuantity)} ${l.baseUnitCode}',
-                      if (l.avgCost > 0) '${formatVnd(l.avgCost)}/${l.baseUnitCode} (giá TB trong kho)',
+                      '${formatQty(l.quantity)} ${unitLabel(l.unitCode)}',
+                      if (l.unitCode != l.baseUnitCode) '= ${formatQty(l.baseQuantity)} ${unitLabel(l.baseUnitCode)}',
+                      if (l.avgCost > 0) '${formatVnd(l.avgCost)}/${unitLabel(l.baseUnitCode)} (giá TB trong kho)',
                     ].join(' · '),
                   ),
                   if (l.dosageNote != null || l.waterLiters != null)
@@ -539,8 +540,8 @@ class _ProductLineTile extends StatelessWidget {
                     ),
                   Text(
                     negative
-                        ? 'Kho chỉ còn ${formatQty(l.stockQty)} ${l.baseUnitCode}: tồn sẽ âm'
-                        : 'Tồn sau: ${formatQty(l.stockAfter)} ${l.baseUnitCode}',
+                        ? 'Kho chỉ còn ${formatQty(l.stockQty)} ${unitLabel(l.baseUnitCode)}: tồn sẽ âm'
+                        : 'Tồn sau: ${formatQty(l.stockAfter)} ${unitLabel(l.baseUnitCode)}',
                     style: TextStyle(color: negative ? AppColors.warning : AppColors.textSecondary, fontSize: 12),
                   ),
                 ],

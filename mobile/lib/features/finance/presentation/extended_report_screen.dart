@@ -204,14 +204,14 @@ List<Widget> _materialsBody(BuildContext context, Map<String, dynamic> r) {
         tilePadding: EdgeInsets.zero,
         title: Text(m['name'] as String),
         subtitle: Text(
-          '${formatQty(money(m['base_quantity']))} ${m['base_unit_code'] ?? ''} · ${formatNumber(money(m['percent']))}%',
+          '${formatQty(money(m['base_quantity']))} ${unitLabel(m['base_unit_code'] as String?)} · ${formatNumber(money(m['percent']))}%',
         ),
         trailing: Text(formatVnd(money(m['amount_vnd'])), style: const TextStyle(fontWeight: FontWeight.w600)),
         children: [
           for (final o in _list(m['by_orchard']))
             _kv(
               o['name'] as String,
-              '${formatQty(money(o['base_quantity']))} ${m['base_unit_code'] ?? ''} · ${formatVnd(money(o['amount_vnd']))}',
+              '${formatQty(money(o['base_quantity']))} ${unitLabel(m['base_unit_code'] as String?)} · ${formatVnd(money(o['amount_vnd']))}',
             ),
         ],
       ),

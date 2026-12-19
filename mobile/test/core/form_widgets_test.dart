@@ -72,4 +72,25 @@ void main() {
     final style = t.widget<RichText>(find.descendant(of: find.text('-744.000đ'), matching: find.byType(RichText)));
     expect(style.text.style?.fontSize, greaterThanOrEqualTo(14));
   });
+
+  testWidgets('báo đã lưu: nền xanh, có dấu tích, hiện lâu hơn', (t) async {
+    await t.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      home: Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showSnack(context, 'Đã lưu khoản chi', success: true),
+            child: const Text('lưu'),
+          ),
+        ),
+      ),
+    ));
+    await t.tap(find.text('lưu'));
+    await t.pump();
+    final bar = t.widget<SnackBar>(find.byType(SnackBar));
+    expect(bar.backgroundColor, AppColors.primary);
+    expect(bar.duration, const Duration(seconds: 5));
+    expect(find.byIcon(Icons.check_circle), findsOneWidget);
+    expect(find.text('Đã lưu khoản chi'), findsOneWidget);
+  });
 }

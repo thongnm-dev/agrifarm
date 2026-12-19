@@ -6,6 +6,7 @@ import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/util/vnd_input_formatter.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/quick_date_field.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
@@ -63,7 +64,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     // Báo lỗi ngay dưới ô cần sửa, không dùng thông báo ở đáy màn hình.
     setState(() {
       _amountError = amount == null ? 'Nhập số tiền' : null;
-      _categoryError = _category == null ? 'Chọn hạng mục' : null;
+      _categoryError = _category == null ? (_kind == 'EXPENSE' ? 'Chọn chi tiền gì' : 'Chọn thu tiền gì') : null;
     });
     if (amount == null || _category == null) return;
     final farm = ref.read(currentFarmProvider);
@@ -84,11 +85,10 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           confirm: confirm,
         );
     if (!mounted) return;
-    _snack(confirm ? 'Đã lưu và xác nhận' : 'Đã lưu nháp');
+    showSnack(context, confirm ? 'Đã lưu khoản ${_kind == 'EXPENSE' ? 'chi' : 'thu'}' : 'Đã lưu nháp', success: true);
     context.pop();
   }
 
-  void _snack(String m) => showSnack(context, m);
 
   @override
   Widget build(BuildContext context) {
@@ -129,7 +129,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                   isExpanded: true,
             key: ValueKey(_kind),
             initialValue: _category,
-            decoration: InputDecoration(labelText: 'Hạng mục', errorText: _categoryError),
+            decoration: InputDecoration(labelText: _kind == 'EXPENSE' ? 'Chi tiền gì' : 'Thu tiền gì', errorText: _categoryError),
             items: [for (final c in cats) DropdownMenuItem(value: c.code, child: Text(c.name))],
             onChanged: (v) => setState(() {
               _category = v;
@@ -145,37 +145,47 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               ),
             ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: () async {
-                    final d = await _pick(_occurred);
-                    if (d != null) setState(() => _occurred = d);
-                  },
-                  child: InputDecorator(
-                    decoration: const InputDecoration(labelText: 'Ngày phát sinh'),
-                    child: Text(formatDate(isoDate(_occurred))),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: InkWell(
-                  onTap: () async {
-                    final d = await _pick(_paid ?? _occurred);
-                    if (d != null) setState(() => _paid = d);
-                  },
-                  child: InputDecorator(
-                    decoration: const InputDecoration(labelText: 'Ngày thanh toán'),
-                    child: Text(formatDate(isoDate(_paid ?? _occurred))),
-                  ),
-                ),
-              ),
-            ],
+          QuickDateField(
+            label: _kind == 'EXPENSE' ? 'Ngày chi' : 'Ngày thu',
+            value: _occurred,
+            onChanged: (d) => setState(() => _occurred = d),
+            lastDate: DateTime.now().add(const Duration(days: 365)),
           ),
+          // Phần lớn khoản thu chi trả tiền ngay trong ngày: ẩn ngày trả tiền, chỉ mở khi người dùng cần.
+          if (_paid == null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton.icon(
+                onPressed: () async {
+                  final d = await _pick(_occurred);
+                  if (d != null) setState(() => _paid = d);
+                },
+                icon: const Icon(Icons.event_available),
+                label: const Text('Trả tiền vào ngày khác?'),
+              ),
+            )
+          else ...[
+            const SizedBox(height: 12),
+            InkWell(
+              onTap: () async {
+                final d = await _pick(_paid!);
+                if (d != null) setState(() => _paid = d);
+              },
+              child: InputDecorator(
+                decoration: InputDecoration(
+                  labelText: 'Ngày trả tiền',
+                  suffixIcon: IconButton(
+                    tooltip: 'Trả cùng ngày',
+                    icon: const Icon(Icons.close),
+                    onPressed: () => setState(() => _paid = null),
+                  ),
+                ),
+                child: Text(formatDate(isoDate(_paid!))),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
-          const Text('Thuộc', style: TextStyle(fontWeight: FontWeight.w700)),
+          Text(_kind == 'EXPENSE' ? 'Chi cho vườn nào' : 'Thu từ vườn nào', style: const TextStyle(fontWeight: FontWeight.w700)),
           RadioGroup<String?>(
             groupValue: _orchardId,
             onChanged: (v) => setState(() => _orchardId = v),
@@ -183,8 +193,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               children: [
                 const RadioListTile<String?>(
                   value: null,
-                  title: Text('Chung trang trại'),
-                  subtitle: Text('Chia cho các vườn theo cách phân bổ trong Cài đặt'),
+                  title: Text('Chung cả trang trại'),
+                  subtitle: Text('Ví dụ: tiền điện, xăng xe. App tự chia cho các vườn'),
                 ),
                 for (final o in orchards) RadioListTile<String?>(value: o.id, title: Text(o.name)),
               ],
@@ -208,15 +218,11 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       ),
       bottomNavigationBar: FormActionBar(
         children: [
-          OutlinedButton(
-            onPressed: _saving ? null : () => _save(confirm: false),
-            child: const Text('Lưu nháp'),
-          ),
-          if (confirmAllowed)
-            FilledButton(
-              onPressed: _saving ? null : () => _save(confirm: true),
-              child: const Text('Xác nhận'),
-            ),
+          if (confirmAllowed) ...[
+            OutlinedButton(onPressed: _saving ? null : () => _save(confirm: false), child: const Text('Lưu nháp')),
+            FilledButton(onPressed: _saving ? null : () => _save(confirm: true), child: const Text('Lưu')),
+          ] else
+            FilledButton(onPressed: _saving ? null : () => _save(confirm: false), child: const Text('Lưu')),
         ],
       ),
       ),

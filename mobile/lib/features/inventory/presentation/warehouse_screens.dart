@@ -240,7 +240,7 @@ class LotTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              '${formatQty(qtyOf(lot['quantity']))} ${lot['base_unit_code'] ?? ''}',
+              '${formatQty(qtyOf(lot['quantity']))} ${unitLabel(lot['base_unit_code'] as String?)}',
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             Text(
@@ -343,7 +343,7 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
                             [
                               l['lot_code'] ?? 'Không mã',
                               if (l['expires_on'] != null) 'HSD ${formatDate(l['expires_on'] as String)}',
-                              '${formatQty(qtyOf(l['quantity']))} ${l['base_unit_code']}',
+                              '${formatQty(qtyOf(l['quantity']))} ${unitLabel(l['base_unit_code'] as String?)}',
                             ].join(' · '),
                           ),
                         ),
@@ -353,7 +353,7 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
                 TextField(
                   controller: qty,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: 'Số lượng', suffixText: product.baseUnitCode),
+                  decoration: InputDecoration(labelText: 'Số lượng', suffixText: unitLabel(product.baseUnitCode)),
                 ),
                 InkWell(
                   onTap: () async {
@@ -407,7 +407,7 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
       lotId: lotId,
       notes: note.isEmpty ? null : note,
     );
-    if (context.mounted) showSnack(context, 'Đã chuyển ${formatQty(q)} ${product.baseUnitCode ?? ''}');
+    if (context.mounted) showSnack(context, 'Đã chuyển ${formatQty(q)} ${unitLabel(product.baseUnitCode)}');
   } catch (e) {
     if (context.mounted) showSnack(context, apiErrorText(e));
   }

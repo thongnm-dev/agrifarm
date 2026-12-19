@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import '../../../core/util/formatters.dart';
 import 'package:drift/drift.dart';
 import 'package:uuid/uuid.dart';
 
@@ -101,7 +102,7 @@ class ActivityRepository {
     if (local != null && local.syncState != SyncState.synced.code) return;
     final targets = (a['targets'] as List? ?? []).cast<Map<String, dynamic>>();
     final products = (a['products'] as List? ?? []).cast<Map<String, dynamic>>();
-    final summary = products.map((p) => '${p['product_name']} ${_trim(p['quantity'])} ${p['unit_code']}').join(' · ');
+    final summary = products.map((p) => '${p['product_name']} ${_trim(p['quantity'])} ${unitLabel(p['unit_code'] as String?)}').join(' · ');
     await _db
         .into(_db.activities)
         .insertOnConflictUpdate(
@@ -130,7 +131,7 @@ class ActivityRepository {
   }
 
   String _summary(ActivityDraft d) {
-    final parts = d.products.map((p) => '${p.productName} ${_trim(p.quantity)} ${p.unitCode}').toList();
+    final parts = d.products.map((p) => '${p.productName} ${_trim(p.quantity)} ${unitLabel(p.unitCode)}').toList();
     if (parts.isEmpty && d.notes != null) parts.add(d.notes!);
     return parts.join(' · ');
   }

@@ -87,8 +87,8 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
                     margin: AppTile.inset,
                     title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(
-                      'Tồn ${formatQty(p.stockQty)} ${p.baseUnitCode ?? ''}'
-                      '${p.avgCost > 0 ? ' · giá TB ${formatVnd(p.avgCost)}/${p.baseUnitCode}' : ''}',
+                      'Tồn ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)}'
+                      '${p.avgCost > 0 ? ' · giá TB ${formatVnd(p.avgCost)}/${unitLabel(p.baseUnitCode)}' : ''}',
                       style: TextStyle(color: p.stockQty < 0 ? AppColors.error : AppColors.textSecondary),
                     ),
                     trailing: const Icon(Icons.add_circle_outline, color: AppColors.primary),
@@ -216,7 +216,7 @@ class _NewProductDialogState extends ConsumerState<_NewProductDialog> {
                 labelText: 'Đơn vị gốc',
                 helperText: 'Dùng để tính tồn kho và giá bình quân',
               ),
-              items: [for (final u in units) DropdownMenuItem(value: u.id, child: Text('${u.code} (${u.name})'))],
+              items: [for (final u in units) DropdownMenuItem(value: u.id, child: Text('${unitLabel(u.code)} (${u.name})'))],
               onChanged: (v) => setState(() {
                 _unitId = v;
                 _unitTouched = true;

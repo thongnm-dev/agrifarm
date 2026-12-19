@@ -89,8 +89,22 @@ Future<bool> confirmDiscard(BuildContext context) async {
 
 /// Thông báo ngắn ở đáy màn hình. Ẩn thông báo đang hiện trước khi hiện cái mới: thông báo
 /// "Đã lưu" của màn trước không được che mất lỗi người dùng vừa gặp (các SnackBar xếp hàng).
-void showSnack(BuildContext context, String message) {
+/// [success]: báo đã lưu xong, nền xanh có dấu tích và hiện lâu hơn để người ít dùng điện thoại
+/// kịp thấy là việc đã được ghi lại.
+void showSnack(BuildContext context, String message, {bool success = false}) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
-    ..showSnackBar(SnackBar(content: Text(message)));
+    ..showSnackBar(
+      success
+          ? SnackBar(
+              backgroundColor: AppColors.primary,
+              duration: const Duration(seconds: 5),
+              content: Row(children: [
+                const Icon(Icons.check_circle, color: Colors.white),
+                const SizedBox(width: 12),
+                Expanded(child: Text(message, style: const TextStyle(fontSize: 16, color: Colors.white))),
+              ]),
+            )
+          : SnackBar(content: Text(message)),
+    );
 }

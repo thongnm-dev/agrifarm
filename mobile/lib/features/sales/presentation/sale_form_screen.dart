@@ -6,6 +6,7 @@ import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/util/vnd_input_formatter.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/quick_date_field.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../finance/data/finance_repository.dart';
@@ -164,7 +165,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
           confirm: confirm,
         );
     if (!mounted) return;
-    _snack(confirm ? 'Đã xác nhận phiếu bán' : 'Đã lưu nháp phiếu bán');
+    showSnack(context, confirm ? 'Đã lưu phiếu bán' : 'Đã lưu nháp phiếu bán', success: true);
     context.pushReplacement('/sales/$id');
   }
 
@@ -215,21 +216,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
             }),
           ),
           const SizedBox(height: 12),
-          InkWell(
-            onTap: () async {
-              final d = await showDatePicker(
-                context: context,
-                initialDate: _date,
-                firstDate: DateTime(2015),
-                lastDate: DateTime.now(),
-              );
-              if (d != null) setState(() => _date = d);
-            },
-            child: InputDecorator(
-              decoration: const InputDecoration(labelText: 'Ngày bán', suffixIcon: Icon(Icons.calendar_today)),
-              child: Text(formatDate(isoDate(_date))),
-            ),
-          ),
+          QuickDateField(label: 'Ngày bán', value: _date, onChanged: (d) => setState(() => _date = d)),
           const SizedBox(height: 12),
           SegmentedButton<bool>(
             showSelectedIcon: false,
@@ -321,15 +308,11 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
       ),
       bottomNavigationBar: FormActionBar(
         children: [
-          OutlinedButton(
-            onPressed: _saving ? null : () => _save(confirm: false),
-            child: const Text('Lưu nháp'),
-          ),
-          if (canConfirm(farm.role))
-            FilledButton(
-              onPressed: _saving ? null : () => _save(confirm: true),
-              child: const Text('Xác nhận'),
-            ),
+          if (canConfirm(farm.role)) ...[
+            OutlinedButton(onPressed: _saving ? null : () => _save(confirm: false), child: const Text('Lưu nháp')),
+            FilledButton(onPressed: _saving ? null : () => _save(confirm: true), child: const Text('Lưu')),
+          ] else
+            FilledButton(onPressed: _saving ? null : () => _save(confirm: false), child: const Text('Lưu')),
         ],
       ),
       ),

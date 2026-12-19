@@ -28,7 +28,8 @@ class AppShell extends ConsumerStatefulWidget {
       selectedIcon: Icon(Icons.account_balance_wallet),
       label: 'Thu chi',
     ),
-    NavigationDestination(icon: Icon(Icons.sensors_outlined), selectedIcon: Icon(Icons.sensors), label: 'IoT'),
+    // "IoT" là từ kỹ thuật, nông dân không hiểu; tab này là cảm biến độ ẩm và máy bơm, nên gọi "Tưới".
+    NavigationDestination(icon: Icon(Icons.shower_outlined), selectedIcon: Icon(Icons.shower), label: 'Tưới'),
     NavigationDestination(icon: Icon(Icons.settings_outlined), selectedIcon: Icon(Icons.settings), label: 'Cài đặt'),
   ];
 

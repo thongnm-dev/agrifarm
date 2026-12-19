@@ -38,3 +38,17 @@ String formatDate(String isoDate) {
 }
 
 String isoDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+
+/// Tên đơn vị để hiện cho người dùng. Mã đơn vị trong danh mục viết không dấu (`goi`, `ta`, `tan`, `cong`)
+/// vì dùng làm khóa; nông dân đọc "goi" dễ nhầm, nên luôn hiện bằng chữ có dấu.
+String unitLabel(String? code) => switch (code) {
+  null => '',
+  'ta' => 'tạ',
+  'tan' => 'tấn',
+  'goi' => 'gói',
+  'cai' => 'cái',
+  'cong' => 'công',
+  'l' => 'lít',
+  'm2' => 'm²',
+  _ => code,
+};

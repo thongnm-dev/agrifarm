@@ -71,7 +71,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
                     child: DropdownButtonFormField<String>(
                   isExpanded: true,
                       initialValue: unit.id,
-                      items: [for (final u in units) DropdownMenuItem(value: u.id, child: Text(u.code))],
+                      items: [for (final u in units) DropdownMenuItem(value: u.id, child: Text(unitLabel(u.code)))],
                       onChanged: (v) => setLocal(() => unit = units.firstWhere((u) => u.id == v)),
                     ),
                   ),
@@ -82,7 +82,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
                 controller: price,
                 keyboardType: TextInputType.number,
                 inputFormatters: const [VndInputFormatter()],
-                decoration: InputDecoration(labelText: 'Đơn giá (đ/${unit.code})', errorText: priceError),
+                decoration: InputDecoration(labelText: 'Đơn giá (đ/${unitLabel(unit.code)})', errorText: priceError),
               ),
               const SizedBox(height: 12),
               TextField(
@@ -175,7 +175,9 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
           dueOn: credit && _due != null ? isoDate(_due!) : null,
           confirm: confirm,
         );
-    if (mounted) context.pop();
+    if (!mounted) return;
+    showSnack(context, confirm ? 'Đã nhập kho' : 'Đã lưu nháp phiếu nhập', success: true);
+    context.pop();
   }
 
   @override
@@ -193,7 +195,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
             showSelectedIcon: false,
             segments: const [
               ButtonSegment(value: false, label: OneLineLabel('Mua mới')),
-              ButtonSegment(value: true, label: OneLineLabel('Tồn đầu kỳ')),
+              ButtonSegment(value: true, label: OneLineLabel('Đang có sẵn')),
             ],
             selected: {_opening},
             onSelectionChanged: (s) => setState(() => _opening = s.first),
@@ -236,7 +238,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
                 title: Text(_lines[i].productName, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(
                   [
-                    '${formatQty(_lines[i].quantity)} ${_lines[i].unitCode} × ${formatVnd(_lines[i].unitPrice)}',
+                    '${formatQty(_lines[i].quantity)} ${unitLabel(_lines[i].unitCode)} × ${formatVnd(_lines[i].unitPrice)}',
                     if (_lines[i].lotCode != null) 'Lô ${_lines[i].lotCode}',
                     if (_lines[i].expiresOn != null) 'HSD ${formatDate(_lines[i].expiresOn!)}',
                   ].join(' · '),
@@ -308,7 +310,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
           const SizedBox(height: 4),
           Text(
             _opening
-                ? 'Tồn đầu kỳ chỉ ghi số vật tư đang có, không tính là khoản chi.'
+                ? 'Ghi số thuốc, phân đang có sẵn trong kho. Không tính là khoản chi.'
                 : 'Tiền mua vật tư được ghi riêng, chỉ tính vào chi phí khi vật tư được dùng.',
             style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
           ),
@@ -317,7 +319,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
       bottomNavigationBar: FormActionBar(
         children: [
           OutlinedButton(onPressed: _saving ? null : () => _save(false), child: const Text('Lưu nháp')),
-          FilledButton(onPressed: _saving ? null : () => _save(true), child: const Text('Xác nhận')),
+          FilledButton(onPressed: _saving ? null : () => _save(true), child: const Text('Lưu')),
         ],
       ),
       ),
