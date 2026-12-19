@@ -11,6 +11,7 @@ import '../data/iot_repository.dart';
 import '../domain/iot.dart';
 import 'iot_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/empty_state.dart';
 
 String _err(Object e) => e is ApiException ? e.message : '$e';
 
@@ -87,7 +88,15 @@ class DevicesScreen extends ConsumerWidget {
         error: (e, _) => Center(child: Text(_err(e))),
         data: (c) {
           final devices = c?.value.devices ?? const <IotDevice>[];
-          if (devices.isEmpty) return const Center(child: Text('Chưa có thiết bị.'));
+          if (devices.isEmpty) {
+            return EmptyState(
+              icon: Icons.sensors_outlined,
+              title: 'Chưa có thiết bị',
+              message: manage
+                  ? 'Bấm "Thêm thiết bị" và nhập mã trên bộ điều khiển để xem độ ẩm đất và điều khiển tưới.'
+                  : 'Chủ vườn thêm bộ điều khiển thì cảm biến và máy bơm sẽ hiện ở đây.',
+            );
+          }
           return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
             for (final d in devices)
               AppTile(

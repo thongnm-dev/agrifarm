@@ -9,6 +9,8 @@ import '../data/irrigation_repository.dart';
 import '../domain/iot.dart';
 import '../domain/irrigation.dart';
 import 'irrigation_widgets.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
+import '../../../core/widgets/empty_state.dart';
 
 void _snack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -331,7 +333,7 @@ class _RuleFormState extends ConsumerState<RuleForm> {
       ),
       const SizedBox(height: 16),
       const Text('Khung giờ được tưới', style: TextStyle(fontWeight: FontWeight.w700)),
-      Wrap(spacing: 8, runSpacing: 8, children: [
+      ChipScrollRow(children: [
         if (_windows.isEmpty) const Chip(label: Text('Cả ngày')),
         for (final w in _windows)
           InputChip(label: Text(w.label), onDeleted: () => setState(() => _windows = [..._windows]..remove(w))),
@@ -345,7 +347,7 @@ class _RuleFormState extends ConsumerState<RuleForm> {
           padding: const EdgeInsets.only(top: 4),
           child: Text('Hiện tại: $current', style: const TextStyle(color: AppColors.textSecondary)),
         ),
-      Wrap(spacing: 8, runSpacing: 4, children: [
+      ChipScrollRow(children: [
         for (final s in v.stages)
           FilterChip(
             label: Text(s.name),
@@ -395,7 +397,13 @@ class IrrigationLogScreen extends ConsumerWidget {
         data: (c) {
           if (c == null) return const Center(child: Text('Cần kết nối mạng để xem nhật ký tưới lần đầu.'));
           final runs = c.value;
-          if (runs.isEmpty) return const Center(child: Text('Chưa có lần tưới nào.'));
+          if (runs.isEmpty) {
+            return const EmptyState(
+              icon: Icons.water_drop_outlined,
+              title: 'Chưa có lần tưới nào',
+              message: 'Mỗi lần tưới bằng tay hoặc tự động sẽ được ghi lại ở đây kèm thời lượng và lý do dừng.',
+            );
+          }
           final byDay = <String, List<IrrigationRun>>{};
           for (final r in runs) {
             byDay.putIfAbsent(DateFormat('dd/MM/yyyy').format(r.startedAt), () => []).add(r);

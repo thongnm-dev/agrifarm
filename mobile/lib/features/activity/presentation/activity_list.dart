@@ -7,6 +7,7 @@ import '../../../core/util/formatters.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../shared_providers.dart';
 import '../domain/activity.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 IconData activityIcon(String code) => switch (code) {
   'SPRAY' => Icons.water_drop_outlined,
@@ -78,7 +79,7 @@ class _Badge extends StatelessWidget {
     decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
     child: Text(
       text,
-      style: TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w700),
+      style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700),
     ),
   );
 }
@@ -104,28 +105,21 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
       appBar: AppBar(title: Text(widget.title)),
       body: Column(
         children: [
-          SizedBox(
-            height: 52,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: ChipScrollRow(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: ChoiceChip(
-                    label: const Text('Tất cả'),
-                    selected: _type == null,
-                    onSelected: (_) => setState(() => _type = null),
-                  ),
+                ChoiceChip(
+                  label: const Text('Tất cả'),
+                  selected: _type == null,
+                  onSelected: (_) => setState(() => _type = null),
                 ),
                 for (final t in types)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: ChoiceChip(
-                      label: Text(t.name),
-                      selected: _type == t.code,
-                      onSelected: (_) => setState(() => _type = t.code),
-                    ),
+                  ChoiceChip(
+                    label: Text(t.name),
+                    selected: _type == t.code,
+                    onSelected: (_) => setState(() => _type = t.code),
                   ),
               ],
             ),

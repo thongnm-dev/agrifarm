@@ -13,6 +13,7 @@ import '../domain/irrigation.dart';
 import 'irrigation_widgets.dart';
 import 'rule_screens.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 void _snack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -518,7 +519,7 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
         if (blocks.isNotEmpty) ...[
           const SizedBox(height: 12),
           const Text('Khu vực trong vùng (bỏ trống nếu tưới cả vườn)', style: TextStyle(color: AppColors.textSecondary)),
-          Wrap(spacing: 8, children: [
+          ChipScrollRow(children: [
             for (final b in blocks)
               FilterChip(
                 label: Text(b.name),

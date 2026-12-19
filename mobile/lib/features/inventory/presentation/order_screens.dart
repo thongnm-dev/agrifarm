@@ -13,6 +13,8 @@ import '../../shared_providers.dart';
 import '../data/inventory_repository.dart';
 import 'warehouse_screens.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 final ordersProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, bool>((ref, openOnly) {
   final farm = ref.watch(currentFarmProvider);
@@ -54,11 +56,11 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Row(
+            padding: const EdgeInsets.only(top: 8),
+            child: ChipScrollRow(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
                 ChoiceChip(label: const Text('Đang chờ hàng'), selected: _open, onSelected: (_) => setState(() => _open = true)),
-                const SizedBox(width: 8),
                 ChoiceChip(label: const Text('Tất cả'), selected: !_open, onSelected: (_) => setState(() => _open = false)),
               ],
             ),
@@ -68,7 +70,11 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(child: Text(apiErrorText(e))),
               data: (orders) => orders.isEmpty
-                  ? const Center(child: Text('Chưa có đơn đặt hàng'))
+                  ? EmptyState(
+                      icon: Icons.local_shipping_outlined,
+                      title: _open ? 'Không có đơn đang chờ hàng' : 'Chưa có đơn đặt hàng',
+                      message: 'Tạo đơn khi đặt vật tư với nhà cung cấp. Khi hàng về, bấm "Nhận hàng" để nhập kho.',
+                    )
                   : ListView(
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                       children: [for (final o in orders) OrderTile(order: o)],

@@ -20,6 +20,7 @@ import '../../weather/data/weather_repository.dart';
 import '../../weather/presentation/weather_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/one_line_label.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 /// Phạm vi đang xem trên Tổng quan: null = Tất cả vườn. Nhớ trong phiên làm việc.
 final dashboardScopeProvider = NotifierProvider<_Scope, String?>(_Scope.new);
@@ -127,8 +128,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           UpcomingTasksCard(orchardId: scope),
           const SizedBox(height: 8),
           // Lối tắt; khi đang chọn một vườn thì mở đúng phần của vườn đó.
-          Wrap(
-            spacing: 8,
+          ChipScrollRow(
             children: [
               ActionChip(
                 avatar: const Icon(Icons.event_note, size: 18),

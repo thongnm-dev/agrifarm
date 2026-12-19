@@ -12,6 +12,7 @@ import '../../finance/domain/finance.dart';
 import '../../shared_providers.dart';
 import '../data/inventory_repository.dart';
 import 'warehouse_screens.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 final warehouseStockProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, warehouseId) {
   final farm = ref.watch(currentFarmProvider);
@@ -80,8 +81,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               children: [
                 if (whs.length > 1) ...[
-                  Wrap(
-                    spacing: 8,
+                  ChipScrollRow(
                     children: [
                       ChoiceChip(
                         label: const Text('Tất cả kho'),

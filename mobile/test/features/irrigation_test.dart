@@ -304,6 +304,9 @@ void main() {
       expect(find.textContaining('Hiện tại: Kích thích ra hoa'), findsOneWidget);
       expect(find.textContaining('đã cho phép tưới tự động trong giai đoạn'), findsNothing);
 
+      // Hàng chip trượt ngang: cuộn tới chip trước khi bấm.
+      await tester.ensureVisible(find.widgetWithText(FilterChip, 'Kích thích ra hoa'));
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilterChip, 'Kích thích ra hoa'));
       await tester.pumpAndSettle();
       expect(find.textContaining('đã cho phép tưới tự động trong giai đoạn'), findsOneWidget);

@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/util/formatters.dart';
 import 'finance_widgets.dart' show expenseColor, revenueColor;
 
 /// Một dòng của biểu đồ thanh ngang.
@@ -128,14 +131,17 @@ class _PairedBarsState extends State<PairedBars> {
     final pts = widget.points;
     if (pts.isEmpty) return const SizedBox.shrink();
     final maxV = pts.fold<double>(0, (m, p) => [m, p.expense, p.revenue].reduce((a, b) => a > b ? a : b));
+    final axisMax = niceCeil(maxV);
     const h = 120.0;
-    double bar(double v) => maxV <= 0 ? 0 : (v / maxV * h).clamp(v > 0 ? 2 : 0, h);
+    double bar(double v) => (v / axisMax * h).clamp(v > 0 ? 2 : 0, h);
     final sel = _selected == null || _selected! >= pts.length ? null : pts[_selected!];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          height: h + 34,
+        BarAxisFrame(
+          axisMax: axisMax,
+          barHeight: h,
+          labelHeight: 38,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -156,15 +162,21 @@ class _PairedBarsState extends State<PairedBars> {
                             Container(width: 10, height: bar(pts[i].revenue), color: revenueColor),
                           ],
                         ),
-                        const SizedBox(height: 4),
                         SizedBox(
-                          height: 30,
-                          child: Text(
-                            pts[i].label,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(fontSize: 10, fontWeight: _selected == i ? FontWeight.w800 : FontWeight.w400),
+                          height: 38,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Text(
+                              pts[i].label,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 12,
+                                height: 1.2,
+                                fontWeight: _selected == i ? FontWeight.w800 : FontWeight.w400,
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -273,4 +285,100 @@ class StackedShareBars extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Làm tròn lên mốc "đẹp" (1; 1,5; 2; 2,5; 3; 4; 5; 6; 8 × 10ⁿ) để trục giá trị có số dễ đọc.
+double niceCeil(double v) {
+  if (v <= 0) return 1;
+  final exp = math.pow(10, (math.log(v) / math.ln10).floor()).toDouble();
+  for (final m in const [1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0]) {
+    if (v <= m * exp) return m * exp;
+  }
+  return 10 * exp;
+}
+
+/// Nhãn ngắn cho trục giá trị: 0, 500k, 12 tr, 1,5 tỷ.
+String axisLabel(double v) {
+  String n(double x) => formatNumber((x * 10).round() / 10);
+  if (v == 0) return '0';
+  if (v.abs() >= 1e9) return '${n(v / 1e9)} tỷ';
+  if (v.abs() >= 1e6) return '${n(v / 1e6)} tr';
+  if (v.abs() >= 1e3) return '${n(v / 1e3)}k';
+  return n(v);
+}
+
+/// Khung biểu đồ cột có trục giá trị bên trái và vạch lưới ngang (0, giữa, đỉnh),
+/// để đọc được độ lớn mà không phải chạm từng cột.
+/// [child] cao đúng [barHeight] + [labelHeight]: phần cột ở trên, nhãn nhóm ở dưới.
+class BarAxisFrame extends StatelessWidget {
+  const BarAxisFrame({
+    super.key,
+    required this.axisMax,
+    required this.barHeight,
+    required this.labelHeight,
+    required this.child,
+  });
+
+  final double axisMax;
+  final double barHeight;
+  final double labelHeight;
+  final Widget child;
+
+  static const _axisWidth = 44.0;
+  static const _style = TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1);
+
+  @override
+  Widget build(BuildContext context) {
+    // Nhãn trục cố định cỡ chữ để không chồng lên nhau khi người dùng tăng cỡ chữ hệ thống.
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: 1.15,
+      child: SizedBox(
+        height: barHeight + labelHeight,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: _axisWidth,
+              child: Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  for (var i = 0; i <= 2; i++)
+                    Positioned(
+                      right: 6,
+                      top: barHeight * (1 - i / 2) - 7,
+                      child: Text(axisLabel(axisMax * i / 2), style: _style, maxLines: 1),
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: CustomPaint(
+                painter: _GridPainter(barHeight),
+                child: child,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _GridPainter extends CustomPainter {
+  _GridPainter(this.barHeight);
+  final double barHeight;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = AppColors.outline
+      ..strokeWidth = 1;
+    for (var i = 0; i <= 2; i++) {
+      final y = barHeight * (1 - i / 2);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_GridPainter old) => old.barHeight != barHeight;
 }

@@ -16,6 +16,7 @@ import '../../shared_providers.dart';
 import '../../task/presentation/task_providers.dart';
 import '../domain/activity.dart';
 import 'product_picker.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 /// Ba loại hiển thị thành tab trên form (WF-07 v1.3); các loại còn lại ở "Khác".
 const _tabTypes = ['SPRAY', 'FERTILIZE', 'ROOT_TREATMENT'];
@@ -309,9 +310,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          ChipScrollRow(
             children: [
               for (final t in types.where((t) => _tabTypes.contains(t.code)))
                 ChoiceChip(
@@ -334,9 +333,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           ),
           const SizedBox(height: 16),
           const _Label('Vườn'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          ChipScrollRow(
             children: [
               for (final o in orchards)
                 FilterChip(
