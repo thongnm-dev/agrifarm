@@ -255,3 +255,41 @@ class WeatherOverview {
 String weekdayShort(DateTime d) => d.weekday == DateTime.sunday ? 'CN' : 'Th ${d.weekday + 1}';
 
 String formatTemp(double c) => '${c.round()}°';
+
+/// Một gợi ý thời tiết gộp cho nhiều vườn cùng loại (gió hoặc mưa). Các vườn gần nhau thường
+/// cho cùng một cảnh báo, nên màn Thông báo hiện một dòng thay vì lặp lại từng vườn.
+class AdvisoryGroup {
+  const AdvisoryGroup({required this.kind, required this.first, required this.orchards});
+
+  final String kind;
+  /// Gợi ý sớm nhất trong nhóm, dùng làm nội dung chính.
+  final WeatherAdvisory first;
+  /// (id, tên) các vườn có gợi ý loại này, theo thứ tự của danh sách gốc.
+  final List<(String, String)> orchards;
+
+  IconData get icon => first.icon;
+
+  String get title {
+    final what = kind == 'WIND' ? 'Gió mạnh' : 'Có thể mưa';
+    return orchards.length == 1 ? '$what · ${orchards.single.$2}' : '$what · ${orchards.length} vườn';
+  }
+}
+
+List<AdvisoryGroup> groupAdvisories(List<WeatherSummary> items) {
+  final advisories = <String, List<WeatherAdvisory>>{};
+  final orchards = <String, Map<String, String>>{};
+  for (final w in items) {
+    for (final a in w.advisories) {
+      advisories.putIfAbsent(a.kind, () => []).add(a);
+      orchards.putIfAbsent(a.kind, () => {})[w.orchardId] = w.orchardName;
+    }
+  }
+  return [
+    for (final kind in advisories.keys)
+      AdvisoryGroup(
+        kind: kind,
+        first: (advisories[kind]!..sort((a, b) => a.at.compareTo(b.at))).first,
+        orchards: [for (final e in orchards[kind]!.entries) (e.key, e.value)],
+      ),
+  ];
+}

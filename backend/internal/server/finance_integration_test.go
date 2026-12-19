@@ -139,7 +139,7 @@ func TestHarvestSaleFinanceFlow(t *testing.T) {
 	expect(t, "top category", bc[0].(map[string]any)["name"], "Điện")
 	expect(t, "fertilizer", find(t, bc, "name", "Phân bón")["amount_vnd"], "1000000")
 	expect(t, "pesticide", find(t, bc, "name", "Thuốc BVTV")["amount_vnd"], "20000")
-	expect(t, "labor share", find(t, bc, "name", "Nhân công")["percent"], "11.9")
+	expect(t, "labor share", find(t, bc, "name", "Công ghi nhật ký")["percent"], "11.9")
 	bo := rep["by_orchard"].([]any)
 	expect(t, "orchard A revenue", find(t, bo, "name", "Vườn A")["revenue_vnd"], "97000000")
 	expect(t, "orchard A expense incl. allocation", find(t, bo, "name", "Vườn A")["expense_vnd"], "2520000")

@@ -43,7 +43,7 @@ var Categories = []Category{
 // Tên hiển thị của các hạng mục do hệ thống sinh.
 var systemCategoryNames = map[string]string{
 	"MATERIAL":       "Vật tư",
-	"LABOR":          "Nhân công",
+	"LABOR":          "Công ghi nhật ký",
 	"SALE":           "Bán sầu riêng",
 	"STOCK_PURCHASE": "Mua vật tư nhập kho",
 }

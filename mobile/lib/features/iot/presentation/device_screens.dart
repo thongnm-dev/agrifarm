@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/widgets/form_widgets.dart';
+import '../../orchard/presentation/orchard_chip_picker.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
@@ -39,15 +40,12 @@ class LocationPicker extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final orchards = (ref.watch(orchardsProvider).value ?? const []).where((o) => o.status != 'ARCHIVED').toList();
     final blocks = orchardId == null ? const [] : ref.watch(blocksProvider(orchardId!)).value ?? const [];
-    return Column(children: [
-      DropdownButtonFormField<String?>(
-                  isExpanded: true,
-        initialValue: orchards.any((o) => o.id == orchardId) ? orchardId : null,
-        decoration: const InputDecoration(labelText: 'Vườn'),
-        items: [
-          DropdownMenuItem(value: null, child: Text(noneLabel)),
-          for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-        ],
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      // Chip giống các form ghi khác; "Chưa gán vườn" đứng cuối hàng.
+      OrchardChipPicker(
+        orchards: orchards,
+        selectedId: orchards.any((o) => o.id == orchardId) ? orchardId : null,
+        noneLabel: noneLabel,
         onChanged: (v) => onChanged(v, null),
       ),
       if (blocks.isNotEmpty) ...[

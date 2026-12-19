@@ -24,7 +24,7 @@ const financeCategories = [
 
 const _systemNames = {
   'MATERIAL': 'Vật tư',
-  'LABOR': 'Nhân công',
+  'LABOR': 'Công ghi nhật ký',
   'SALE': 'Bán sầu riêng',
   'STOCK_PURCHASE': 'Mua vật tư nhập kho',
 };

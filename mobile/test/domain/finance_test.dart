@@ -56,7 +56,7 @@ void main() {
     expect(s.profit, 94480000);
     expect(s.stockPurchase, isNull);
     expect(s.draftCount, 2);
-    expect(financeCategoryName('LABOR'), 'Nhân công');
+    expect(financeCategoryName('LABOR'), 'Công ghi nhật ký');
     expect(financeCategories.any((c) => c.code == 'MATERIAL'), isFalse);
   });
 }

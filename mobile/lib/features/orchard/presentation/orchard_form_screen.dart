@@ -170,11 +170,11 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
           const SizedBox(height: 12),
           InkWell(
             onTap: _pickDate,
+            // Chưa chọn: nhãn nằm trong ô như các ô trống khác, không hiện chữ "Chọn ngày" trông như đã có giá trị.
             child: InputDecorator(
-              decoration: const InputDecoration(labelText: 'Ngày trồng'),
-              child: Text(_plantedOn == null
-                  ? 'Chọn ngày'
-                  : DateFormat('dd/MM/yyyy').format(_plantedOn!)),
+              isEmpty: _plantedOn == null,
+              decoration: const InputDecoration(labelText: 'Ngày trồng', suffixIcon: Icon(Icons.calendar_today)),
+              child: Text(_plantedOn == null ? '' : DateFormat('dd/MM/yyyy').format(_plantedOn!)),
             ),
           ),
           const SizedBox(height: 12),

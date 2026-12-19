@@ -241,8 +241,9 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
       if (d != null) onPick(d);
     },
     child: InputDecorator(
+      isEmpty: value == null,
       decoration: InputDecoration(labelText: label, suffixIcon: const Icon(Icons.calendar_today)),
-      child: Text(value == null ? 'Chưa chọn ngày' : DateFormat('dd/MM/yyyy').format(value)),
+      child: Text(value == null ? '' : DateFormat('dd/MM/yyyy').format(value)),
     ),
   );
 

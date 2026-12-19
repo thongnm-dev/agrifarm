@@ -161,26 +161,38 @@ class TaskTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = task;
     final showRecord = t.isDue() && canAct(ref, t);
+    final dueText = Text(dueLabel(t),
+        style: TextStyle(color: dueColor(t), fontWeight: FontWeight.w600, fontSize: 13), maxLines: 2);
+    final titleText = Text(t.title,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(decoration: t.status == 'CANCELLED' ? TextDecoration.lineThrough : null));
+    // Chữ lớn (từ 120%): cột hạn bên trái chiếm chỗ làm tên việc bị cắt ("Phun thuốc p..."),
+    // nên đưa hạn lên dòng trên tên việc và để tên việc dùng hết chiều ngang.
+    final large = MediaQuery.textScalerOf(context).scale(1) >= 1.2;
     return AppTile(
       dense: dense,
       contentPadding: dense ? EdgeInsets.zero : null,
-      // Rộng theo cỡ chữ: ở chữ 130% khung 72 cắt "Quá hạn 1 ngày" thành "Quá hạn 1".
-      leading: SizedBox(
-        width: (68 * MediaQuery.textScalerOf(context).scale(1)).clamp(72.0, 88.0),
-        child: Row(children: [
-          Icon(Icons.circle, size: 10, color: dueColor(t)),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(dueLabel(t),
-                style: TextStyle(color: dueColor(t), fontWeight: FontWeight.w600, fontSize: 13),
-                maxLines: 2),
-          ),
-        ]),
-      ),
-      title: Text(t.title,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(decoration: t.status == 'CANCELLED' ? TextDecoration.lineThrough : null)),
+      leading: large
+          ? null
+          : SizedBox(
+              width: 72,
+              child: Row(children: [
+                Icon(Icons.circle, size: 10, color: dueColor(t)),
+                const SizedBox(width: 6),
+                Expanded(child: dueText),
+              ]),
+            ),
+      title: large
+          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Icon(Icons.circle, size: 10, color: dueColor(t)),
+                const SizedBox(width: 6),
+                Flexible(child: dueText),
+              ]),
+              titleText,
+            ])
+          : titleText,
       subtitle: Text(taskSubtitle(t), maxLines: 1, overflow: TextOverflow.ellipsis),
       trailing: showRecord
           ? OutlinedButton(

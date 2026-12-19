@@ -10,6 +10,7 @@ import '../task/domain/task.dart';
 import '../task/presentation/task_providers.dart';
 import '../task/presentation/task_widgets.dart';
 import '../weather/data/weather_repository.dart';
+import '../weather/domain/weather.dart';
 import '../../core/widgets/app_tile.dart';
 
 /// Lô vật tư hết hạn trong 30 ngày (cần mạng; mất mạng thì bỏ qua).
@@ -29,7 +30,7 @@ final notificationCountProvider = Provider.autoDispose<int>((ref) {
   final due = tasks.where((t) => t.isDue() && (t.assigneeId == null || t.assigneeId == me)).length;
   final weather = ref.watch(weatherOverviewProvider).value?.value.items ?? const [];
   final lots = ref.watch(expiringLotsProvider).value ?? const [];
-  return due + weather.where((i) => i.advisories.isNotEmpty).length + lots.length;
+  return due + groupAdvisories(weather).length + lots.length;
 });
 
 /// WF-16 Thông báo (Phase 2): việc tới hạn và quá hạn, gợi ý thời tiết theo vườn.
@@ -39,9 +40,7 @@ class NotificationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tasks = (ref.watch(openTasksProvider(null)).value ?? const <FarmTask>[]).where((t) => t.isDue()).toList();
-    final weather = (ref.watch(weatherOverviewProvider).value?.value.items ?? const [])
-        .where((i) => i.advisories.isNotEmpty)
-        .toList();
+    final weather = groupAdvisories(ref.watch(weatherOverviewProvider).value?.value.items ?? const []);
     final lots = ref.watch(expiringLotsProvider).value ?? const [];
     final header = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
     return Scaffold(
@@ -56,15 +55,17 @@ class NotificationsScreen extends ConsumerWidget {
               ],
               if (weather.isNotEmpty) ...[
                 Text('Thời tiết', style: header),
-                for (final w in weather)
-                  for (final a in w.advisories)
-                    AppTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(a.icon, color: AppColors.warning),
-                      title: Text(w.orchardName),
-                      subtitle: Text(a.message),
-                      onTap: () => context.push('/weather?orchard=${w.orchardId}'),
-                    ),
+                for (final g in weather)
+                  AppTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(g.icon, color: AppColors.warning),
+                    title: Text(g.title),
+                    subtitle: Text([
+                      g.first.message,
+                      if (g.orchards.length > 1) g.orchards.map((o) => o.$2).join(', '),
+                    ].join('\n')),
+                    onTap: () => context.push('/weather?orchard=${g.orchards.first.$1}'),
+                  ),
                 const SizedBox(height: 16),
               ],
               if (lots.isNotEmpty) ...[

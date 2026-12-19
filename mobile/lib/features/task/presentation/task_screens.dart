@@ -1,9 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/widgets/quick_date_field.dart';
+import '../../orchard/presentation/orchard_chip_picker.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -206,38 +207,23 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
             validator: (v) => (v == null || v.trim().isEmpty) ? 'Vui lòng nhập việc cần làm' : null,
           ),
           const SizedBox(height: 12),
-          DropdownButtonFormField<String?>(
-                  isExpanded: true,
-            initialValue: _orchardId,
-            decoration: const InputDecoration(labelText: 'Vườn'),
-            items: [
-              const DropdownMenuItem(value: null, child: Text('Cả trang trại')),
-              for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-            ],
+          OrchardChipPicker(
+            orchards: orchards,
+            selectedId: _orchardId,
+            noneLabel: 'Cả trang trại',
+            noneFirst: true,
             onChanged: (v) => setState(() => _orchardId = v),
+          ),
+          const SizedBox(height: 16),
+          QuickDateField(
+            label: 'Ngày làm',
+            value: _due,
+            future: true,
+            firstDate: DateTime(DateTime.now().year - 1),
+            onChanged: (d) => setState(() => _due = d),
           ),
           const SizedBox(height: 12),
           Row(children: [
-            Expanded(
-              child: InkWell(
-                onTap: () async {
-                  final now = DateTime.now();
-                  final d = await showDatePicker(
-                    context: context,
-                    initialDate: _due,
-                    firstDate: DateTime(now.year - 1),
-                    lastDate: DateTime(now.year + 2),
-                    locale: const Locale('vi'),
-                  );
-                  if (d != null) setState(() => _due = d);
-                },
-                child: InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Ngày'),
-                  child: Text(DateFormat('dd/MM/yyyy').format(_due)),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
             Expanded(
               child: InkWell(
                 onTap: () async {

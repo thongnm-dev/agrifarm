@@ -204,8 +204,12 @@ Future<void> showChangeStageDialog(BuildContext context, WidgetRef ref, CropCycl
                 if (d != null) setLocal(() => expectedEnd = d);
               },
               child: InputDecorator(
-                decoration: const InputDecoration(labelText: 'Dự kiến kết thúc (không bắt buộc)'),
-                child: Text(expectedEnd == null ? 'Chọn ngày' : DateFormat('dd/MM/yyyy').format(expectedEnd!)),
+                isEmpty: expectedEnd == null,
+                decoration: const InputDecoration(
+                  labelText: 'Dự kiến kết thúc (không bắt buộc)',
+                  suffixIcon: Icon(Icons.calendar_today),
+                ),
+                child: Text(expectedEnd == null ? '' : DateFormat('dd/MM/yyyy').format(expectedEnd!)),
               ),
             ),
           ],
