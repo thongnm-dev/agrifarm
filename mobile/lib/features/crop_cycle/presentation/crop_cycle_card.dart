@@ -62,8 +62,12 @@ class CropCycleCard extends ConsumerWidget {
             if (open.currentStageExpectedEnd != null)
               Text('Dự kiến kết thúc ${formatDate(open.currentStageExpectedEnd!)}'),
             const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
+            // Hai thao tác chung một hàng (xuống dòng khi chữ lớn), không để khoảng trống cao giữa thẻ.
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 4,
               children: [
                 if (canSeeMoney(ref.watch(currentFarmProvider).role))
                   TextButton.icon(
@@ -71,15 +75,13 @@ class CropCycleCard extends ConsumerWidget {
                     icon: const Icon(Icons.assessment_outlined),
                     label: const Text('Báo cáo vụ'),
                   ),
+                if (manage)
+                  TextButton.icon(
+                    onPressed: () => showChangeStageDialog(context, ref, open),
+                    icon: const Icon(Icons.arrow_forward),
+                    label: const Text('Chuyển giai đoạn'),
+                  ),
               ],
-            ),
-            if (manage)
-            Align(
-              alignment: Alignment.centerRight,
-              child: TextButton.icon(
-                onPressed: () => showChangeStageDialog(context, ref, open),
-                icon: const Icon(Icons.arrow_forward),
-                label: const Text('Chuyển giai đoạn'),
               ),
             ),
           ],

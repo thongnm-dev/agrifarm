@@ -19,6 +19,7 @@ import '../../task/presentation/task_widgets.dart';
 import '../../weather/data/weather_repository.dart';
 import '../../weather/presentation/weather_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/collapsible_rows.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
 
@@ -70,7 +71,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final area = inScope.fold<double>(0, (sum, o) => sum + (double.tryParse(o.areaHa ?? '') ?? 0));
     final trees = inScope.fold<int>(0, (sum, o) => sum + o.treeCount);
     final cycles = ref.watch(openCyclesProvider).value ?? const <String, CropCycleInfo>{};
-    final localRecent = ref.watch(activitiesProvider(scope)).value ?? const [];
+    final localRecent = ref.watch(activitiesProvider((orchardId: scope, typeCode: null, limit: 5))).value ?? const [];
     final dash = ref.watch(dashboardDataProvider((orchardId: scope, chart: _chart)));
     final data = dash.value;
     final summaryJson = data?.value['summary'] as Map<String, dynamic>?;
@@ -184,16 +185,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           const SizedBox(height: 12),
           Text('Giai đoạn hiện tại', style: title),
           const SizedBox(height: 4),
-          for (final o in inScope)
-            AppTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.spa_outlined, color: AppColors.primary),
-              title: Text(o.name),
-              subtitle: Text(_stageLine(cycles[o.id])),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/orchards/${o.id}'),
-            ),
+          CollapsibleRows(
+            children: [
+              for (final o in inScope)
+                AppTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.spa_outlined, color: AppColors.primary),
+                  title: Text(o.name),
+                  subtitle: Text(_stageLine(cycles[o.id])),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/orchards/${o.id}'),
+                ),
+            ],
+          ),
           if (orchards.isEmpty && canConfirm(farm.role))
             AppTile(
               leading: const Icon(Icons.add_circle_outline, color: AppColors.primary),

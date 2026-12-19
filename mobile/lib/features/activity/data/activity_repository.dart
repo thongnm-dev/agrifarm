@@ -16,7 +16,7 @@ class ActivityRepository {
   final ApiClient _api;
   final db.AppDatabase _db;
 
-  Stream<List<ActivityEntry>> watch(String farmId, {String? orchardId, int limit = 100}) {
+  Stream<List<ActivityEntry>> watch(String farmId, {String? orchardId, String? typeCode, int limit = 100}) {
     final q = _db.select(_db.activities)
       ..where((t) => t.farmId.equals(farmId) & t.status.isNotValue('CANCELLED'))
       ..orderBy([(t) => OrderingTerm.desc(t.performedOn), (t) => OrderingTerm.desc(t.localUpdatedAt)])
@@ -24,6 +24,7 @@ class ActivityRepository {
     if (orchardId != null) {
       q.where((t) => t.orchardIds.like('%"$orchardId"%'));
     }
+    if (typeCode != null) q.where((t) => t.typeCode.equals(typeCode));
     return q.watch().map((rows) => rows.map(_toEntry).toList());
   }
 

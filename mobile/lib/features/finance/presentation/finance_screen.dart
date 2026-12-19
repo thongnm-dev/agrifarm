@@ -56,123 +56,142 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
         await syncNow(ref, context);
         ref.invalidate(financeSummaryProvider(key));
       },
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 120),
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: DropdownButtonFormField<String?>(
-                  isExpanded: true,
-                  initialValue: _orchardId,
-                  decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.park_outlined)),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Tất cả vườn')),
-                    for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-                  ],
-                  onChanged: (v) => setState(() => _orchardId = v),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          PeriodChips(value: _period, onChanged: (p) => setState(() => _period = p)),
-          const SizedBox(height: 8),
-          summary.when(
-            loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-            error: (e, _) => Card(child: ListTile(leading: const Icon(Icons.error_outline), title: Text('$e'))),
-            data: (c) => c == null
-                ? const Card(
-                    child: ListTile(
-                      leading: Icon(Icons.cloud_off),
-                      title: Text('Chưa có số liệu'),
-                      subtitle: Text('Tổng thu chi do máy chủ tính. Hãy kết nối mạng để tải lần đầu.'),
+      // Phần đầu dựng sẵn; danh sách khoản thu chi (tới vài trăm dòng) dựng dần khi cuộn.
+      // Nút ghi thu/chi, nhập kho, tạo phiếu bán đặt trên danh sách để không bị đẩy xuống cuối.
+      child: CustomScrollView(
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            sliver: SliverList.list(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String?>(
+                        isExpanded: true,
+                        initialValue: _orchardId,
+                        decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.park_outlined)),
+                        items: [
+                          const DropdownMenuItem(value: null, child: Text('Tất cả vườn')),
+                          for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
+                        ],
+                        onChanged: (v) => setState(() => _orchardId = v),
+                      ),
                     ),
-                  )
-                : SummaryCard(
-                    data: c,
-                    onStock: () => context.push('/stock'),
-                    onDrafts: () => context.push('/activities'),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                PeriodChips(value: _period, onChanged: (p) => setState(() => _period = p)),
+                const SizedBox(height: 8),
+                summary.when(
+                  loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
+                  error: (e, _) => Card(child: ListTile(leading: const Icon(Icons.error_outline), title: Text('$e'))),
+                  data: (c) => c == null
+                      ? const Card(
+                          child: ListTile(
+                            leading: Icon(Icons.cloud_off),
+                            title: Text('Chưa có số liệu'),
+                            subtitle: Text('Tổng thu chi do máy chủ tính. Hãy kết nối mạng để tải lần đầu.'),
+                          ),
+                        )
+                      : SummaryCard(
+                          data: c,
+                          onStock: () => context.push('/stock'),
+                          onDrafts: () => context.push('/activities'),
+                        ),
+                ),
+                const SizedBox(height: 12),
+                // Lối vào báo cáo, công nợ và trợ lý tách riêng khỏi bộ lọc Thu/Chi của danh sách bên dưới.
+                AppTile(
+                  leading: const Icon(Icons.bar_chart),
+                  title: const Text('Báo cáo'),
+                  subtitle: const Text('Tổng hợp, chi tiết, so sánh mùa vụ, xu hướng'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push(Uri(path: '/reports', queryParameters: {'orchard': ?_orchardId}).toString()),
+                ),
+                AppTile(
+                  leading: const Icon(Icons.account_balance_wallet_outlined),
+                  title: const Text('Công nợ'),
+                  subtitle: const Text('Người mua còn nợ, nợ nhà cung cấp'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/ledgers'),
+                ),
+                AppTile(
+                  leading: const Icon(Icons.auto_awesome_outlined),
+                  title: const Text('Trợ lý rà soát dữ liệu'),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/assistant'),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => context.push('/finance/new'),
+                        icon: const Icon(Icons.add),
+                        label: const Text('Ghi thu/chi'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => context.push('/purchases/new'),
+                        icon: const Icon(Icons.inventory_2_outlined),
+                        label: const Text('Nhập kho'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () => context.push('/sales/new${_orchardId == null ? '' : '?orchard=$_orchardId'}'),
+                  icon: const Icon(Icons.storefront),
+                  label: const Text('Tạo phiếu bán'),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Khoản thu chi và phiếu bán',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                ChipScrollRow(
+                  children: [
+                    for (final t in _Tab.values)
+                      ChoiceChip(
+                        label: Text(switch (t) {
+                          _Tab.all => 'Tất cả',
+                          _Tab.income => 'Thu',
+                          _Tab.expense => 'Chi',
+                        }),
+                        selected: _tab == t,
+                        onSelected: (_) => setState(() => _tab = t),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (rows.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      'Chưa có khoản thu/chi ghi tay hoặc phiếu bán. Chi phí vật tư và nhân công được ghi từ nhật ký chăm sóc.',
+                      style: TextStyle(color: AppColors.textSecondary),
+                    ),
                   ),
-          ),
-          const SizedBox(height: 12),
-          // Lối vào báo cáo, công nợ và trợ lý tách riêng khỏi bộ lọc Thu/Chi của danh sách bên dưới.
-          AppTile(
-            leading: const Icon(Icons.bar_chart),
-            title: const Text('Báo cáo'),
-            subtitle: const Text('Tổng hợp, chi tiết, so sánh mùa vụ, xu hướng'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push(Uri(path: '/reports', queryParameters: {'orchard': ?_orchardId}).toString()),
-          ),
-          AppTile(
-            leading: const Icon(Icons.account_balance_wallet_outlined),
-            title: const Text('Công nợ'),
-            subtitle: const Text('Người mua còn nợ, nợ nhà cung cấp'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/ledgers'),
-          ),
-          AppTile(
-            leading: const Icon(Icons.auto_awesome_outlined),
-            title: const Text('Trợ lý rà soát dữ liệu'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/assistant'),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Khoản thu chi và phiếu bán',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 8),
-          ChipScrollRow(
-            children: [
-              for (final t in _Tab.values)
-                ChoiceChip(
-                  label: Text(switch (t) {
-                    _Tab.all => 'Tất cả',
-                    _Tab.income => 'Thu',
-                    _Tab.expense => 'Chi',
-                  }),
-                  selected: _tab == t,
-                  onSelected: (_) => setState(() => _tab = t),
-                ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          if (rows.isEmpty)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 16),
-              child: Text(
-                'Chưa có khoản thu/chi ghi tay hoặc phiếu bán. Chi phí vật tư và nhân công được ghi từ nhật ký chăm sóc.',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
+              ],
             ),
-          for (final r in rows)
-            LedgerTile(record: r, onTap: r.kind == LedgerKind.sale ? () => context.push('/sales/${r.id}') : null),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push('/finance/new'),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Ghi thu/chi'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => context.push('/purchases/new'),
-                  icon: const Icon(Icons.inventory_2_outlined),
-                  label: const Text('Nhập kho'),
-                ),
-              ),
-            ],
           ),
-          const SizedBox(height: 8),
-          OutlinedButton.icon(
-            onPressed: () => context.push('/sales/new${_orchardId == null ? '' : '?orchard=$_orchardId'}'),
-            icon: const Icon(Icons.storefront),
-            label: const Text('Tạo phiếu bán'),
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+            sliver: SliverList.builder(
+              itemCount: rows.length,
+              itemBuilder: (context, i) {
+                final r = rows[i];
+                return LedgerTile(
+                  record: r,
+                  onTap: r.kind == LedgerKind.sale ? () => context.push('/sales/${r.id}') : null,
+                );
+              },
+            ),
           ),
         ],
       ),
