@@ -22,7 +22,8 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
     final notifications = auth is SignedIn && auth.farm != null ? ref.watch(notificationCountProvider) : 0;
     // Máy hẹp hoặc chữ hệ thống phóng to: chip đồng bộ chỉ còn biểu tượng để logo không bị đè.
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
-    final compactSync = MediaQuery.sizeOf(context).width / scale < 340;
+    final width = MediaQuery.sizeOf(context).width / scale;
+    final compactSync = width < 340;
     return AppBar(
       toolbarHeight: 60,
       titleSpacing: 16,
@@ -39,7 +40,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
         ),
       ]),
       actions: [
-        SyncStatusIndicator(compact: compactSync),
+        SyncStatusIndicator(compact: compactSync, compactWhenBusy: width < 400),
         IconButton(
           tooltip: 'Thông báo',
           onPressed: () => context.push('/notifications'),

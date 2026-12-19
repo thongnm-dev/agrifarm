@@ -19,6 +19,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _password = TextEditingController();
   bool _consent = false;
   bool _busy = false;
+  bool _obscure = true;
   String? _error;
 
   @override
@@ -80,9 +81,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _password,
-              obscureText: true,
-              decoration: const InputDecoration(
-                  labelText: 'Mật khẩu', helperText: 'Ít nhất 8 ký tự'),
+              obscureText: _obscure,
+              decoration: InputDecoration(
+                labelText: 'Mật khẩu',
+                helperText: 'Ít nhất 8 ký tự',
+                suffixIcon: IconButton(
+                  tooltip: _obscure ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
+                  icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                ),
+              ),
               validator: (v) => (v == null || v.length < 8)
                   ? 'Mật khẩu cần ít nhất 8 ký tự'
                   : null,

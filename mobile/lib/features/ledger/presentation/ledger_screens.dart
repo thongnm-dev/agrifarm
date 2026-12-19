@@ -7,6 +7,7 @@ import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/sync/sync_actions.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/util/vnd_input_formatter.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
 import '../../finance/presentation/transaction_form_screen.dart' show parseVndInput;
@@ -291,7 +292,7 @@ Future<void> recordPayment(
   required double outstanding,
 }) async {
   final receivable = _isReceivable(side);
-  final amount = TextEditingController(text: outstanding.toStringAsFixed(0));
+  final amount = TextEditingController(text: formatVndInput(outstanding));
   final notes = TextEditingController();
   var date = DateTime.now();
   final ok = await showDialog<bool>(
@@ -306,7 +307,8 @@ Future<void> recordPayment(
               controller: amount,
               autofocus: true,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: 'Số tiền', suffixText: 'đ', helperText: 'Còn nợ ${formatVnd(outstanding)}'),
+              inputFormatters: const [VndInputFormatter()],
+                decoration: InputDecoration(labelText: 'Số tiền', suffixText: 'đ', helperText: 'Còn nợ ${formatVnd(outstanding)}'),
             ),
             const SizedBox(height: 8),
             InkWell(

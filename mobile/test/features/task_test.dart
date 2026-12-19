@@ -43,6 +43,29 @@ void main() {
     });
     tearDown(() => db.close());
 
+    test('hoàn tác "Xong" khi lệnh chưa gửi: mở lại việc và xóa lệnh trong hàng đợi', () async {
+      await repo.create('f1', TaskDraft(title: 'Kiểm tra máy bơm', dueOn: day(0)));
+      // Giả lập việc đã đồng bộ: xóa lệnh tạo, đặt trạng thái đã đồng bộ.
+      await db.delete(db.syncOutbox).go();
+      await db.customStatement("UPDATE tasks SET sync_state = 'SYNCED'");
+      final t = (await repo.watchOpen('f1').first).single;
+
+      await repo.complete(t);
+      expect(await repo.watchOpen('f1').first, isEmpty);
+      expect(await db.select(db.syncOutbox).get(), hasLength(1));
+
+      expect(await repo.undoComplete(t), isTrue);
+      final reopened = (await repo.watchOpen('f1').first).single;
+      expect(reopened.id, t.id);
+      expect(reopened.syncState, SyncState.synced);
+      expect(await db.select(db.syncOutbox).get(), isEmpty);
+
+      // Lệnh đã gửi lên server (không còn trong hàng đợi) thì không hoàn tác được.
+      await repo.complete(reopened);
+      await db.delete(db.syncOutbox).go();
+      expect(await repo.undoComplete(reopened), isFalse);
+    });
+
     test('tạo, sửa gộp vào thao tác tạo, đánh dấu xong thành thao tác riêng', () async {
       final id = await repo.create('f1', TaskDraft(title: 'Phun thuốc', dueOn: day(0), activityTypeCode: 'SPRAY', repeatDays: 14));
       var open = await repo.watchOpen('f1').first;

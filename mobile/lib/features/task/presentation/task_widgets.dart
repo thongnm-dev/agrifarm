@@ -40,10 +40,29 @@ Future<void> recordFromTask(BuildContext context, WidgetRef ref, FarmTask t) asy
     }).toString());
     return;
   }
-  await ref.read(taskRepositoryProvider).complete(t);
-  if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Đã xong: ${t.title}')));
-  }
+  await completeWithUndo(context, ref, t);
+}
+
+/// Đánh dấu xong và cho "Hoàn tác" vài giây: nút "Xong" nằm sát danh sách nên dễ bấm nhầm.
+Future<void> completeWithUndo(BuildContext context, WidgetRef ref, FarmTask t) async {
+  final repo = ref.read(taskRepositoryProvider);
+  final messenger = ScaffoldMessenger.of(context);
+  await repo.complete(t);
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(
+      content: Text('Đã xong: ${t.title}'),
+      duration: const Duration(seconds: 6),
+      action: SnackBarAction(
+        label: 'Hoàn tác',
+        onPressed: () async {
+          final ok = await repo.undoComplete(t);
+          if (!ok) {
+            messenger.showSnackBar(const SnackBar(content: Text('Việc đã gửi lên máy chủ nên không hoàn tác được')));
+          }
+        },
+      ),
+    ));
 }
 
 /// Bảng chi tiết việc với các thao tác theo quyền.
@@ -89,7 +108,7 @@ Future<void> showTaskSheet(BuildContext context, WidgetRef ref, FarmTask t) {
             label: const Text('Đánh dấu đã xong'),
             onPressed: () async {
               Navigator.pop(ctx);
-              await ref.read(taskRepositoryProvider).complete(t);
+              await completeWithUndo(context, ref, t);
             },
           ),
         ],

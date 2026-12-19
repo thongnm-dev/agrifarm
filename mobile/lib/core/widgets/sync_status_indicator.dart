@@ -8,16 +8,21 @@ import '../sync/sync_providers.dart';
 /// Chỉ báo đồng bộ bắt buộc trên thanh trên cùng (WF mục 2). Chạm để mở WF-18.
 /// Không chỉ dựa vào màu: luôn có biểu tượng và chữ.
 class SyncStatusIndicator extends ConsumerWidget {
-  const SyncStatusIndicator({super.key, this.compact = false});
+  const SyncStatusIndicator({super.key, this.compact = false, this.compactWhenBusy = false});
 
   /// Chỉ giữ biểu tượng và con số (máy hẹp hoặc chữ hệ thống phóng to). Bên trong AppBar
   /// cỡ chữ đã bị giới hạn nên nơi gọi tự tính, xem [AppTopBar].
   final bool compact;
 
+  /// Máy hơi hẹp: nhãn dài ("2 chờ đồng bộ", "Đang tải dữ liệu") chỉ còn biểu tượng và con số
+  /// để không cắt chữ "AgriFarm"; "Đã đồng bộ" vẫn hiện đủ chữ.
+  final bool compactWhenBusy;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final summary = ref.watch(syncSummaryProvider).value ?? const SyncSummary();
     final offline = ref.watch(offlineProvider);
+    final loaded = ref.watch(initialSyncDoneProvider).value ?? true;
 
     final count = summary.conflicts > 0
         ? summary.conflicts
@@ -37,6 +42,7 @@ class SyncStatusIndicator extends ConsumerWidget {
           AppColors.error
         ),
       _ when offline => (Icons.cloud_off, 'Ngoại tuyến', AppColors.textSecondary),
+      _ when !loaded => (Icons.cloud_download_outlined, 'Đang tải dữ liệu', AppColors.warning),
       SyncSummary(pending: > 0) => (
           Icons.cloud_upload_outlined,
           '${summary.pending} chờ đồng bộ',
@@ -45,6 +51,8 @@ class SyncStatusIndicator extends ConsumerWidget {
       _ => (Icons.cloud_done_outlined, 'Đã đồng bộ', AppColors.secondary),
     };
 
+    final done = icon == Icons.cloud_done_outlined;
+    final compact = this.compact || (compactWhenBusy && !done);
     return Semantics(
       button: true,
       label: 'Trạng thái đồng bộ: $label',

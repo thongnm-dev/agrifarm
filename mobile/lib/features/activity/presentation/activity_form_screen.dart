@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/util/vnd_input_formatter.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../dashboard/presentation/dashboard_screen.dart' show dashboardScopeProvider;
 import '../../auth/presentation/auth_controller.dart';
@@ -218,7 +219,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       final labors = (last['labors'] as List).cast<Map>();
       if (labors.isNotEmpty) {
         _workdays.text = '${labors.first['workdays']}';
-        _rate.text = '${labors.first['rate_vnd']}';
+        _rate.text = formatVndInput(num.tryParse('${labors.first['rate_vnd']}') ?? 0);
       }
       _targetNote.text = last['target_note'] as String? ?? '';
     });
@@ -233,7 +234,8 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       return;
     }
     if (_orchardIds.isEmpty) {
-      _snack('Vui lòng chọn ít nhất một vườn');
+      setState(() => _orchardMissing = true);
+      _snack('Chọn ít nhất một vườn');
       return;
     }
     final stages = ref.read(catalogKindProvider('growth_stage')).value ?? const <CatalogEntry>[];
@@ -267,7 +269,9 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     context.pop();
   }
 
-  void _snack(String m) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+  void _snack(String m) => showSnack(context, m);
+
+  bool _orchardMissing = false;
 
   @override
   Widget build(BuildContext context) {
@@ -304,7 +308,11 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       appBar: AppBar(
         title: const Text('Ghi hoạt động'),
         actions: [
-          TextButton.icon(onPressed: _repeatLast, icon: const Icon(Icons.replay), label: const Text('Lặp lại')),
+          // Chữ hệ thống phóng to: chỉ còn biểu tượng để tiêu đề không bị cắt.
+          if (MediaQuery.textScalerOf(context).scale(14) > 16)
+            IconButton(onPressed: _repeatLast, tooltip: 'Lặp lại lần ghi trước', icon: const Icon(Icons.replay))
+          else
+            TextButton.icon(onPressed: _repeatLast, icon: const Icon(Icons.replay), label: const Text('Lặp lại')),
         ],
       ),
       body: ListView(
@@ -341,11 +349,17 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                   selected: _orchardIds.contains(o.id),
                   onSelected: (v) => setState(() {
                     _orchardTouched = true;
+                    _orchardMissing = false;
                     v ? _orchardIds.add(o.id) : _orchardIds.remove(o.id);
                   }),
                 ),
             ],
           ),
+          if (_orchardMissing && _orchardIds.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 4),
+              child: Text('Chọn ít nhất một vườn', style: TextStyle(color: AppColors.error, fontSize: 13)),
+            ),
           if (_orchardIds.length > 1)
             const Padding(
               padding: EdgeInsets.only(top: 4),
@@ -408,6 +422,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           Row(
             children: [
               Expanded(
+                flex: 2,
                 child: TextField(
                   controller: _workdays,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
@@ -417,10 +432,11 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
               ),
               const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('×')),
               Expanded(
-                flex: 2,
+                flex: 3,
                 child: TextField(
                   controller: _rate,
                   keyboardType: TextInputType.number,
+                  inputFormatters: const [VndInputFormatter()],
                   decoration: const InputDecoration(labelText: 'Đơn giá công', suffixText: 'đ'),
                   onChanged: (_) => setState(() {}),
                 ),
@@ -510,7 +526,7 @@ class _ProductLineTile extends StatelessWidget {
                     [
                       '${formatQty(l.quantity)} ${l.unitCode}',
                       if (l.unitCode != l.baseUnitCode) '= ${formatQty(l.baseQuantity)} ${l.baseUnitCode}',
-                      if (l.avgCost > 0) '${formatVnd(l.avgCost)}/${l.baseUnitCode} (BQ kho)',
+                      if (l.avgCost > 0) '${formatVnd(l.avgCost)}/${l.baseUnitCode} (giá TB trong kho)',
                     ].join(' · '),
                   ),
                   if (l.dosageNote != null || l.waterLiters != null)

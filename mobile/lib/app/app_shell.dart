@@ -4,10 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/widgets/app_top_bar.dart';
+import 'theme.dart';
 import '../features/activity/presentation/activity_list.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/finance/domain/finance.dart';
-import '../core/widgets/app_tile.dart';
 
 /// Khung các màn chính: thanh trên cùng và thanh điều hướng 5 mục (đã chốt 2026-12-14):
 /// Tổng quan / Vườn / Thu chi / IoT / Cài đặt.
@@ -85,38 +85,101 @@ class _AppShellState extends ConsumerState<AppShell> {
 
 /// Lối tắt của nút "+ Ghi nhận".
 /// Công nhân chỉ thấy các mục ghi nháp được (hoạt động, thu hoạch).
+/// Lưới 2 cột, chia 2 nhóm: đủ 8 mục trên màn 360×780 và cuộn được khi chữ hệ thống lớn
+/// (danh sách 1 cột cũ bị tràn, 2 mục cuối không bấm được).
 Future<void> showQuickActions(BuildContext context, {String? orchardId, required String role}) {
   final manage = canConfirm(role);
   final suffix = orchardId == null ? '' : '&orchard=$orchardId';
   final query = orchardId == null ? '' : '?orchard=$orchardId';
-  Widget item(BuildContext ctx, IconData icon, String label, String route) => AppTile(
-    margin: AppTile.inset,
-    leading: Icon(icon),
-    title: Text(label),
-    onTap: () {
-      Navigator.pop(ctx);
-      context.push(route);
-    },
-  );
   return showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,
-    builder: (ctx) => Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const SizedBox(height: 8),
-        item(ctx, activityIcon('SPRAY'), 'Phun thuốc', '/activities/new?type=SPRAY$suffix'),
-        item(ctx, activityIcon('FERTILIZE'), 'Bón phân', '/activities/new?type=FERTILIZE$suffix'),
-        item(ctx, activityIcon('ROOT_TREATMENT'), 'Xử lý gốc', '/activities/new?type=ROOT_TREATMENT$suffix'),
-        item(ctx, activityIcon('OTHER'), 'Công việc khác', '/activities/new?type=OTHER$suffix'),
-        item(ctx, Icons.agriculture, 'Ghi thu hoạch', '/harvests/new$query'),
-        if (manage) ...[
-          item(ctx, Icons.storefront, 'Phiếu bán', '/sales/new$query'),
-          item(ctx, Icons.receipt_long, 'Khoản thu/chi khác', '/finance/new$query'),
-          item(ctx, Icons.inventory_2_outlined, 'Nhập kho', '/purchases/new'),
-        ],
-        const SizedBox(height: 8),
-      ],
-    ),
+    isScrollControlled: true,
+    showDragHandle: true,
+    // Nền trắng để các ô xanh nhạt nổi lên (nền mặc định của bảng cũng ánh xanh).
+    backgroundColor: AppColors.background,
+    builder: (ctx) {
+      Widget item(IconData icon, String label, String route) => _QuickAction(
+        icon: icon,
+        label: label,
+        onTap: () {
+          Navigator.pop(ctx);
+          context.push(route);
+        },
+      );
+      Widget heading(String t) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 8),
+        child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+      );
+      Widget grid(List<Widget> items) => Column(children: [
+        for (var i = 0; i < items.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(child: items[i]),
+                const SizedBox(width: 8),
+                Expanded(child: i + 1 < items.length ? items[i + 1] : const SizedBox.shrink()),
+              ]),
+            ),
+          ),
+      ]);
+      return SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            heading('Nhật ký vườn'),
+            grid([
+              item(activityIcon('SPRAY'), 'Phun thuốc', '/activities/new?type=SPRAY$suffix'),
+              item(activityIcon('FERTILIZE'), 'Bón phân', '/activities/new?type=FERTILIZE$suffix'),
+              item(activityIcon('ROOT_TREATMENT'), 'Xử lý gốc', '/activities/new?type=ROOT_TREATMENT$suffix'),
+              item(activityIcon('OTHER'), 'Công việc khác', '/activities/new?type=OTHER$suffix'),
+              item(Icons.agriculture, 'Thu hoạch', '/harvests/new$query'),
+            ]),
+            if (manage) ...[
+              const SizedBox(height: 4),
+              heading('Tiền và kho'),
+              grid([
+                item(Icons.storefront, 'Phiếu bán', '/sales/new$query'),
+                item(Icons.receipt_long, 'Thu/chi khác', '/finance/new$query'),
+                item(Icons.inventory_2_outlined, 'Nhập kho', '/purchases/new'),
+              ]),
+            ],
+          ],
+        ),
+      );
+    },
   );
+}
+
+class _QuickAction extends StatelessWidget {
+  const _QuickAction({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.tappableTile,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 56),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(children: [
+              Icon(icon, color: AppColors.primary),
+              const SizedBox(width: 10),
+              Expanded(child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
 }

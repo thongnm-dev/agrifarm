@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme.dart';
 import '../../../core/sync/sync_state.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/util/vnd_input_formatter.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../finance/domain/finance.dart';
@@ -18,7 +19,7 @@ class SaleDetailScreen extends ConsumerWidget {
   final String saleId;
 
   Future<void> _addPayment(BuildContext context, WidgetRef ref, double remaining) async {
-    final amount = TextEditingController(text: remaining > 0 ? remaining.toStringAsFixed(0) : '');
+    final amount = TextEditingController(text: remaining > 0 ? formatVndInput(remaining) : '');
     var date = DateTime.now();
     final ok = await showDialog<bool>(
       context: context,
@@ -32,6 +33,7 @@ class SaleDetailScreen extends ConsumerWidget {
                 controller: amount,
                 autofocus: true,
                 keyboardType: TextInputType.number,
+                inputFormatters: const [VndInputFormatter()],
                 decoration: const InputDecoration(labelText: 'Số tiền', suffixText: 'đ'),
               ),
               const SizedBox(height: 12),
