@@ -15,6 +15,7 @@ import 'rule_screens.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../orchard/presentation/orchard_chip_picker.dart';
 
 void _snack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -508,11 +509,9 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
       body: ListView(padding: const EdgeInsets.all(16), children: [
         TextField(controller: _name, decoration: const InputDecoration(labelText: 'Tên vùng', hintText: 'Vùng tưới 1')),
         const SizedBox(height: 12),
-        DropdownButtonFormField<String>(
-                  isExpanded: true,
-          initialValue: orchards.any((o) => o.id == _orchardId) ? _orchardId : null,
-          decoration: const InputDecoration(labelText: 'Vườn'),
-          items: [for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name))],
+        OrchardChipPicker(
+          orchards: orchards,
+          selectedId: orchards.any((o) => o.id == _orchardId) ? _orchardId : null,
           onChanged: (v) => setState(() {
             _orchardId = v;
             _blockIds.clear();

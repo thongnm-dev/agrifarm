@@ -224,7 +224,12 @@ List<Widget> _laborBody(BuildContext context, Map<String, dynamic> r) {
     _kv('Tổng ngày công', formatNumber(money(r['workdays']))),
     _kv('Tiền công', formatVnd(money(r['amount_vnd']))),
     _kv('Bình quân một công', _opt(r['avg_rate_vnd'], formatVnd)),
-    const Text('Từ các công việc đã xác nhận. Công việc làm cho nhiều vườn được chia theo diện tích.', style: _muted),
+    const Text(
+      'Từ các công việc đã xác nhận trong nhật ký. Công việc làm cho nhiều vườn được chia theo diện tích. '
+      'Tiền thuê nhân công ghi ở Thu chi không có số ngày công nên không có ở đây, nhưng vẫn được cộng vào '
+      'Nhân công ở Tổng hợp.',
+      style: _muted,
+    ),
     if (_list(r['by_activity_type']).isNotEmpty) ...[
       const SizedBox(height: 12),
       Text('Ngày công theo loại công việc', style: _title(context)),

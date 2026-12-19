@@ -47,4 +47,26 @@ void main() {
     expect(unitLabel('kg'), 'kg');
     expect(unitLabel(null), '');
   });
+
+  testWidgets('ngày của việc sắp làm: chip "Ngày mai" thay cho "Hôm qua"', (tester) async {
+    var value = DateTime.now();
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: StatefulBuilder(
+          builder: (context, setState) => QuickDateField(
+            label: 'Ngày làm',
+            value: value,
+            future: true,
+            onChanged: (d) => setState(() => value = d),
+          ),
+        ),
+      ),
+    ));
+    expect(find.text('Hôm qua'), findsNothing);
+    await tester.tap(find.text('Ngày mai'));
+    await tester.pump();
+    final now = DateTime.now();
+    expect(value, DateTime(now.year, now.month, now.day).add(const Duration(days: 1)));
+  });
 }
+

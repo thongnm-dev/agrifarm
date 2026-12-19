@@ -14,6 +14,7 @@ class OrchardChipPicker extends StatelessWidget {
     required this.onChanged,
     this.label = 'Vườn',
     this.noneLabel,
+    this.noneFirst = false,
     this.errorText,
   });
 
@@ -22,7 +23,15 @@ class OrchardChipPicker extends StatelessWidget {
   final ValueChanged<String?> onChanged;
   final String label;
   final String? noneLabel;
+  /// Đặt lựa chọn [noneLabel] lên đầu hàng (ví dụ "Cả trang trại" ở form Việc, giống "Chung cả trang trại" ở Thu chi).
+  final bool noneFirst;
   final String? errorText;
+
+  Widget _none() => ChoiceChip(
+        label: Text(noneLabel!),
+        selected: selectedId == null,
+        onSelected: (_) => onChanged(null),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -35,18 +44,14 @@ class OrchardChipPicker extends StatelessWidget {
         ),
         ChipScrollRow(
           children: [
+            if (noneLabel != null && noneFirst) _none(),
             for (final o in orchards)
               ChoiceChip(
                 label: Text(o.name),
                 selected: selectedId == o.id,
                 onSelected: (_) => onChanged(o.id),
               ),
-            if (noneLabel != null)
-              ChoiceChip(
-                label: Text(noneLabel!),
-                selected: selectedId == null,
-                onSelected: (_) => onChanged(null),
-              ),
+            if (noneLabel != null && !noneFirst) _none(),
           ],
         ),
         if (errorText != null)

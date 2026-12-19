@@ -14,6 +14,7 @@ class QuickDateField extends StatelessWidget {
     required this.onChanged,
     this.firstDate,
     this.lastDate,
+    this.future = false,
   });
 
   final String label;
@@ -24,16 +25,19 @@ class QuickDateField extends StatelessWidget {
   /// Mặc định là hôm nay: việc đã làm không ghi cho ngày mai.
   final DateTime? lastDate;
 
+  /// Ngày cho việc sắp làm (nhắc việc): chip thứ hai là "Ngày mai" thay vì "Hôm qua", lịch mở tới 2 năm sau.
+  final bool future;
+
   static DateTime _day(DateTime d) => DateTime(d.year, d.month, d.day);
 
   @override
   Widget build(BuildContext context) {
     final today = _day(DateTime.now());
-    final yesterday = today.subtract(const Duration(days: 1));
+    final other = future ? today.add(const Duration(days: 1)) : today.subtract(const Duration(days: 1));
     final v = _day(value);
     final isToday = v == today;
-    final isYesterday = v == yesterday;
-    final last = lastDate ?? today;
+    final isYesterday = v == other;
+    final last = lastDate ?? (future ? DateTime(today.year + 2, 12, 31) : today);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -52,9 +56,9 @@ class QuickDateField extends StatelessWidget {
             ),
             ChoiceChip(
               showCheckmark: false,
-              label: const Text('Hôm qua'),
+              label: Text(future ? 'Ngày mai' : 'Hôm qua'),
               selected: isYesterday,
-              onSelected: (_) => onChanged(yesterday),
+              onSelected: (_) => onChanged(other),
             ),
             ChoiceChip(
               avatar: const Icon(Icons.calendar_today, size: 18),
