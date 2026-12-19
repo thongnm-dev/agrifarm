@@ -31,6 +31,12 @@ class InventoryRepository {
         : _api.put('/farms/$farmId/warehouses/$id', body: body);
   }
 
+  /// Thẻ kho của một vật tư: các lần nhập, xuất dùng, kiểm kê, chuyển kho (mới nhất trước, cần mạng).
+  Future<List<Map<String, dynamic>>> movements(String farmId, String productId) async {
+    final res = await _api.get('/farms/$farmId/products/$productId/movements');
+    return (res['items'] as List? ?? const []).cast<Map<String, dynamic>>();
+  }
+
   Future<Map<String, dynamic>> stock(String farmId, String warehouseId) =>
       _api.get('/farms/$farmId/stock', query: {'warehouse_id': warehouseId});
 

@@ -9,6 +9,7 @@ import '../features/auth/domain/auth_state.dart';
 import '../features/inventory/presentation/duplicate_products_screen.dart';
 import '../features/inventory/presentation/purchase_form_screen.dart';
 import '../features/inventory/presentation/order_screens.dart';
+import '../features/inventory/presentation/product_movements_screen.dart';
 import '../features/inventory/presentation/stock_screen.dart';
 import '../features/inventory/presentation/warehouse_screens.dart';
 import '../features/auth/presentation/auth_controller.dart';
@@ -112,6 +113,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => ActivityLogScreen(orchardId: s.pathParameters['id'], title: 'Nhật ký vườn'),
       ),
       GoRoute(path: '/stock', builder: (_, _) => const StockScreen()),
+      GoRoute(
+        path: '/stock/products/:id',
+        builder: (_, s) => ProductMovementsScreen(productId: s.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/stock/lots',
         builder: (_, s) => LotsScreen(expiringOnly: s.uri.queryParameters['expiring'] == '1'),

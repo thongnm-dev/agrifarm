@@ -79,7 +79,7 @@ class OrchardDetailScreen extends ConsumerWidget {
                 action: 'Xem tất cả',
                 onTap: () => context.push('/orchards/$orchardId/activities'),
               ),
-              ...recent.take(3).map((e) => ActivityTile(entry: e)),
+              ...recent.take(3).map((e) => ActivityTile(entry: e, showOrchard: false)),
               if (recent.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(bottom: 8),

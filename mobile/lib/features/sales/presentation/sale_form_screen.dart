@@ -2,7 +2,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/util/vnd_input_formatter.dart';
 import '../../../core/widgets/form_widgets.dart';
@@ -288,7 +287,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
             ],
           ),
           const SizedBox(height: 16),
-          const Text('THANH TOÁN', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+          const Text('Thanh toán', style: TextStyle(fontWeight: FontWeight.w700)),
           TextField(
             controller: _deposit,
             onChanged: (_) => setState(() {}),

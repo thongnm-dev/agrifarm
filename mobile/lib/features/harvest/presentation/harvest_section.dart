@@ -9,6 +9,7 @@ import '../../finance/data/finance_repository.dart';
 import '../../finance/domain/finance.dart';
 import '../../finance/presentation/finance_providers.dart';
 import '../../finance/presentation/finance_widgets.dart';
+import '../../finance/presentation/ledger_sheet.dart';
 import '../../shared_providers.dart';
 
 /// Khối Thu hoạch của chi tiết vườn (WF-05): sản lượng mùa vụ, các lần thu hoạch và phiếu bán.
@@ -60,7 +61,7 @@ class HarvestSection extends ConsumerWidget {
             ),
           ),
         const SizedBox(height: 8),
-        for (final h in harvests.take(3)) LedgerTile(record: h, showMoney: false),
+        for (final h in harvests.take(3)) LedgerTile(record: h, showMoney: false, onTap: () => openLedgerRecord(context, ref, h)),
         if (withMoney) ...[
           for (final s in sales.take(3)) LedgerTile(record: s, onTap: () => context.push('/sales/${s.id}')),
           Align(

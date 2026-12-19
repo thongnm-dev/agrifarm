@@ -74,46 +74,52 @@ List<Widget> _body(BuildContext context, Map<String, dynamic> r, {required bool 
     PairedBars(
       points: [
         for (final s in chart)
-          PairPoint(_label(s, allOrchards: allOrchards), money(s['expense_vnd']), money(s['revenue_vnd'])),
+          // Nhãn cột hai dòng (vụ / vườn): cột hẹp, một dòng dài bị cắt mất cả tên vụ.
+          PairPoint(
+            allOrchards ? '${s['crop_cycle_name']}\n${s['orchard_name']}' : s['crop_cycle_name'] as String,
+            money(s['expense_vnd']),
+            money(s['revenue_vnd']),
+          ),
       ],
       format: compactVnd,
     ),
     const SizedBox(height: 20),
     Text('Giá thành mỗi kg', style: title),
     const SizedBox(height: 8),
-    if (chart.every((s) => s['cost_per_kg'] == null))
+    if (chart.every((s) => (_num(s['cost_per_kg']) ?? 0) <= 0))
       const Text('Chưa có mùa vụ nào có sản lượng thu hoạch.', style: _muted)
     else
       HBarChart(
         color: expenseColor,
         items: [
-          for (final s in chart)
+          // Chỉ vụ có sản lượng: dòng "—" của vụ chưa thu hoạch chỉ làm dài biểu đồ.
+          for (final s in chart.where((s) => (_num(s['cost_per_kg']) ?? 0) > 0))
             BarItem(
               _label(s, allOrchards: allOrchards),
               _num(s['cost_per_kg']) ?? 0,
-              s['cost_per_kg'] == null ? '—' : '${formatVnd(money(s['cost_per_kg']))}/kg',
+              '${formatVnd(money(s['cost_per_kg']))}/kg',
             ),
         ],
-        reference: bmCost,
-        referenceLabel: bmCost == null ? null : 'Bình quân $closed vụ đã kết thúc: ${formatVnd(bmCost)}/kg',
+        reference: (bmCost ?? 0) > 0 ? bmCost : null,
+        referenceLabel: (bmCost ?? 0) <= 0 ? null : 'Bình quân $closed vụ đã kết thúc: ${formatVnd(bmCost!)}/kg',
       ),
     const SizedBox(height: 20),
     Text('Năng suất (kg/cây)', style: title),
     const SizedBox(height: 8),
-    if (chart.every((s) => s['kg_per_tree'] == null))
+    if (chart.every((s) => (_num(s['kg_per_tree']) ?? 0) <= 0))
       const Text('Cần sản lượng và số cây cho trái để tính năng suất.', style: _muted)
     else
       HBarChart(
         items: [
-          for (final s in chart)
+          for (final s in chart.where((s) => (_num(s['kg_per_tree']) ?? 0) > 0))
             BarItem(
               _label(s, allOrchards: allOrchards),
               _num(s['kg_per_tree']) ?? 0,
-              s['kg_per_tree'] == null ? '—' : '${formatNumber(money(s['kg_per_tree']))} kg',
+              '${formatNumber(money(s['kg_per_tree']))} kg',
             ),
         ],
-        reference: bmKgTree,
-        referenceLabel: bmKgTree == null ? null : 'Bình quân vụ đã kết thúc: ${formatNumber(bmKgTree)} kg/cây',
+        reference: (bmKgTree ?? 0) > 0 ? bmKgTree : null,
+        referenceLabel: (bmKgTree ?? 0) <= 0 ? null : 'Bình quân vụ đã kết thúc: ${formatNumber(bmKgTree!)} kg/cây',
       ),
     const SizedBox(height: 20),
     Text('Cơ cấu chi phí', style: title),
@@ -121,7 +127,7 @@ List<Widget> _body(BuildContext context, Map<String, dynamic> r, {required bool 
     StackedShareBars(
       partLabels: const ['Vật tư', 'Nhân công', 'Khác'],
       rows: [
-        for (final s in chart)
+        for (final s in chart.where((s) => money(s['expense_vnd']) > 0))
           (
             _label(s, allOrchards: allOrchards),
             [money(s['material_vnd']), money(s['labor_vnd']), money(s['other_expense_vnd'])],

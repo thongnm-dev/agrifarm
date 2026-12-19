@@ -18,4 +18,18 @@ void main() {
     expect(formatHectare('2.5000'), '2,5 ha');
     expect(formatHectare(null), '—');
   });
+
+  test('số điện thoại hiển thị kiểu Việt Nam', () {
+    expect(formatPhone('+84912000101'), '0912 000 101');
+    expect(formatPhone('0912000101'), '0912 000 101');
+    expect(formatPhone('+1 555 0100'), '+1 555 0100');
+    expect(formatPhone(null), '');
+  });
+
+  test('số trong ô sửa bỏ số 0 thừa của server', () {
+    expect(formatDecimalInput('2.5000'), '2,5');
+    expect(formatDecimalInput('1234.5'), '1.234,5');
+    expect(parseDecimalInput(formatDecimalInput('1234.5')), '1234.5');
+    expect(formatDecimalInput(null), '');
+  });
 }

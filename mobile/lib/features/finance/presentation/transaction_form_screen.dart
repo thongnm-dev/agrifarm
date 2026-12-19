@@ -191,10 +191,15 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             onChanged: (v) => setState(() => _orchardId = v),
             child: Column(
               children: [
-                const RadioListTile<String?>(
+                RadioListTile<String?>(
                   value: null,
-                  title: Text('Chung cả trang trại'),
-                  subtitle: Text('Ví dụ: tiền điện, xăng xe. App tự chia cho các vườn'),
+                  title: const Text('Chung cả trang trại'),
+                  // Gợi ý theo loại: ví dụ tiền điện, xăng xe chỉ đúng với khoản chi.
+                  subtitle: Text(
+                    _kind == 'EXPENSE'
+                        ? 'Ví dụ: tiền điện, xăng xe. App tự chia cho các vườn'
+                        : 'Khoản thu không riêng vườn nào, ví dụ tiền hỗ trợ, cho thuê máy',
+                  ),
                 ),
                 for (final o in orchards) RadioListTile<String?>(value: o.id, title: Text(o.name)),
               ],

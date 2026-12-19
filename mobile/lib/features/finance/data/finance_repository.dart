@@ -364,6 +364,46 @@ class FinanceRepository {
     );
   });
 
+  /// Xác nhận bản nháp thu hoạch hoặc khoản thu/chi (quản lý/chủ); server tính vào tổng khi đồng bộ.
+  Future<void> confirmRecord(String farmId, String kind, String id) =>
+      _recordAction(farmId, kind, id, 'confirm', 'CONFIRMED', const {});
+
+  /// Hủy thu hoạch hoặc khoản thu/chi ghi sai. Bản đã xác nhận cần lý do.
+  Future<void> cancelRecord(String farmId, String kind, String id, {String? reason}) =>
+      _recordAction(farmId, kind, id, 'cancel', 'CANCELLED', {if (reason != null && reason.isNotEmpty) 'reason': reason});
+
+  Future<void> _recordAction(
+    String farmId,
+    String kind,
+    String id,
+    String action,
+    String status,
+    Map<String, dynamic> body,
+  ) {
+    final base = switch (kind) {
+      LedgerKind.harvest => 'harvests',
+      LedgerKind.financeTxn => 'finance/transactions',
+      _ => throw ArgumentError('Không hỗ trợ $kind'),
+    };
+    return _db.transaction(() async {
+      await (_db.update(_db.ledgerRecords)..where((t) => t.id.equals(id))).write(
+        db.LedgerRecordsCompanion(
+          status: Value(status),
+          syncState: Value(SyncState.pending.code),
+          localUpdatedAt: Value(DateTime.now()),
+        ),
+      );
+      await _db.enqueue(
+        farmId: farmId,
+        entityType: kind,
+        entityId: id,
+        operation: 'ACTION',
+        path: '/farms/$farmId/$base/$id/$action',
+        body: body,
+      );
+    });
+  }
+
   // -------------------------------------------------------------------------
   // Dữ liệu từ server
   // -------------------------------------------------------------------------

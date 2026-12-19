@@ -219,7 +219,7 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
                   ),
               ],
             ),
-          const Text('PHÂN LOẠI', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+          const Text('Số kg theo loại', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           for (final g in grades)
             Padding(

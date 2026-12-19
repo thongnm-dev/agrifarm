@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/util/formatters.dart';
+
 import '../../../core/config/env.dart';
 import '../../../core/sync/sync_providers.dart';
 import '../../auth/domain/auth_state.dart';
@@ -190,7 +192,7 @@ class SettingsScreen extends ConsumerWidget {
         ListTile(
           leading: const Icon(Icons.person_outline),
           title: Text(user?.fullName ?? ''),
-          subtitle: Text(user?.phone ?? ''),
+          subtitle: Text(formatPhone(user?.phone)),
         ),
         AppTile(
           margin: AppTile.inset,

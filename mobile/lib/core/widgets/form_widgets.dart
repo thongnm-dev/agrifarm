@@ -108,3 +108,7 @@ void showSnack(BuildContext context, String message, {bool success = false}) {
           : SnackBar(content: Text(message)),
     );
 }
+
+/// Nút chính trong AlertDialog. Theme cho FilledButton cao 52 và rộng hết dòng (hợp với form),
+/// nhưng trong hộp thoại thì nút rộng hết dòng đẩy "Hủy" lên một dòng riêng, trông lệch.
+final dialogButtonStyle = FilledButton.styleFrom(minimumSize: const Size(96, 44));

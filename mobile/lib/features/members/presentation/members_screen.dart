@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/util/formatters.dart';
+import '../../../core/widgets/form_widgets.dart';
+
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/empty_state.dart';
@@ -59,7 +62,7 @@ class MembersScreen extends ConsumerWidget {
                   subtitle: Text([
                     roleLabels[m.role] ?? m.role,
                     if (m.canControlIrrigation && m.role != 'OWNER') 'Được điều khiển tưới',
-                    if (m.phone.isNotEmpty) m.phone,
+                    if (m.phone.isNotEmpty) formatPhone(m.phone),
                   ].join(' · ')),
                   trailing: manage && !m.isMe && m.role != 'OWNER'
                       ? PopupMenuButton<String>(
@@ -90,9 +93,9 @@ class MembersScreen extends ConsumerWidget {
                 for (final i in l.invitations)
                   ListTile(
                     leading: const CircleAvatar(child: Icon(Icons.schedule)),
-                    title: Text(i.fullName ?? i.phone),
+                    title: Text(i.fullName ?? formatPhone(i.phone)),
                     subtitle: Text(
-                      '${roleLabels[i.role] ?? i.role} · ${i.fullName == null ? 'chờ đăng nhập' : i.phone}',
+                      '${roleLabels[i.role] ?? i.role} · ${i.fullName == null ? 'chờ đăng nhập' : formatPhone(i.phone)}',
                     ),
                     trailing: manage
                         ? TextButton(onPressed: () => _revoke(context, ref, i), child: const Text('Thu hồi'))
@@ -148,7 +151,7 @@ class MembersScreen extends ConsumerWidget {
           content: Text(body),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
+            FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
           ],
         ),
       ) ==
@@ -164,7 +167,7 @@ class MembersScreen extends ConsumerWidget {
       () => ref
           .read(membersRepositoryProvider)
           .invite(farm.id, phone: result.phone, role: result.role, fullName: result.name),
-      'Đã gửi lời mời tới ${result.phone}',
+      'Đã gửi lời mời tới ${formatPhone(result.phone)}',
     );
   }
 
@@ -309,6 +312,7 @@ class _InviteDialogState extends State<_InviteDialog> {
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
       FilledButton(
+        style: dialogButtonStyle,
         onPressed: () {
           if (!_form.currentState!.validate()) return;
           Navigator.pop(context, _InviteResult(_phone.text.trim(), _name.text.trim(), _role));

@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/quick_date_field.dart';
+
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/util/vnd_input_formatter.dart';
@@ -201,22 +203,8 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
             onSelectionChanged: (s) => setState(() => _opening = s.first),
           ),
           const SizedBox(height: 12),
-          InkWell(
-            onTap: () async {
-              final d = await showDatePicker(
-                context: context,
-                initialDate: _date,
-                firstDate: DateTime(2015),
-                lastDate: DateTime.now(),
-                locale: const Locale('vi'),
-              );
-              if (d != null) setState(() => _date = d);
-            },
-            child: InputDecorator(
-              decoration: const InputDecoration(labelText: 'Ngày nhập', suffixIcon: Icon(Icons.calendar_today)),
-              child: Text(DateFormat('dd/MM/yyyy').format(_date)),
-            ),
-          ),
+          // Cùng kiểu chọn ngày với các form ghi hằng ngày: Hôm nay / Hôm qua / Khác.
+          QuickDateField(label: 'Ngày nhập', value: _date, onChanged: (d) => setState(() => _date = d)),
           if (whs.length > 1) ...[
             const SizedBox(height: 12),
             DropdownButtonFormField<String?>(

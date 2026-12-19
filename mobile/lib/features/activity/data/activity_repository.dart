@@ -74,6 +74,30 @@ class ActivityRepository {
     return id;
   }
 
+  /// Xác nhận bản nháp (quản lý/chủ). Trên máy đổi trạng thái ngay, server xuất kho và ghi chi phí khi đồng bộ.
+  Future<void> confirm(String farmId, String id) => _action(farmId, id, 'confirm', 'CONFIRMED', const {});
+
+  /// Hủy hoạt động ghi sai. Bản đã xác nhận cần lý do; server gỡ xuất kho và chi phí.
+  Future<void> cancel(String farmId, String id, {String? reason}) =>
+      _action(farmId, id, 'cancel', 'CANCELLED', {if (reason != null && reason.isNotEmpty) 'reason': reason});
+
+  Future<void> _action(String farmId, String id, String action, String status, Map<String, dynamic> body) =>
+      _db.transaction(() async {
+        await (_db.update(_db.activities)..where((t) => t.id.equals(id))).write(db.ActivitiesCompanion(
+          status: Value(status),
+          syncState: Value(SyncState.pending.code),
+          localUpdatedAt: Value(DateTime.now()),
+        ));
+        await _db.enqueue(
+          farmId: farmId,
+          entityType: 'activity',
+          entityId: id,
+          operation: 'ACTION',
+          path: '/farms/$farmId/activities/$id/$action',
+          body: body,
+        );
+      });
+
   /// Bản gần nhất cùng loại để "Lặp lại lần trước".
   Future<Map<String, dynamic>?> lastPayload(String farmId, String typeCode) async {
     final row =

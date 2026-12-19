@@ -48,10 +48,12 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
     _name.text = o.name;
     _code.text = o.code ?? '';
     _areaCode.text = o.plantingAreaCode ?? '';
-    _area.text = o.areaHa ?? '';
+    _area.text = formatDecimalInput(o.areaHa);
     _address.text = o.address ?? '';
     _notes.text = o.notes ?? '';
-    _location.text = o.hasLocation ? '${o.latitude}, ${o.longitude}' : '';
+    // Tọa độ giữ dấu chấm (dấu phẩy ngăn vĩ độ/kinh độ), chỉ bỏ số 0 thừa: "12.700000" → "12.7".
+    String coord(Object? v) => num.tryParse('$v')?.toString() ?? '$v';
+    _location.text = o.hasLocation ? '${coord(o.latitude)}, ${coord(o.longitude)}' : '';
     _plantedOn = o.plantedOn == null ? null : DateTime.tryParse(o.plantedOn!);
   }
 
@@ -159,7 +161,7 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
           TextFormField(
             controller: _area,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Diện tích', suffixText: 'ha'),
+            decoration: const InputDecoration(labelText: 'Diện tích (ha)', suffixText: 'ha'),
             validator: (v) =>
                 (v != null && v.trim().isNotEmpty && parseDecimalInput(v) == null)
                     ? 'Diện tích không hợp lệ'

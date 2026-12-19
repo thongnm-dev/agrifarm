@@ -238,7 +238,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       _snack('Chọn ít nhất một vườn');
       return;
     }
-    final stages = ref.read(catalogKindProvider('growth_stage')).value ?? const <CatalogEntry>[];
+    final stages = await growthStages(ref);
     final cycle = ref.read(openCyclesProvider).value?[_orchardIds.first];
     final stage = stages.where((s) => s.code == cycle?.currentStageCode).firstOrNull;
     setState(() => _saving = true);

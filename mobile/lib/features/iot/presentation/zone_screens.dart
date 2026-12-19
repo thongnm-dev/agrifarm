@@ -132,8 +132,7 @@ class ZoneDetailScreen extends ConsumerWidget {
               ZoneRuleCard(zone: z, canControl: canControl && !c.stale),
               const Padding(
                 padding: EdgeInsets.fromLTRB(4, 16, 4, 8),
-                child: Text('LỊCH SỬ TƯỚI',
-                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary, letterSpacing: 0.5)),
+                child: Text('Lịch sử tưới', style: TextStyle(fontWeight: FontWeight.w700)),
               ),
               Card(
                 child: Column(children: [
@@ -184,7 +183,7 @@ class PumpsScreen extends ConsumerWidget {
         data: (items) => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(4, 8, 4, 8),
-            child: Text('MÁY BƠM', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+            child: Text('Máy bơm', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
           Card(
             child: Column(children: [
@@ -208,10 +207,12 @@ class PumpsScreen extends ConsumerWidget {
           ),
           const Padding(
             padding: EdgeInsets.fromLTRB(4, 16, 4, 8),
-            child: Text('VÙNG TƯỚI', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+            child: Text('Vùng tưới', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
           Card(
             child: Column(children: [
+              if (zones.isEmpty && items.isEmpty)
+                const ListTile(title: Text('Tạo vùng tưới sau khi đã thêm máy bơm.')),
               for (final z in zones)
                 AppTile(
                   margin: AppTile.inset,
@@ -532,7 +533,12 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
         DropdownButtonFormField<String>(
                   isExpanded: true,
           initialValue: pumps.any((p) => p.id == _pumpId) ? _pumpId : null,
-          decoration: const InputDecoration(labelText: 'Máy bơm'),
+          // Không có máy bơm thì ô bị khóa: nói rõ lý do và chỗ thêm, thay vì để ô xám không giải thích.
+          decoration: InputDecoration(
+            labelText: 'Máy bơm',
+            helperText: pumps.isEmpty ? 'Chưa có máy bơm. Thêm ở Tưới › Máy bơm và vùng tưới trước.' : null,
+            helperStyle: pumps.isEmpty ? const TextStyle(color: AppColors.warning) : null,
+          ),
           items: [for (final p in pumps) DropdownMenuItem(value: p.id, child: Text('${p.name} · ${p.deviceName}'))],
           onChanged: (v) => setState(() {
             _pumpId = v;
