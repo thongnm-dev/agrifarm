@@ -13,6 +13,7 @@ import '../../finance/domain/finance.dart';
 import '../../finance/presentation/finance_providers.dart';
 import '../../finance/presentation/transaction_form_screen.dart' show parseVndInput;
 import '../../orchard/domain/orchard.dart';
+import '../../orchard/presentation/orchard_chip_picker.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
 import '../../../core/widgets/app_tile.dart';
@@ -204,15 +205,10 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
             onTap: _pickBuyer,
           ),
           const SizedBox(height: 12),
-          // Hai ô xếp dọc: đặt cạnh nhau thì máy 360dp hoặc chữ lớn bị cắt chữ.
-          DropdownButtonFormField<String?>(
-            isExpanded: true,
-            initialValue: _orchardId,
-            decoration: const InputDecoration(labelText: 'Vườn'),
-            items: [
-              const DropdownMenuItem(value: null, child: Text('Không gắn vườn')),
-              for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-            ],
+          OrchardChipPicker(
+            orchards: orchards,
+            selectedId: _orchardId,
+            noneLabel: 'Không gắn vườn',
             onChanged: (v) => setState(() {
               _orchardId = v;
               _harvestIds.clear();

@@ -60,3 +60,17 @@ final initialSyncDoneProvider = StreamProvider<bool>((ref) {
       .watchSingleOrNull()
       .map((row) => row != null);
 });
+
+/// Tăng mỗi khi một lượt đồng bộ gửi hoặc nhận được thay đổi. Các số liệu do máy chủ tính
+/// (Tổng quan, Thu chi, báo cáo) theo dõi giá trị này để tải lại: trước đây Tổng quan giữ
+/// số cũ (ví dụ "Năm 2026") trong khi tab Thu chi đã thấy mùa vụ vừa đồng bộ ("Vụ 2026-2027").
+final syncGenerationProvider = NotifierProvider<SyncGeneration, int>(SyncGeneration.new);
+
+class SyncGeneration extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bumpIfChanged(SyncRunResult r) {
+    if (r.pushed > 0 || r.pulled > 0) state++;
+  }
+}
