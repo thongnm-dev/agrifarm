@@ -189,7 +189,7 @@ class _PairedBarsState extends State<PairedBars> {
         const SizedBox(height: 4),
         if (sel != null)
           Text(
-            '${sel.label}: chi ${widget.format(sel.expense)} · thu ${widget.format(sel.revenue)}',
+            '${sel.label.replaceAll('\n', ' · ')}: chi ${widget.format(sel.expense)} · thu ${widget.format(sel.revenue)}',
             style: const TextStyle(fontWeight: FontWeight.w600),
           )
         else

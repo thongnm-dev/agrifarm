@@ -78,7 +78,7 @@ class _BlockFormScreenState extends ConsumerState<BlockFormScreen> {
           TextFormField(
             controller: _area,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Diện tích', suffixText: 'ha'),
+            decoration: const InputDecoration(labelText: 'Diện tích (ha)', suffixText: 'ha'),
             validator: (v) =>
                 (v != null && v.trim().isNotEmpty && parseDecimalInput(v) == null)
                     ? 'Diện tích không hợp lệ'

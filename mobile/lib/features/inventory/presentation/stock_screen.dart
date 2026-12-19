@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
+import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../activity/presentation/product_picker.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -63,6 +64,11 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                 ),
               if (canSeeMoney(role))
                 PopupMenuItem(
+                  value: () => context.push('/purchases'),
+                  child: const ListTile(leading: Icon(Icons.inventory_outlined), title: Text('Phiếu nhập kho')),
+                ),
+              if (canSeeMoney(role))
+                PopupMenuItem(
                   value: () => context.push('/purchase-orders'),
                   child: const ListTile(leading: Icon(Icons.receipt_long_outlined), title: Text('Đơn đặt hàng')),
                 ),
@@ -116,10 +122,12 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                // Chạm để xem thẻ kho (nhập, dùng cho vườn nào). Cần mạng.
                 for (final p in sorted)
-                  Card(
+                  AppTile(
                     margin: const EdgeInsets.only(bottom: 8),
-                    child: ListTile(
+                    onTap: () => context.push('/stock/products/${p.id}'),
+                    trailing: const Icon(Icons.chevron_right),
                       title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w700)),
                       subtitle: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,7 +142,6 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                             const Text('Chờ đồng bộ', style: TextStyle(color: AppColors.warning, fontSize: 12)),
                         ],
                       ),
-                    ),
                   ),
                 ],
               ],

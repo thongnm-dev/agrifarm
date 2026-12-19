@@ -143,78 +143,103 @@ class _MonthBarsState extends State<MonthBars> {
   Widget build(BuildContext context) {
     final pts = widget.points;
     if (pts.isEmpty) return const SizedBox.shrink();
-    final maxV = pts.fold<double>(0, (m, p) => [m, p.expense, p.revenue].reduce((a, b) => a > b ? a : b));
-    final axisMax = niceCeil(maxV);
-    const h = 120.0;
-    double bar(double v) => (v / axisMax * h).clamp(v > 0 ? 2 : 0, h);
+    double maxOf(double Function(MonthPoint) f) => pts.fold<double>(0, (m, p) => f(p) > m ? f(p) : m);
+    final maxE = maxOf((p) => p.expense);
+    final maxR = maxOf((p) => p.revenue);
+    // Doanh thu mùa thu hoạch gấp nhiều lần chi phí: chung một thang thì cột chi gần như không thấy,
+    // nên tách hai biểu đồ, mỗi biểu đồ một thang riêng.
+    final split = maxE > 0 && maxR > maxE * 4;
     final sel = _selected == null ? null : pts[_selected!];
+    const subtitle = TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        BarAxisFrame(
-          axisMax: axisMax,
-          barHeight: h,
-          labelHeight: 22,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              for (var i = 0; i < pts.length; i++)
-                Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => _selected = _selected == i ? null : i),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.end,
-                      children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Container(width: 9, height: bar(pts[i].expense), color: expenseColor),
-                            const SizedBox(width: 2),
-                            Container(width: 9, height: bar(pts[i].revenue), color: revenueColor),
-                          ],
-                        ),
-                        // Một dòng, thu nhỏ khi cột hẹp (12 tháng trên màn nhỏ).
-                        SizedBox(
-                          height: 22,
-                          child: Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                pts[i].shortLabel,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: _selected == i ? FontWeight.w800 : FontWeight.w400,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
+        if (split) ...[
+          Text(widget.expenseLabel, style: subtitle),
+          const SizedBox(height: 4),
+          _chart(pts, [((p) => p.expense, expenseColor)], maxE),
+          const SizedBox(height: 12),
+          Text(widget.revenueLabel, style: subtitle),
+          const SizedBox(height: 4),
+          _chart(pts, [((p) => p.revenue, revenueColor)], maxR),
+        ] else
+          _chart(pts, [((p) => p.expense, expenseColor), ((p) => p.revenue, revenueColor)], maxE > maxR ? maxE : maxR),
         const SizedBox(height: 6),
         if (sel != null)
           Text(
             '${sel.shortLabel}/${sel.month.split('-').first}: chi ${formatVnd(sel.expense)} · thu ${formatVnd(sel.revenue)}',
             style: const TextStyle(fontWeight: FontWeight.w600),
           )
+        else if (split)
+          const Text('Chạm vào một tháng để xem số tiền.', style: TextStyle(fontSize: 12, color: AppColors.textSecondary))
         else
-          Row(
+          // Wrap: chữ lớn trên màn hẹp thì chú thích xuống dòng thay vì tràn.
+          Wrap(
+            spacing: 16,
+            runSpacing: 4,
             children: [
               _Legend(color: expenseColor, label: widget.expenseLabel),
-              const SizedBox(width: 16),
               _Legend(color: revenueColor, label: widget.revenueLabel),
             ],
           ),
       ],
+    );
+  }
+
+  Widget _chart(List<MonthPoint> pts, List<(double Function(MonthPoint), Color)> series, double maxV) {
+    final axisMax = niceCeil(maxV);
+    const h = 120.0;
+    double bar(double v) => (v / axisMax * h).clamp(v > 0 ? 2 : 0, h);
+    final width = series.length == 1 ? 14.0 : 9.0;
+    return BarAxisFrame(
+      axisMax: axisMax,
+      barHeight: h,
+      labelHeight: 22,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < pts.length; i++)
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _selected = _selected == i ? null : i),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        for (var k = 0; k < series.length; k++) ...[
+                          if (k > 0) const SizedBox(width: 2),
+                          Container(width: width, height: bar(series[k].$1(pts[i])), color: series[k].$2),
+                        ],
+                      ],
+                    ),
+                    // Một dòng, thu nhỏ khi cột hẹp (12 tháng trên màn nhỏ).
+                    SizedBox(
+                      height: 22,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            pts[i].shortLabel,
+                            maxLines: 1,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: _selected == i ? FontWeight.w800 : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

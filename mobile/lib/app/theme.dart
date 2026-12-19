@@ -103,6 +103,9 @@ ThemeData buildTheme() {
       style: ButtonStyle(foregroundBuilder: oneLineButtonLabel),
     ),
     inputDecorationTheme: InputDecorationTheme(
+      // Dòng gợi ý/lỗi dưới ô nhập được xuống dòng: mặc định chỉ 1 dòng nên câu dài bị cắt "…".
+      helperMaxLines: 3,
+      errorMaxLines: 3,
       filled: true,
       fillColor: AppColors.surface,
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),

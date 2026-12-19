@@ -33,6 +33,22 @@ final catalogKindProvider = StreamProvider.family<List<CatalogEntry>, String>((r
   return ref.watch(catalogRepositoryProvider).watchKind(farm.id, kind);
 });
 
+/// Danh mục giai đoạn sinh trưởng, chờ đọc xong từ máy. Dùng trong hộp thoại/lúc lưu thay cho
+/// `ref.read(...).value`: provider chưa ai theo dõi thì `.value` còn null và danh sách rỗng
+/// (lỗi cũ: hộp "Chuyển giai đoạn" không có lựa chọn, hoạt động lưu thiếu giai đoạn).
+/// Phải giữ một listener trong lúc chờ: Riverpod 3 tạm dừng provider không ai nghe nên `.future` không xong.
+Future<List<CatalogEntry>> growthStages(WidgetRef ref) async {
+  final provider = catalogKindProvider('growth_stage');
+  final sub = ref.listenManual(provider, (_, _) {});
+  try {
+    return await ref.read(provider.future).timeout(const Duration(seconds: 3));
+  } catch (_) {
+    return ref.read(provider).value ?? const <CatalogEntry>[];
+  } finally {
+    sub.close();
+  }
+}
+
 final unitsProvider = StreamProvider<List<UnitInfo>>((ref) => ref.watch(catalogRepositoryProvider).watchUnits());
 
 final productsProvider = StreamProvider<List<ProductInfo>>((ref) {

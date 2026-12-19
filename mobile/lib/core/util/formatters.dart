@@ -20,6 +20,25 @@ String? parseDecimalInput(String raw) {
   return num.tryParse(normalized) == null ? null : normalized;
 }
 
+/// Số điện thoại Việt Nam dạng quen thuộc: "+84912000101" → "0912 000 101".
+/// Server lưu dạng quốc tế; người dùng nhận ra số của mình ở dạng 0xxx.
+String formatPhone(String? phone) {
+  if (phone == null || phone.isEmpty) return '';
+  var d = phone.replaceAll(RegExp(r'[^0-9+]'), '');
+  if (d.startsWith('+84')) d = '0${d.substring(3)}';
+  if (!RegExp(r'^0[0-9]{9}$').hasMatch(d)) return phone;
+  return '${d.substring(0, 4)} ${d.substring(4, 7)} ${d.substring(7)}';
+}
+
+/// Số trong ô sửa (diện tích, tọa độ): bỏ số 0 thừa của server ("2.5000" → "2,5").
+String formatDecimalInput(String? v) {
+  if (v == null || v.isEmpty) return '';
+  final n = num.tryParse(v);
+  if (n == null) return v;
+  final r = (n * 1000000).round() / 1000000;
+  return formatNumber(r);
+}
+
 final _vnd = NumberFormat.decimalPattern('vi');
 
 /// Tiền VND: 1.250.000đ

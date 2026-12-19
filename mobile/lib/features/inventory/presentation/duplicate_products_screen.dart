@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/form_widgets.dart';
+
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
@@ -123,7 +125,7 @@ class _GroupCardState extends ConsumerState<_GroupCard> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Gộp')),
+          FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('Gộp')),
         ],
       ),
     );

@@ -69,8 +69,11 @@ final phiWarningsProvider = FutureProvider.autoDispose.family<List<PhiWarning>, 
 
 /// WF-09 Ghi thu hoạch: chỉ ghi việc thu hái thực tế theo phân loại. Giá và người mua ở phiếu bán.
 class HarvestFormScreen extends ConsumerStatefulWidget {
-  const HarvestFormScreen({super.key, this.orchardId});
+  const HarvestFormScreen({super.key, this.orchardId, this.editId});
   final String? orchardId;
+
+  /// Sửa bản nháp thu hoạch đã lưu.
+  final String? editId;
 
   @override
   ConsumerState<HarvestFormScreen> createState() => _HarvestFormScreenState();
@@ -84,6 +87,47 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
   final _weights = <String, TextEditingController>{};
   final _notes = TextEditingController();
   bool _saving = false;
+  late bool _editLoading = widget.editId != null;
+  String? _editSig;
+
+  String _sig() => [
+    _orchardId,
+    _blockId,
+    isoDate(_date),
+    for (final e in _items.entries) '${e.key}:${e.value}',
+    _notes.text.trim(),
+  ].join('|');
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.editId != null) _loadEdit(widget.editId!);
+  }
+
+  /// Bản nháp trên máy giữ body đã gửi hoặc bản server trả về; hai dạng cùng tên trường.
+  Future<void> _loadEdit(String id) async {
+    final db = ref.read(databaseProvider);
+    final row = await (db.select(db.ledgerRecords)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (!mounted) return;
+    if (row == null) {
+      context.pop();
+      return;
+    }
+    final data = jsonDecode(row.data) as Map<String, dynamic>;
+    setState(() {
+      _orchardTouched = true;
+      _orchardId = data['orchard_id'] as String? ?? row.orchardId;
+      _blockId = data['block_id'] as String?;
+      _date = DateTime.tryParse(row.occurredOn) ?? _date;
+      for (final i in (data['items'] as List? ?? const []).cast<Map>()) {
+        final kg = double.tryParse('${i['weight_kg']}') ?? 0;
+        if (kg > 0) _ctrl(i['grade_id'] as String).text = formatDecimalInput('${i['weight_kg']}');
+      }
+      _notes.text = data['notes'] as String? ?? '';
+      _editLoading = false;
+      _editSig = _sig();
+    });
+  }
 
   @override
   void dispose() {
@@ -121,8 +165,14 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
           items: items,
           notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
           confirm: confirm,
+          editId: widget.editId,
         );
     if (!mounted) return;
+    if (widget.editId != null) {
+      showSnack(context, confirm ? 'Đã lưu và xác nhận' : 'Đã lưu thay đổi', success: true);
+      context.pop();
+      return;
+    }
     showSnack(
       context,
       confirm ? 'Đã lưu thu hoạch' : canConfirm(farm.role) ? 'Đã lưu nháp thu hoạch' : 'Đã lưu thu hoạch, chờ chủ vườn duyệt',
@@ -157,13 +207,16 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
       final scope = ref.read(dashboardScopeProvider);
       _orchardId = orchards.length == 1 ? orchards.first.id : orchards.where((o) => o.id == scope).firstOrNull?.id;
     }
-    final dirty = total > 0 || _notes.text.trim().isNotEmpty;
+    final dirty =
+        widget.editId != null ? !_editLoading && _sig() != _editSig : total > 0 || _notes.text.trim().isNotEmpty;
 
     return DiscardGuard(
       dirty: dirty && !_saving,
       child: Scaffold(
-      appBar: AppBar(title: const Text('Ghi thu hoạch')),
-      body: ListView(
+      appBar: AppBar(title: Text(widget.editId == null ? 'Ghi thu hoạch' : 'Sửa bản nháp thu hoạch')),
+      body: _editLoading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           OrchardChipPicker(
@@ -219,7 +272,7 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
                   ),
               ],
             ),
-          const Text('PHÂN LOẠI', style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+          const Text('Số kg theo loại', style: TextStyle(fontWeight: FontWeight.w700)),
           const SizedBox(height: 8),
           for (final g in grades)
             Padding(
@@ -263,7 +316,7 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
         ],
       ),
       bottomNavigationBar: FormActionBar(
-        footer: confirmAllowed && canSeeMoney(farm.role)
+        footer: confirmAllowed && canSeeMoney(farm.role) && widget.editId == null
             ? TextButton.icon(
                 onPressed: _saving ? null : () => _save(confirm: true, thenSell: true),
                 icon: const Icon(Icons.storefront),

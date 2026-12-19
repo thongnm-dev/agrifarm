@@ -24,9 +24,12 @@ const _tabTypes = ['SPRAY', 'FERTILIZE', 'ROOT_TREATMENT'];
 
 /// WF-07 Ghi nhận hoạt động. Lưu trên máy, đồng bộ sau; chỉ bản xác nhận mới xuất kho.
 class ActivityFormScreen extends ConsumerStatefulWidget {
-  const ActivityFormScreen({super.key, this.typeCode, this.orchardId, this.taskId});
+  const ActivityFormScreen({super.key, this.typeCode, this.orchardId, this.taskId, this.editId});
 
   final String? typeCode;
+
+  /// Sửa bản nháp đã lưu: mở form có sẵn dữ liệu cũ.
+  final String? editId;
   final String? orchardId;
 
   /// Ghi nhận từ việc cần làm: lưu xong thì đánh dấu việc đã xong và gắn hoạt động.
@@ -49,6 +52,29 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
   final _workdays = TextEditingController();
   final _rate = TextEditingController();
   bool _saving = false;
+
+  /// Sửa bản nháp: dữ liệu cũ chờ danh mục sản phẩm, đơn vị tải xong mới điền vào form.
+  Map<String, dynamic>? _editData;
+  bool _editLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.editId != null) {
+      _editLoading = true;
+      _orchardTouched = true;
+      final farm = ref.read(currentFarmProvider);
+      ref.read(activityRepositoryProvider).editPayload(farm.id, widget.editId!).then((data) {
+        if (!mounted) return;
+        if (data == null) {
+          showSnack(context, 'Không mở được bản nháp này. Hãy thử lại khi có mạng.');
+          context.pop();
+          return;
+        }
+        setState(() => _editData = data);
+      });
+    }
+  }
 
   @override
   void dispose() {
@@ -187,42 +213,50 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       }
       return;
     }
+    setState(() => _fill(last));
+  }
+
+  /// Điền form từ body đã gửi server (hoặc bản server trả về, cùng tên trường).
+  void _fill(Map<String, dynamic> last, {bool full = false}) {
     final products = ref.read(productsProvider).value ?? const <ProductInfo>[];
     final units = ref.read(unitsProvider).value ?? const <UnitInfo>[];
-    setState(() {
-      _orchardIds
-        ..clear()
-        ..addAll((last['targets'] as List).map((t) => (t as Map)['orchard_id'] as String));
-      _products.clear();
-      for (final raw in (last['products'] as List).cast<Map>()) {
-        final p = products.where((x) => x.id == raw['product_id']).firstOrNull;
-        final u = units.where((x) => x.id == raw['unit_id']).firstOrNull;
-        if (p == null || u == null) continue;
-        final qty = double.parse(raw['quantity'] as String);
-        _products.add(
-          ActivityProductDraft(
-            productId: p.id,
-            productName: p.name,
-            quantity: qty,
-            unitId: u.id,
-            unitCode: u.code,
-            baseQuantity: qty * (p.factorFor(u.id, units) ?? 1),
-            baseUnitCode: p.baseUnitCode ?? u.code,
-            avgCost: p.avgCost,
-            stockQty: p.stockQty,
-            waterLiters: raw['water_liters'] == null ? null : double.tryParse('${raw['water_liters']}'),
-            dosageNote: raw['dosage_note'] as String?,
-            phiDays: p.phiDays,
-          ),
-        );
-      }
-      final labors = (last['labors'] as List).cast<Map>();
-      if (labors.isNotEmpty) {
-        _workdays.text = '${labors.first['workdays']}';
-        _rate.text = formatVndInput(num.tryParse('${labors.first['rate_vnd']}') ?? 0);
-      }
-      _targetNote.text = last['target_note'] as String? ?? '';
-    });
+    _orchardIds
+      ..clear()
+      ..addAll((last['targets'] as List).map((t) => (t as Map)['orchard_id'] as String));
+    _products.clear();
+    for (final raw in (last['products'] as List).cast<Map>()) {
+      final p = products.where((x) => x.id == raw['product_id']).firstOrNull;
+      final u = units.where((x) => x.id == raw['unit_id']).firstOrNull;
+      if (p == null || u == null) continue;
+      final qty = double.parse('${raw['quantity']}');
+      _products.add(
+        ActivityProductDraft(
+          productId: p.id,
+          productName: p.name,
+          quantity: qty,
+          unitId: u.id,
+          unitCode: u.code,
+          baseQuantity: qty * (p.factorFor(u.id, units) ?? 1),
+          baseUnitCode: p.baseUnitCode ?? u.code,
+          avgCost: p.avgCost,
+          stockQty: p.stockQty,
+          waterLiters: raw['water_liters'] == null ? null : double.tryParse('${raw['water_liters']}'),
+          dosageNote: raw['dosage_note'] as String?,
+          phiDays: p.phiDays,
+        ),
+      );
+    }
+    final labors = (last['labors'] as List).cast<Map>();
+    if (labors.isNotEmpty) {
+      _workdays.text = formatDecimalInput('${labors.first['workdays']}');
+      _rate.text = formatVndInput(num.tryParse('${labors.first['rate_vnd']}') ?? 0);
+    }
+    _targetNote.text = last['target_note'] as String? ?? '';
+    if (full) {
+      _typeCode = last['activity_type_code'] as String? ?? _typeCode;
+      _date = DateTime.tryParse(last['performed_on'] as String? ?? '') ?? _date;
+      _notes.text = last['notes'] as String? ?? '';
+    }
   }
 
   Future<void> _save({required bool confirm}) async {
@@ -238,16 +272,13 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       _snack('Chọn ít nhất một vườn');
       return;
     }
-    final stages = ref.read(catalogKindProvider('growth_stage')).value ?? const <CatalogEntry>[];
+    final stages = await growthStages(ref);
     final cycle = ref.read(openCyclesProvider).value?[_orchardIds.first];
     final stage = stages.where((s) => s.code == cycle?.currentStageCode).firstOrNull;
     setState(() => _saving = true);
     final farm = ref.read(currentFarmProvider);
-    final activityId = await ref
-        .read(activityRepositoryProvider)
-        .save(
-          farm.id,
-          ActivityDraft(
+    final repo = ref.read(activityRepositoryProvider);
+    final d = ActivityDraft(
             activityTypeId: type.id,
             activityTypeCode: type.code!,
             activityTypeName: type.name,
@@ -259,9 +290,15 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
             targetNote: _targetNote.text.trim().isEmpty ? null : _targetNote.text.trim(),
             notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
             growthStageId: stage?.id,
-          ),
-          confirm: confirm,
-        );
+          );
+    if (widget.editId != null) {
+      await repo.update(farm.id, widget.editId!, d, confirm: confirm);
+      if (!mounted) return;
+      showSnack(context, confirm ? 'Đã lưu và xác nhận' : 'Đã lưu thay đổi', success: true);
+      context.pop();
+      return;
+    }
+    final activityId = await repo.save(farm.id, d, confirm: confirm);
     final task = widget.taskId == null ? null : await ref.read(taskRepositoryProvider).watchOne(widget.taskId!).first;
     if (task != null && task.isOpen) await ref.read(taskRepositoryProvider).complete(task, activityId: activityId);
     if (!mounted) return;
@@ -282,6 +319,16 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
 
   bool _orchardMissing = false;
 
+  /// Dấu nội dung form, để biết đã sửa gì so với bản nháp lúc mở (hỏi trước khi bỏ thay đổi).
+  String? _editSig;
+  String _sig() => [
+    _typeCode,
+    isoDate(_date),
+    (_orchardIds.toList()..sort()).join(','),
+    for (final p in _products) '${p.productId}:${p.quantity}:${p.unitId}:${p.dosageNote}:${p.waterLiters}',
+    for (final c in [_targetNote, _notes, _workdays, _rate]) c.text.trim(),
+  ].join('|');
+
   @override
   Widget build(BuildContext context) {
     final types = ref.watch(catalogKindProvider('activity_type')).value ?? const <CatalogEntry>[];
@@ -293,6 +340,13 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       final scope = ref.read(dashboardScopeProvider);
       final pick = orchards.length == 1 ? orchards.first.id : orchards.where((o) => o.id == scope).firstOrNull?.id;
       if (pick != null) _orchardIds.add(pick);
+    }
+    final edit = _editData;
+    if (edit != null && ref.watch(productsProvider).hasValue && ref.watch(unitsProvider).hasValue) {
+      _editData = null;
+      _fill(edit, full: true);
+      _editLoading = false;
+      _editSig = _sig();
     }
     final firstCycle = _orchardIds.isEmpty ? null : cycles[_orchardIds.first];
     final draft = ActivityDraft(
@@ -307,17 +361,20 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     );
     final showTarget = _typeCode == 'SPRAY' || _typeCode == 'ROOT_TREATMENT';
 
-    final dirty = _products.isNotEmpty ||
-        [_targetNote, _notes, _workdays, _rate].any((c) => c.text.trim().isNotEmpty);
+    final dirty = widget.editId != null
+        ? !_editLoading && _sig() != _editSig
+        : _products.isNotEmpty || [_targetNote, _notes, _workdays, _rate].any((c) => c.text.trim().isNotEmpty);
     final manage = canConfirm(ref.watch(currentFarmProvider).role);
 
     return DiscardGuard(
       dirty: dirty && !_saving,
       child: Scaffold(
       appBar: AppBar(
-        title: const Text('Ghi hoạt động'),
+        title: Text(widget.editId == null ? 'Ghi hoạt động' : 'Sửa bản nháp'),
       ),
-      body: ListView(
+      body: _editLoading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           ChipScrollRow(
@@ -343,6 +400,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           ),
           // Nút điền lại lần ghi trước đặt ngay trong form (trước đây là chữ nhỏ trên thanh tiêu đề, ít người thấy):
           // phun thuốc, bón phân thường lặp lại cùng thuốc, cùng liều.
+          if (widget.editId == null)
           Align(
             alignment: AlignmentDirectional.centerStart,
             child: TextButton.icon(

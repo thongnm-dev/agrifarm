@@ -43,12 +43,12 @@ type check struct {
 var checks = []check{
 	{
 		code: "STALE_DRAFTS", severity: "HIGH", title: "Bản nháp lâu chưa xác nhận",
-		action: "Xác nhận hoặc hủy các bản nháp; bản nháp không được tính vào báo cáo.",
+		action: "Chạm vào bản nháp trong Nhật ký, Thu chi hoặc Phiếu nhập kho (Cài đặt) để sửa, xác nhận hoặc hủy; bản nháp không được tính vào báo cáo.",
 		detail: func(n int) string {
 			return fmt.Sprintf("%d bản ghi ở trạng thái nháp quá %d ngày. Báo cáo chi phí, sản lượng chỉ tính bản ghi đã xác nhận nên đang thiếu số liệu.", n, staleDraftDays)
 		},
 		query: `SELECT label FROM (
-			SELECT a.performed_on AS d, 'Công việc ' || at.name || ' ngày ' || to_char(a.performed_on, 'DD/MM/YYYY') AS label
+			SELECT a.performed_on AS d, 'Nhật ký ' || lower(at.name) || ' ngày ' || to_char(a.performed_on, 'DD/MM/YYYY') AS label
 			FROM farm_activities a JOIN activity_types at ON at.id=a.activity_type_id
 			WHERE a.farm_id=$1 AND a.status='DRAFT' AND a.deleted_at IS NULL AND a.performed_on < $2::date - ` + itoa(staleDraftDays) + `
 				AND ($3::uuid IS NULL OR EXISTS (SELECT 1 FROM activity_targets t WHERE t.activity_id=a.id AND t.orchard_id=$3 AND t.deleted_at IS NULL))

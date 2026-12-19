@@ -100,7 +100,8 @@ Future<DateTime?> _pickDate(BuildContext context, DateTime initial, {DateTime? l
 );
 
 Future<void> showCreateCycleDialog(BuildContext context, WidgetRef ref, String orchardId) async {
-  final stages = ref.read(catalogKindProvider('growth_stage')).value ?? const <CatalogEntry>[];
+  final stages = await growthStages(ref);
+  if (!context.mounted) return;
   final now = DateTime.now();
   final name = TextEditingController(text: 'Vụ ${now.year}-${now.year + 1}');
   var start = now;
@@ -164,7 +165,8 @@ Future<void> showCreateCycleDialog(BuildContext context, WidgetRef ref, String o
 }
 
 Future<void> showChangeStageDialog(BuildContext context, WidgetRef ref, CropCycleInfo cycle) async {
-  final stages = ref.read(catalogKindProvider('growth_stage')).value ?? const <CatalogEntry>[];
+  final stages = await growthStages(ref);
+  if (!context.mounted) return;
   final currentIdx = stages.indexWhere((s) => s.code == cycle.currentStageCode);
   CatalogEntry? stage = currentIdx >= 0 && currentIdx + 1 < stages.length ? stages[currentIdx + 1] : null;
   var started = DateTime.now();

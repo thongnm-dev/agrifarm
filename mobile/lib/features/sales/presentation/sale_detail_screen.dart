@@ -1,6 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/record_sheet.dart';
+
 import '../../../app/theme.dart';
 import '../../../core/sync/sync_state.dart';
 import '../../../core/util/formatters.dart';
@@ -56,7 +59,7 @@ class SaleDetailScreen extends ConsumerWidget {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-            FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Lưu')),
+            FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('Lưu')),
           ],
         ),
       ),
@@ -103,14 +106,10 @@ class SaleDetailScreen extends ConsumerWidget {
           const SizedBox(height: 4),
           Wrap(
             spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Chip(
-                label: Text(switch (rec.status) {
-                  'CONFIRMED' => 'Đã xác nhận',
-                  'CANCELLED' => 'Đã hủy',
-                  _ => 'Nháp',
-                }),
-              ),
+              // Nhãn trạng thái, không dùng Chip vì Chip có viền trông như nút bấm được.
+              StatusBadge(status: rec.status),
               if (state != SyncState.synced) PendingSyncLabel(state: state),
             ],
           ),

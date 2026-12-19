@@ -146,7 +146,14 @@ class SeasonReportScreen extends ConsumerWidget {
           ),
         const Divider(),
         _row('Lợi nhuận', formatVnd(sum.profit), bold: true),
-        if (prev != null) ...[
+        // Vụ trước không có số liệu (chưa ghi gì): một dòng ghi chú thay cho bảng "0đ –" vô nghĩa.
+        if (prev != null && _isEmptySeason(prev)) ...[
+          const SizedBox(height: 16),
+          Text(
+            '${prev['crop_cycle_name']} chưa có chi phí, doanh thu hay sản lượng nên chưa so sánh được.',
+            style: const TextStyle(color: AppColors.textSecondary),
+          ),
+        ] else if (prev != null) ...[
           const SizedBox(height: 16),
           Text('So với ${prev['crop_cycle_name']} (${_dateRange(prev)})', style: title),
           const SizedBox(height: 4),
@@ -210,3 +217,6 @@ extension on Widget {
   // Giữ đơn giản: màu thay đổi được thể hiện bằng DefaultTextStyle bao ngoài.
   Widget _withColor(Color color) => DefaultTextStyle.merge(style: TextStyle(color: color), child: this);
 }
+
+bool _isEmptySeason(Map<String, dynamic> s) =>
+    money(s['expense_vnd']) == 0 && money(s['revenue_vnd']) == 0 && money(s['yield_kg']) == 0;

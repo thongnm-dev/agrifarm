@@ -241,7 +241,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
     },
     child: InputDecorator(
       decoration: InputDecoration(labelText: label, suffixIcon: const Icon(Icons.calendar_today)),
-      child: Text(value == null ? 'Chưa đặt' : DateFormat('dd/MM/yyyy').format(value)),
+      child: Text(value == null ? 'Chưa chọn ngày' : DateFormat('dd/MM/yyyy').format(value)),
     ),
   );
 

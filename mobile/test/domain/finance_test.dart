@@ -35,6 +35,9 @@ void main() {
     expect(parseVndInput('0'), isNull);
     expect(compactVnd(48000000), '48 tr');
     expect(compactVnd(25500000), '25,5 tr');
+    // Cùng đơn vị "tr" với các dòng bên cạnh (trước đây ra "-566.666đ" giữa các dòng "113,4 tr").
+    expect(compactVnd(-566666), '-0,6 tr');
+    expect(compactVnd(85000), '85.000đ');
   });
 
   test('tổng thu chi đọc từ server', () {

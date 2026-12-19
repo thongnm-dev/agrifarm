@@ -121,8 +121,9 @@ class FinanceRepository {
     String? orchardName,
     String? description,
     required bool confirm,
+    String? editId,
   }) async {
-    final id = const Uuid().v4();
+    final id = editId ?? const Uuid().v4();
     final body = {
       'id': id,
       'kind': kind,
@@ -135,9 +136,8 @@ class FinanceRepository {
       'confirm': confirm,
     };
     await _db.transaction(() async {
-      await _db
-          .into(_db.ledgerRecords)
-          .insert(
+      await _putLedger(
+            editId,
             db.LedgerRecordsCompanion.insert(
               id: id,
               farmId: farmId,
@@ -153,14 +153,7 @@ class FinanceRepository {
               syncState: Value(SyncState.pending.code),
             ),
           );
-      await _db.enqueue(
-        farmId: farmId,
-        entityType: LedgerKind.financeTxn,
-        entityId: id,
-        operation: OutboxOps.create,
-        path: '/farms/$farmId/finance/transactions',
-        body: body,
-      );
+      await _enqueueLedger(farmId, LedgerKind.financeTxn, id, 'finance/transactions', body, edit: editId != null);
     });
     return id;
   }
@@ -175,8 +168,9 @@ class FinanceRepository {
     required Map<String, double> items,
     String? notes,
     required bool confirm,
+    String? editId,
   }) async {
-    final id = const Uuid().v4();
+    final id = editId ?? const Uuid().v4();
     final total = items.values.fold<double>(0, (s, v) => s + v);
     final body = {
       'id': id,
@@ -190,9 +184,8 @@ class FinanceRepository {
       'confirm': confirm,
     };
     await _db.transaction(() async {
-      await _db
-          .into(_db.ledgerRecords)
-          .insert(
+      await _putLedger(
+            editId,
             db.LedgerRecordsCompanion.insert(
               id: id,
               farmId: farmId,
@@ -207,16 +200,47 @@ class FinanceRepository {
               syncState: Value(SyncState.pending.code),
             ),
           );
-      await _db.enqueue(
-        farmId: farmId,
-        entityType: LedgerKind.harvest,
-        entityId: id,
-        operation: OutboxOps.create,
-        path: '/farms/$farmId/harvests',
-        body: body,
-      );
+      await _enqueueLedger(farmId, LedgerKind.harvest, id, 'harvests', body, edit: editId != null);
     });
     return id;
+  }
+
+  /// Ghi bản mới, hoặc ghi đè bản nháp đang sửa (giữ version server và phiếu bán đã gắn).
+  Future<void> _putLedger(String? editId, db.LedgerRecordsCompanion c) async {
+    if (editId == null) {
+      await _db.into(_db.ledgerRecords).insert(c);
+      return;
+    }
+    final row = await (_db.select(_db.ledgerRecords)..where((t) => t.id.equals(editId))).getSingle();
+    await _db.into(_db.ledgerRecords).insertOnConflictUpdate(c.copyWith(
+          serverVersion: Value(row.serverVersion),
+          saleId: Value(row.saleId),
+          localUpdatedAt: Value(DateTime.now()),
+        ));
+  }
+
+  Future<void> _enqueueLedger(String farmId, String kind, String id, String list, Map<String, dynamic> body,
+      {required bool edit}) async {
+    if (!edit) {
+      await _db.enqueue(
+        farmId: farmId,
+        entityType: kind,
+        entityId: id,
+        operation: OutboxOps.create,
+        path: '/farms/$farmId/$list',
+        body: body,
+      );
+      return;
+    }
+    final row = await (_db.select(_db.ledgerRecords)..where((t) => t.id.equals(id))).getSingle();
+    await _db.enqueueEdit(
+      farmId: farmId,
+      entityType: kind,
+      entityId: id,
+      path: '/farms/$farmId/$list/$id',
+      body: body,
+      baseVersion: row.serverVersion,
+    );
   }
 
   /// Người mua mới (tạo trước phiếu bán trong cùng hàng đợi nên luôn được đẩy trước).
@@ -257,8 +281,9 @@ class FinanceRepository {
     String? depositOn,
     String? notes,
     required bool confirm,
+    String? editId,
   }) async {
-    final id = const Uuid().v4();
+    final id = editId ?? const Uuid().v4();
     final total = lumpSum ? (lumpSumTotal ?? 0) : saleTotal(lines);
     final body = {
       'id': id,
@@ -363,6 +388,46 @@ class FinanceRepository {
       body: const {},
     );
   });
+
+  /// Xác nhận bản nháp thu hoạch hoặc khoản thu/chi (quản lý/chủ); server tính vào tổng khi đồng bộ.
+  Future<void> confirmRecord(String farmId, String kind, String id) =>
+      _recordAction(farmId, kind, id, 'confirm', 'CONFIRMED', const {});
+
+  /// Hủy thu hoạch hoặc khoản thu/chi ghi sai. Bản đã xác nhận cần lý do.
+  Future<void> cancelRecord(String farmId, String kind, String id, {String? reason}) =>
+      _recordAction(farmId, kind, id, 'cancel', 'CANCELLED', {if (reason != null && reason.isNotEmpty) 'reason': reason});
+
+  Future<void> _recordAction(
+    String farmId,
+    String kind,
+    String id,
+    String action,
+    String status,
+    Map<String, dynamic> body,
+  ) {
+    final base = switch (kind) {
+      LedgerKind.harvest => 'harvests',
+      LedgerKind.financeTxn => 'finance/transactions',
+      _ => throw ArgumentError('Không hỗ trợ $kind'),
+    };
+    return _db.transaction(() async {
+      await (_db.update(_db.ledgerRecords)..where((t) => t.id.equals(id))).write(
+        db.LedgerRecordsCompanion(
+          status: Value(status),
+          syncState: Value(SyncState.pending.code),
+          localUpdatedAt: Value(DateTime.now()),
+        ),
+      );
+      await _db.enqueue(
+        farmId: farmId,
+        entityType: kind,
+        entityId: id,
+        operation: 'ACTION',
+        path: '/farms/$farmId/$base/$id/$action',
+        body: body,
+      );
+    });
+  }
 
   // -------------------------------------------------------------------------
   // Dữ liệu từ server

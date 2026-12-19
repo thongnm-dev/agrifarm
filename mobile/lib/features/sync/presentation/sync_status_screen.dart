@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/form_widgets.dart';
+
 import '../../../app/theme.dart';
 import '../../../core/providers.dart';
 import '../../../core/sync/outbox.dart';
@@ -119,7 +121,7 @@ Future<void> _resolve(BuildContext context, WidgetRef ref, int seq, String actio
       content: const Text('Thay đổi trên máy sẽ bị bỏ và không gửi lên máy chủ nữa.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Đồng ý')),
+        FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('Đồng ý')),
       ],
     ),
   );

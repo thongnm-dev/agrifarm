@@ -13,6 +13,7 @@ import '../data/finance_repository.dart';
 import '../domain/finance.dart';
 import 'finance_providers.dart';
 import 'finance_widgets.dart';
+import 'ledger_sheet.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
 
 enum _Tab { all, income, expense }
@@ -186,10 +187,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
               itemCount: rows.length,
               itemBuilder: (context, i) {
                 final r = rows[i];
-                return LedgerTile(
-                  record: r,
-                  onTap: r.kind == LedgerKind.sale ? () => context.push('/sales/${r.id}') : null,
-                );
+                return LedgerTile(record: r, onTap: () => openLedgerRecord(context, ref, r));
               },
             ),
           ),

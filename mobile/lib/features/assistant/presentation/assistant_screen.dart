@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/form_widgets.dart';
+
 import '../../../app/theme.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
@@ -88,7 +90,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Để sau')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Đồng ý và bật')),
+            FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(c, true), child: const Text('Đồng ý và bật')),
           ],
         ),
       );

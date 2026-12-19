@@ -10,10 +10,11 @@ import 'finance_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/one_line_label.dart';
 
-/// "48.000.000" → "48 tr"; số nhỏ giữ nguyên.
+/// "48.000.000" → "48 tr", "566.666" → "0,6 tr"; dưới 100 nghìn giữ nguyên.
+/// Từ 100 nghìn đã đổi sang "tr" để các dòng cạnh nhau (vd. lợi nhuận/ha các vườn) cùng một đơn vị.
 String compactVnd(double v) {
   if (v.abs() >= 1e9) return '${formatNumber((v / 1e8).round() / 10)} tỷ';
-  if (v.abs() >= 1e6) return '${formatNumber((v / 1e5).round() / 10)} tr';
+  if (v.abs() >= 1e5) return '${formatNumber((v / 1e5).round() / 10)} tr';
   return formatVnd(v);
 }
 

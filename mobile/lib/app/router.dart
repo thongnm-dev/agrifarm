@@ -8,7 +8,9 @@ import '../features/activity/presentation/activity_list.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/inventory/presentation/duplicate_products_screen.dart';
 import '../features/inventory/presentation/purchase_form_screen.dart';
+import '../features/inventory/presentation/purchases_screen.dart';
 import '../features/inventory/presentation/order_screens.dart';
+import '../features/inventory/presentation/product_movements_screen.dart';
 import '../features/inventory/presentation/stock_screen.dart';
 import '../features/inventory/presentation/warehouse_screens.dart';
 import '../features/auth/presentation/auth_controller.dart';
@@ -22,6 +24,7 @@ import '../features/assistant/presentation/assistant_screen.dart';
 import '../features/finance/presentation/season_screens.dart';
 import '../features/finance/presentation/transaction_form_screen.dart';
 import '../features/harvest/presentation/harvest_form_screen.dart';
+import '../features/harvest/presentation/harvest_list_screen.dart';
 import '../features/iot/presentation/device_screens.dart';
 import '../features/iot/presentation/iot_screen.dart';
 import '../features/iot/presentation/sensor_screens.dart';
@@ -106,12 +109,20 @@ final routerProvider = Provider<GoRouter>((ref) {
           taskId: s.uri.queryParameters['task'],
         ),
       ),
+      GoRoute(
+        path: '/activities/:id/edit',
+        builder: (_, s) => ActivityFormScreen(editId: s.pathParameters['id']),
+      ),
       GoRoute(path: '/activities', builder: (_, _) => const ActivityLogScreen()),
       GoRoute(
         path: '/orchards/:id/activities',
         builder: (_, s) => ActivityLogScreen(orchardId: s.pathParameters['id'], title: 'Nhật ký vườn'),
       ),
       GoRoute(path: '/stock', builder: (_, _) => const StockScreen()),
+      GoRoute(
+        path: '/stock/products/:id',
+        builder: (_, s) => ProductMovementsScreen(productId: s.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/stock/lots',
         builder: (_, s) => LotsScreen(expiringOnly: s.uri.queryParameters['expiring'] == '1'),
@@ -122,6 +133,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/purchase-orders/:id',
         builder: (_, s) => PurchaseOrderDetailScreen(orderId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/finance/:id/edit',
+        builder: (_, s) => TransactionFormScreen(editId: s.pathParameters['id']),
       ),
       GoRoute(
         path: '/finance/new',
@@ -158,6 +173,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => PartyLedgerScreen(side: s.pathParameters['side']!, partyId: s.pathParameters['partyId']!),
       ),
       GoRoute(
+        path: '/harvests',
+        builder: (_, s) => HarvestListScreen(orchardId: s.uri.queryParameters['orchard']),
+      ),
+      GoRoute(
+        path: '/harvests/:id/edit',
+        builder: (_, s) => HarvestFormScreen(editId: s.pathParameters['id']),
+      ),
+      GoRoute(
         path: '/harvests/new',
         builder: (_, s) => HarvestFormScreen(orchardId: s.uri.queryParameters['orchard']),
       ),
@@ -167,6 +190,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             SaleFormScreen(orchardId: s.uri.queryParameters['orchard'], harvestId: s.uri.queryParameters['harvest']),
       ),
       GoRoute(path: '/sales/:id', builder: (_, s) => SaleDetailScreen(saleId: s.pathParameters['id']!)),
+      GoRoute(
+        path: '/purchases',
+        builder: (_, s) => PurchasesScreen(draftsOnly: s.uri.queryParameters['drafts'] == '1'),
+      ),
       GoRoute(
         path: '/purchases/new',
         builder: (_, s) => PurchaseFormScreen(openingBalance: s.uri.queryParameters['opening'] == '1'),

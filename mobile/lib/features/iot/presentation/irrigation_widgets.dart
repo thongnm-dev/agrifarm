@@ -341,8 +341,7 @@ class IrrigationSection extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(4, 16, 0, 4),
         child: Row(children: [
           const Expanded(
-            child: Text('TƯỚI',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary, letterSpacing: 0.5)),
+            child: Text('Tưới', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
           if (list.canControl && anyRunning && !c.stale)
             TextButton.icon(

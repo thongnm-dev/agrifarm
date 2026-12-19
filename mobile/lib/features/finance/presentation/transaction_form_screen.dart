@@ -1,8 +1,11 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/providers.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/util/vnd_input_formatter.dart';
 import '../../../core/widgets/form_widgets.dart';
@@ -25,9 +28,12 @@ double? parseVndInput(String raw) {
 
 /// WF-19 Ghi khoản thu/chi. Không có hạng mục phân bón/thuốc: vật tư đi qua Nhập kho.
 class TransactionFormScreen extends ConsumerStatefulWidget {
-  const TransactionFormScreen({super.key, this.orchardId, this.income = false});
+  const TransactionFormScreen({super.key, this.orchardId, this.income = false, this.editId});
   final String? orchardId;
   final bool income;
+
+  /// Sửa bản nháp thu/chi đã lưu.
+  final String? editId;
 
   @override
   ConsumerState<TransactionFormScreen> createState() => _TransactionFormScreenState();
@@ -44,6 +50,39 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   bool _saving = false;
   String? _amountError;
   String? _categoryError;
+  late bool _editLoading = widget.editId != null;
+  String? _editSig;
+
+  String _sig() => [_kind, _category, _orchardId, isoDate(_occurred), _paid, _amount.text, _note.text.trim()].join('|');
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.editId != null) _loadEdit(widget.editId!);
+  }
+
+  Future<void> _loadEdit(String id) async {
+    final db = ref.read(databaseProvider);
+    final row = await (db.select(db.ledgerRecords)..where((t) => t.id.equals(id))).getSingleOrNull();
+    if (!mounted) return;
+    if (row == null) {
+      context.pop();
+      return;
+    }
+    final data = jsonDecode(row.data) as Map<String, dynamic>;
+    setState(() {
+      _kind = data['kind'] as String? ?? (row.direction == 'IN' ? 'REVENUE' : 'EXPENSE');
+      _category = data['category'] as String?;
+      _orchardId = data['orchard_id'] as String? ?? row.orchardId;
+      _occurred = DateTime.tryParse(row.occurredOn) ?? _occurred;
+      final paid = data['paid_on'] as String?;
+      _paid = paid == null ? null : DateTime.tryParse(paid);
+      _amount.text = formatVndInput(num.tryParse('${data['amount_vnd'] ?? row.amount}') ?? 0);
+      _note.text = data['description'] as String? ?? '';
+      _editLoading = false;
+      _editSig = _sig();
+    });
+  }
 
   @override
   void dispose() {
@@ -83,8 +122,14 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           orchardName: orchards.where((o) => o.id == _orchardId).firstOrNull?.name,
           description: _note.text.trim().isEmpty ? null : _note.text.trim(),
           confirm: confirm,
+          editId: widget.editId,
         );
     if (!mounted) return;
+    if (widget.editId != null) {
+      showSnack(context, confirm ? 'Đã lưu và xác nhận' : 'Đã lưu thay đổi', success: true);
+      context.pop();
+      return;
+    }
     showSnack(context, confirm ? 'Đã lưu khoản ${_kind == 'EXPENSE' ? 'chi' : 'thu'}' : 'Đã lưu nháp', success: true);
     context.pop();
   }
@@ -96,12 +141,16 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
     final cats = financeCategories.where((c) => c.kind == _kind).toList();
     final confirmAllowed = canConfirm(farm.role);
-    final dirty = _amount.text.trim().isNotEmpty || _note.text.trim().isNotEmpty;
+    final dirty = widget.editId != null
+        ? !_editLoading && _sig() != _editSig
+        : _amount.text.trim().isNotEmpty || _note.text.trim().isNotEmpty;
     return DiscardGuard(
       dirty: dirty && !_saving,
       child: Scaffold(
-      appBar: AppBar(title: const Text('Ghi khoản thu/chi')),
-      body: ListView(
+      appBar: AppBar(title: Text(widget.editId == null ? 'Ghi khoản thu/chi' : 'Sửa bản nháp thu/chi')),
+      body: _editLoading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           SegmentedButton<String>(
@@ -191,10 +240,15 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             onChanged: (v) => setState(() => _orchardId = v),
             child: Column(
               children: [
-                const RadioListTile<String?>(
+                RadioListTile<String?>(
                   value: null,
-                  title: Text('Chung cả trang trại'),
-                  subtitle: Text('Ví dụ: tiền điện, xăng xe. App tự chia cho các vườn'),
+                  title: const Text('Chung cả trang trại'),
+                  // Gợi ý theo loại: ví dụ tiền điện, xăng xe chỉ đúng với khoản chi.
+                  subtitle: Text(
+                    _kind == 'EXPENSE'
+                        ? 'Ví dụ: tiền điện, xăng xe. App tự chia cho các vườn'
+                        : 'Khoản thu không riêng vườn nào, ví dụ tiền hỗ trợ, cho thuê máy',
+                  ),
                 ),
                 for (final o in orchards) RadioListTile<String?>(value: o.id, title: Text(o.name)),
               ],

@@ -77,6 +77,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final area = inScope.fold<double>(0, (sum, o) => sum + (double.tryParse(o.areaHa ?? '') ?? 0));
     final trees = inScope.fold<int>(0, (sum, o) => sum + o.treeCount);
     final cycles = ref.watch(openCyclesProvider).value ?? const <String, CropCycleInfo>{};
+    bool hasStage(Orchard o) => cycles[o.id]?.currentStageName != null;
+    final staged = inScope.where(hasStage).toList();
+    final unstaged = inScope.where((o) => !hasStage(o)).toList();
     final localRecent = ref.watch(activitiesProvider((orchardId: scope, typeCode: null, limit: 5))).value ?? const [];
     final dash = ref.watch(dashboardDataProvider((orchardId: scope, chart: _chart)));
     final data = dash.value;
@@ -202,9 +205,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           const SizedBox(height: 12),
           Text('Giai đoạn hiện tại', style: title),
           const SizedBox(height: 4),
+          // Vườn chưa ghi giai đoạn gom thành một dòng nhắc: trước đây mỗi vườn một dòng
+          // "Chưa ghi giai đoạn", chiếm nửa màn hình mà không có thông tin.
           CollapsibleRows(
             children: [
-              for (final o in inScope)
+              for (final o in staged)
                 AppTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
@@ -216,6 +221,40 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
             ],
           ),
+          if (unstaged.length == 1)
+            AppTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.spa_outlined, color: AppColors.textSecondary),
+              title: Text(unstaged.first.name),
+              subtitle: Text(_stageLine(cycles[unstaged.first.id])),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/orchards/${unstaged.first.id}'),
+            )
+          else if (unstaged.length > 1)
+            AppTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.edit_calendar_outlined, color: AppColors.warning),
+              title: Text(
+                staged.isEmpty ? 'Chưa vườn nào ghi giai đoạn' : '${unstaged.length} vườn chưa ghi giai đoạn',
+              ),
+              subtitle: Text(
+                unstaged.map((o) => o.name).join(', '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.go('/orchards'),
+            ),
+          if (unstaged.length > 1)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 4),
+              child: Text(
+                'Mở từng vườn, bấm "Chuyển giai đoạn" để ghi cây đang ở giai đoạn nào.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              ),
+            ),
           if (orchards.isEmpty && canConfirm(farm.role))
             AppTile(
               leading: const Icon(Icons.add_circle_outline, color: AppColors.primary),
