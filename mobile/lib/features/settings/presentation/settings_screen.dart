@@ -9,6 +9,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../farm/domain/farm.dart';
 import '../../finance/domain/finance.dart';
 import '../../members/presentation/invitations_card.dart';
+import '../data/simple_mode.dart';
 import '../../../core/widgets/app_tile.dart';
 
 /// WF-17 Cài đặt (tab 5). Nhóm "Kho và danh mục" thêm cùng module kho.
@@ -76,10 +77,27 @@ class SettingsScreen extends ConsumerWidget {
     final user = auth is SignedIn ? auth : null;
     final farm = ref.watch(currentFarmProvider);
     final manage = canConfirm(farm.role);
+    final simple = ref.watch(simpleModeProvider).value ?? false;
     return ListView(
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
         const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: InvitationsCard()),
+        // Đặt đầu màn để người nhà dễ tìm khi cài app cho người lớn tuổi.
+        const _Header('Hiển thị'),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Card(
+            child: SwitchListTile(
+              secondary: const Icon(Icons.accessibility_new),
+              title: const Text('Chế độ đơn giản'),
+              subtitle: const Text('Chữ to hơn, chỉ giữ việc cần làm, nhật ký vườn, tưới và nút Ghi nhận. '
+                  'Ẩn thu chi, báo cáo và kho. Chỉ áp dụng trên máy này.'),
+              isThreeLine: true,
+              value: simple,
+              onChanged: (v) => setSimpleMode(ref, v),
+            ),
+          ),
+        ),
         const _Header('Quản lý trang trại'),
         AppTile(
           margin: AppTile.inset,
@@ -96,6 +114,7 @@ class SettingsScreen extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/settings/members'),
         ),
+        if (!simple)
         AppTile(
           margin: AppTile.inset,
           leading: const Icon(Icons.description_outlined),
@@ -103,7 +122,7 @@ class SettingsScreen extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/settings/diary-export'),
         ),
-        if (canSeeMoney(farm.role))
+        if (canSeeMoney(farm.role) && !simple)
           AppTile(
             margin: AppTile.inset,
             leading: const Icon(Icons.pie_chart_outline),
@@ -111,7 +130,7 @@ class SettingsScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/settings/allocation'),
           ),
-        if (canManageFarm(farm.role))
+        if (canManageFarm(farm.role) && !simple)
           AppTile(
             margin: AppTile.inset,
             leading: const Icon(Icons.merge_type),
@@ -119,6 +138,7 @@ class SettingsScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/settings/duplicates'),
           ),
+        if (!simple) ...[
         const _Header('Kho và danh mục'),
         AppTile(
           margin: AppTile.inset,
@@ -161,10 +181,11 @@ class SettingsScreen extends ConsumerWidget {
         AppTile(
           margin: AppTile.inset,
           leading: const Icon(Icons.playlist_add),
-          title: const Text('Vật tư đang có (tồn đầu kỳ)'),
+          title: const Text('Thuốc, phân đang có sẵn'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/purchases/new?opening=1'),
         ),
+        ],
         const _Header('Ứng dụng'),
         ListTile(
           leading: const Icon(Icons.person_outline),

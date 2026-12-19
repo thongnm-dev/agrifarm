@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../settings/data/simple_mode.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -47,7 +48,7 @@ class OrchardDetailScreen extends ConsumerWidget {
       ),
       floatingActionButton: canWrite(role)
           ? FloatingActionButton.extended(
-              onPressed: () => showQuickActions(context, orchardId: orchardId, role: role),
+              onPressed: () => showQuickActions(context, orchardId: orchardId, role: role, simple: ref.watch(simpleModeProvider).value ?? false),
               icon: const Icon(Icons.add),
               label: const Text('Ghi nhận'),
             )

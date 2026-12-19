@@ -10,6 +10,7 @@ import '../../../core/network/api_exception.dart';
 import '../../../core/providers.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/quick_date_field.dart';
 import '../../dashboard/presentation/dashboard_screen.dart' show dashboardScopeProvider;
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
@@ -122,7 +123,11 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
           confirm: confirm,
         );
     if (!mounted) return;
-    _snack(confirm ? 'Đã lưu và xác nhận thu hoạch' : 'Đã lưu nháp');
+    showSnack(
+      context,
+      confirm ? 'Đã lưu thu hoạch' : canConfirm(farm.role) ? 'Đã lưu nháp thu hoạch' : 'Đã lưu thu hoạch, chờ chủ vườn duyệt',
+      success: true,
+    );
     if (thenSell) {
       context.pushReplacement('/sales/new?orchard=$_orchardId&harvest=$id');
     } else {
@@ -173,41 +178,22 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
             }),
           ),
           const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: InkWell(
-                  onTap: () async {
-                    final d = await showDatePicker(
-                      context: context,
-                      initialDate: _date,
-                      firstDate: DateTime(2015),
-                      lastDate: DateTime.now(),
-                    );
-                    if (d != null) setState(() => _date = d);
-                  },
-                  child: InputDecorator(
-                    decoration: const InputDecoration(labelText: 'Ngày thu hoạch'),
-                    child: Text(formatDate(isoDate(_date))),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: DropdownButtonFormField<String?>(
-                  isExpanded: true,
-                  key: ValueKey(_orchardId),
-                  initialValue: _blockId,
-                  decoration: const InputDecoration(labelText: 'Khu vực'),
-                  items: [
-                    const DropdownMenuItem(value: null, child: Text('Cả vườn')),
-                    for (final b in blocks) DropdownMenuItem(value: b.id, child: Text(b.name)),
-                  ],
-                  onChanged: (v) => setState(() => _blockId = v),
-                ),
-              ),
-            ],
-          ),
+          QuickDateField(label: 'Ngày hái', value: _date, onChanged: (d) => setState(() => _date = d)),
+          // Chỉ hỏi khu vực khi vườn có chia khu; vườn không chia thì mặc định cả vườn, bớt một ô phải hiểu.
+          if (blocks.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String?>(
+              isExpanded: true,
+              key: ValueKey(_orchardId),
+              initialValue: _blockId,
+              decoration: const InputDecoration(labelText: 'Hái ở khu nào'),
+              items: [
+                const DropdownMenuItem(value: null, child: Text('Cả vườn')),
+                for (final b in blocks) DropdownMenuItem(value: b.id, child: Text(b.name)),
+              ],
+              onChanged: (v) => setState(() => _blockId = v),
+            ),
+          ],
           const SizedBox(height: 12),
           if (warnings != null)
             ...warnings.when(
@@ -281,19 +267,17 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
             ? TextButton.icon(
                 onPressed: _saving ? null : () => _save(confirm: true, thenSell: true),
                 icon: const Icon(Icons.storefront),
-                label: const Text('Xác nhận và tạo phiếu bán'),
+                label: const Text('Lưu và bán luôn'),
               )
             : null,
+        // Chủ/quản lý: "Lưu" là nút chính (tính ngay), "Lưu nháp" để xem lại sau.
+        // Công nhân chỉ có một nút "Lưu": bản ghi vào dạng nháp chờ chủ vườn duyệt.
         children: [
-          OutlinedButton(
-            onPressed: _saving ? null : () => _save(confirm: false),
-            child: const Text('Lưu nháp'),
-          ),
-          if (confirmAllowed)
-            FilledButton(
-              onPressed: _saving ? null : () => _save(confirm: true),
-              child: const Text('Xác nhận'),
-            ),
+          if (confirmAllowed) ...[
+            OutlinedButton(onPressed: _saving ? null : () => _save(confirm: false), child: const Text('Lưu nháp')),
+            FilledButton(onPressed: _saving ? null : () => _save(confirm: true), child: const Text('Lưu')),
+          ] else
+            FilledButton(onPressed: _saving ? null : () => _save(confirm: false), child: const Text('Lưu')),
         ],
       ),
       ),

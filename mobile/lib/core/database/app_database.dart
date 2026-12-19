@@ -273,10 +273,15 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
-  /// Xóa toàn bộ dữ liệu trên máy khi đăng xuất.
+  /// Xóa toàn bộ dữ liệu trên máy khi đăng xuất, trừ tùy chọn hiển thị của máy
+  /// (chế độ đơn giản): người dùng đăng nhập lại không phải bật lại.
   Future<void> clearAll() => transaction(() async {
     for (final table in allTables) {
-      await delete(table).go();
+      if (table == cachedResponses) {
+        await (delete(cachedResponses)..where((t) => t.key.like('ui:%').not())).go();
+      } else {
+        await delete(table).go();
+      }
     }
   });
 }

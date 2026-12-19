@@ -164,7 +164,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
                     child: DropdownButtonFormField<String>(
                   isExpanded: true,
                       initialValue: unit.id,
-                      items: [for (final u in units) DropdownMenuItem(value: u.id, child: Text(u.code))],
+                      items: [for (final u in units) DropdownMenuItem(value: u.id, child: Text(unitLabel(u.code)))],
                       onChanged: (v) => setLocal(() => unit = units.firstWhere((u) => u.id == v)),
                     ),
                   ),
@@ -174,7 +174,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
                 controller: price,
                 keyboardType: TextInputType.number,
                 inputFormatters: const [VndInputFormatter()],
-                decoration: InputDecoration(labelText: 'Đơn giá dự kiến', suffixText: 'đ/${unit.code}'),
+                decoration: InputDecoration(labelText: 'Đơn giá dự kiến', suffixText: 'đ/${unitLabel(unit.code)}'),
               ),
             ],
           ),
@@ -286,7 +286,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
                 title: Text(_lines[i].productName, style: const TextStyle(fontWeight: FontWeight.w700)),
-                subtitle: Text('${formatQty(_lines[i].quantity)} ${_lines[i].unitCode} × ${formatVnd(_lines[i].unitPrice)}'),
+                subtitle: Text('${formatQty(_lines[i].quantity)} ${unitLabel(_lines[i].unitCode)} × ${formatVnd(_lines[i].unitPrice)}'),
                 trailing: IconButton(onPressed: () => setState(() => _lines.removeAt(i)), icon: const Icon(Icons.delete_outline)),
               ),
             ),
@@ -370,7 +370,7 @@ class PurchaseOrderDetailScreen extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   title: Text(it['product_name'] as String? ?? ''),
                   subtitle: Text(
-                    'Đặt ${formatQty(qtyOf(it['quantity']))} ${it['unit_code']} × ${formatVnd(money(it['unit_price']))}'
+                    'Đặt ${formatQty(qtyOf(it['quantity']))} ${unitLabel(it['unit_code'] as String?)} × ${formatVnd(money(it['unit_price']))}'
                     '${qtyOf(it['remaining_quantity']) > 0 && status != 'DRAFT' ? ' · còn ${formatQty(qtyOf(it['remaining_quantity']))}' : ''}',
                   ),
                   trailing: Text(formatVnd(money(it['amount_vnd']))),
@@ -428,7 +428,7 @@ Future<void> showReceiveDialog(BuildContext context, WidgetRef ref, Map<String, 
                 TextField(
                   controller: ctrls[it['id']],
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(labelText: it['product_name'] as String?, suffixText: it['unit_code'] as String?),
+                  decoration: InputDecoration(labelText: it['product_name'] as String?, suffixText: unitLabel(it['unit_code'] as String?)),
                 ),
               InkWell(
                 onTap: () async {

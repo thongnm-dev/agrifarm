@@ -48,9 +48,15 @@ ThemeData buildTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
   );
-  final text = base.textTheme.apply(
+  // Chữ thân lớn hơn mặc định Material một bậc (14→15, 12→13): người dùng chính là nông dân lớn tuổi,
+  // đọc ngoài nắng; dòng phụ của danh sách và chữ mô tả dùng các cỡ này.
+  final applied = base.textTheme.apply(
     bodyColor: AppColors.textPrimary,
     displayColor: AppColors.textPrimary,
+  );
+  final text = applied.copyWith(
+    bodyMedium: applied.bodyMedium?.copyWith(fontSize: 15),
+    bodySmall: applied.bodySmall?.copyWith(fontSize: 13),
   );
   return base.copyWith(
     textTheme: text,

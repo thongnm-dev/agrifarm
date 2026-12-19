@@ -30,4 +30,26 @@ void main() {
       }
     });
   }
+
+  testWidgets('chế độ đơn giản: chỉ còn nhóm Nhật ký vườn', (t) async {
+    await t.pumpWidget(MaterialApp(
+      theme: buildTheme(),
+      home: Builder(
+        builder: (context) => Scaffold(
+          body: Center(
+            child: TextButton(
+              onPressed: () => showQuickActions(context, role: 'OWNER', simple: true),
+              child: const Text('mở'),
+            ),
+          ),
+        ),
+      ),
+    ));
+    await t.tap(find.text('mở'));
+    await t.pumpAndSettle();
+    expect(find.text('Phun thuốc'), findsOneWidget);
+    expect(find.text('Thu hoạch'), findsOneWidget);
+    expect(find.text('Phiếu bán'), findsNothing);
+    expect(find.text('Nhập kho'), findsNothing);
+  });
 }

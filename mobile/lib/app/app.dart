@@ -7,6 +7,7 @@ import '../core/sync/sync_providers.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/finance/domain/finance.dart';
+import '../features/settings/data/simple_mode.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -72,6 +73,15 @@ class _AgriFarmAppState extends ConsumerState<AgriFarmApp>
       locale: const Locale('vi'),
       supportedLocales: const [Locale('vi'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
+      // Chế độ đơn giản: chữ to thêm một bậc so với cỡ chữ người dùng đặt trong máy.
+      builder: (context, child) {
+        if (!(ref.watch(simpleModeProvider).value ?? false)) return child!;
+        final mq = MediaQuery.of(context);
+        return MediaQuery(
+          data: mq.copyWith(textScaler: TextScaler.linear(mq.textScaler.scale(1) * simpleModeTextBoost)),
+          child: child!,
+        );
+      },
     );
   }
 }
