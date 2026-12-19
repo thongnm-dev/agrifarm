@@ -83,8 +83,8 @@ void main() {
         overrides: [weatherOverviewProvider.overrideWith((ref) async => Cached(ov, DateTime.now()))]));
     await tester.pumpAndSettle();
     expect(find.text('Vườn A'), findsOneWidget);
-    expect(find.text('Có mây · Mưa 40% trong 6 giờ tới'), findsOneWidget);
-    expect(find.text('31°'), findsOneWidget);
+    expect(find.text(' 40%'), findsOneWidget); // dòng gọn: khả năng mưa cao nhất trong 6 giờ tới
+    expect(find.text('31°'), findsNWidgets(2)); // vườn có cảnh báo vẫn hiện nhiệt độ
     expect(find.text('Gió 25 km/h lúc 10h. Cân nhắc dời lịch phun thuốc.'), findsOneWidget);
     expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
     expect(find.text('1 vườn chưa có vị trí GPS'), findsOneWidget);

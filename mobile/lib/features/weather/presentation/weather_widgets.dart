@@ -41,46 +41,35 @@ class FarmWeatherCard extends ConsumerWidget {
                 if (data.stale || located.any((i) => i.stale)) const Text('Bản cũ', style: _muted),
               ]),
             ),
-            for (final i in located)
-              AppTile(
-                margin: AppTile.inset,
-                dense: true,
-                leading: Icon(
-                  i.current == null ? Icons.cloud_off : weatherCodeInfo(i.current!.code).icon,
-                  color: AppColors.primary,
-                ),
-                title: Text(i.orchardName),
-                subtitle: Text(_line(i, ov.horizonHours)),
-                trailing: i.advisories.isEmpty
-                    ? (i.current == null ? null : Text(formatTemp(i.current!.tempC),
-                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)))
-                    : const Icon(Icons.warning_amber_rounded, color: AppColors.warning),
-                onTap: () => context.push('/weather?orchard=${i.orchardId}'),
-              ),
+            // Gọn mỗi vườn một dòng (chạm để xem chi tiết); cảnh báo phun thuốc vẫn hiện thành dòng phụ.
+            for (final i in located) _CompactWeatherRow(item: i),
             if (missing > 0)
-              AppTile(
-                margin: AppTile.inset,
-                dense: true,
-                leading: const Icon(Icons.location_off_outlined, color: AppColors.textSecondary),
-                title: Text(located.isEmpty
-                    ? 'Thêm vị trí GPS cho vườn để xem dự báo thời tiết'
-                    : '$missing vườn chưa có vị trí GPS'),
-                trailing: canConfirm(farm.role) ? const Icon(Icons.chevron_right) : null,
+              InkWell(
                 onTap: canConfirm(farm.role) ? () => context.go('/orchards') : null,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Row(children: [
+                      const Icon(Icons.location_off_outlined, size: 20, color: AppColors.textSecondary),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          located.isEmpty
+                              ? 'Thêm vị trí GPS cho vườn để xem dự báo thời tiết'
+                              : '$missing vườn chưa có vị trí GPS',
+                          style: const TextStyle(color: AppColors.textSecondary),
+                        ),
+                      ),
+                      if (canConfirm(farm.role)) const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                    ]),
+                  ),
+                ),
               ),
           ]),
         ),
       ),
     );
-  }
-
-  static String _line(WeatherSummary i, int horizon) {
-    if (i.unavailable || i.current == null) return 'Chưa lấy được dự báo';
-    if (i.advisories.isNotEmpty) return i.advisories.first.message;
-    return [
-      weatherCodeInfo(i.current!.code).label,
-      if (i.rainProbMaxPct != null) 'Mưa ${i.rainProbMaxPct!.round()}% trong $horizon giờ tới',
-    ].join(' · ');
   }
 }
 
@@ -184,4 +173,48 @@ class AdvisoryBanner extends StatelessWidget {
           Expanded(child: Text(advisory.message)),
         ]),
       );
+}
+
+/// Một dòng thời tiết của vườn trên Tổng quan: biểu tượng, tên vườn, khả năng mưa, nhiệt độ.
+class _CompactWeatherRow extends StatelessWidget {
+  const _CompactWeatherRow({required this.item});
+  final WeatherSummary item;
+
+  @override
+  Widget build(BuildContext context) {
+    final i = item;
+    final cur = i.current;
+    final advisory = i.advisories.firstOrNull?.message;
+    return InkWell(
+      onTap: () => context.push('/weather?orchard=${i.orchardId}'),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+          child: Row(children: [
+            Icon(cur == null ? Icons.cloud_off : weatherCodeInfo(cur.code).icon, size: 22, color: AppColors.primary),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                Text(i.orchardName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
+                if (advisory != null)
+                  Text(advisory, style: const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w600, fontSize: 13))
+                else if (i.unavailable || cur == null)
+                  const Text('Chưa lấy được dự báo', style: _muted),
+              ]),
+            ),
+            if (advisory != null) const Icon(Icons.warning_amber_rounded, color: AppColors.warning),
+            if (advisory == null && i.rainProbMaxPct != null) ...[
+              const Icon(Icons.water_drop_outlined, size: 16, color: AppColors.textSecondary),
+              Text(' ${i.rainProbMaxPct!.round()}%', style: const TextStyle(color: AppColors.textSecondary)),
+            ],
+            if (cur != null) ...[
+              const SizedBox(width: 12),
+              Text(formatTemp(cur.tempC), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            ],
+          ]),
+        ),
+      ),
+    );
+  }
 }

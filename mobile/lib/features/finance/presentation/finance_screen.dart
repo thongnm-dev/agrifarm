@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/sync/sync_actions.dart';
+import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
@@ -93,6 +94,33 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                     onDrafts: () => context.push('/activities'),
                   ),
           ),
+          const SizedBox(height: 12),
+          // Lối vào báo cáo, công nợ và trợ lý tách riêng khỏi bộ lọc Thu/Chi của danh sách bên dưới.
+          AppTile(
+            leading: const Icon(Icons.bar_chart),
+            title: const Text('Báo cáo'),
+            subtitle: const Text('Tổng hợp, chi tiết, so sánh mùa vụ, xu hướng'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push(Uri(path: '/reports', queryParameters: {'orchard': ?_orchardId}).toString()),
+          ),
+          AppTile(
+            leading: const Icon(Icons.account_balance_wallet_outlined),
+            title: const Text('Công nợ'),
+            subtitle: const Text('Người mua còn nợ, nợ nhà cung cấp'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/ledgers'),
+          ),
+          AppTile(
+            leading: const Icon(Icons.auto_awesome_outlined),
+            title: const Text('Trợ lý rà soát dữ liệu'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/assistant'),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Khoản thu chi và phiếu bán',
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           Wrap(
             spacing: 8,
@@ -107,36 +135,6 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                   selected: _tab == t,
                   onSelected: (_) => setState(() => _tab = t),
                 ),
-              ActionChip(
-                avatar: const Icon(Icons.bar_chart, size: 18),
-                label: const Text('Báo cáo'),
-                onPressed: () => context.push('/finance/report'),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.analytics_outlined, size: 18),
-                label: const Text('Báo cáo mở rộng'),
-                onPressed: () => context.push('/finance/extended'),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.insights_outlined, size: 18),
-                label: const Text('So sánh mùa vụ'),
-                onPressed: () => context.push('/analytics/seasons'),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.show_chart, size: 18),
-                label: const Text('Xu hướng'),
-                onPressed: () => context.push('/analytics/trends'),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.auto_awesome_outlined, size: 18),
-                label: const Text('Trợ lý AI'),
-                onPressed: () => context.push('/assistant'),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
-                label: const Text('Công nợ'),
-                onPressed: () => context.push('/ledgers'),
-              ),
             ],
           ),
           const SizedBox(height: 8),

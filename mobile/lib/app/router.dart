@@ -17,11 +17,8 @@ import '../features/auth/presentation/register_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/finance/presentation/allocation_screen.dart';
 import '../features/finance/presentation/finance_screen.dart';
-import '../features/finance/presentation/extended_report_screen.dart';
-import '../features/finance/presentation/season_analytics_screen.dart';
-import '../features/finance/presentation/trends_screen.dart';
+import '../features/finance/presentation/reports_screen.dart';
 import '../features/assistant/presentation/assistant_screen.dart';
-import '../features/finance/presentation/report_screen.dart';
 import '../features/finance/presentation/season_screens.dart';
 import '../features/finance/presentation/transaction_form_screen.dart';
 import '../features/harvest/presentation/harvest_form_screen.dart';
@@ -133,15 +130,23 @@ final routerProvider = Provider<GoRouter>((ref) {
           income: s.uri.queryParameters['income'] == '1',
         ),
       ),
-      GoRoute(path: '/finance/report', builder: (_, _) => const FinanceReportScreen()),
-      GoRoute(path: '/finance/extended', builder: (_, _) => const ExtendedReportScreen()),
+      GoRoute(
+        path: '/reports',
+        builder: (_, s) => ReportsScreen(
+          initialTab: ReportTab.parse(s.uri.queryParameters['tab']),
+          orchardId: s.uri.queryParameters['orchard'],
+        ),
+      ),
+      // Đường dẫn cũ của 4 màn báo cáo, nay là các tab của /reports.
+      GoRoute(path: '/finance/report', redirect: (_, _) => '/reports'),
+      GoRoute(path: '/finance/extended', redirect: (_, _) => '/reports?tab=detail'),
       GoRoute(
         path: '/analytics/seasons',
-        builder: (_, s) => SeasonAnalyticsScreen(orchardId: s.uri.queryParameters['orchard']),
+        redirect: (_, s) => Uri(path: '/reports', queryParameters: {'tab': 'seasons', ...s.uri.queryParameters}).toString(),
       ),
       GoRoute(
         path: '/analytics/trends',
-        builder: (_, s) => TrendsScreen(orchardId: s.uri.queryParameters['orchard']),
+        redirect: (_, s) => Uri(path: '/reports', queryParameters: {'tab': 'trends', ...s.uri.queryParameters}).toString(),
       ),
       GoRoute(path: '/assistant', builder: (_, _) => const AssistantScreen()),
       GoRoute(

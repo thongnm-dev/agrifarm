@@ -3,8 +3,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
-import '../../orchard/domain/orchard.dart';
-import '../../orchard/presentation/orchard_providers.dart';
 import '../domain/finance.dart';
 import 'charts.dart';
 import 'finance_providers.dart';
@@ -18,49 +16,27 @@ const _muted = TextStyle(color: AppColors.textSecondary, fontSize: 12);
 String _monthLabel(String m) => '${m.substring(5)}/${m.substring(0, 4)}';
 
 /// Xu hướng (Phase 5): thu chi 12 tháng, so với 12 tháng trước, sản lượng và giá bán theo tháng,
-/// và các điểm bất thường theo luật cố định.
-class TrendsScreen extends ConsumerStatefulWidget {
-  const TrendsScreen({super.key, this.orchardId});
+/// và các điểm bất thường theo luật cố định. Là một tab của màn Báo cáo ([ReportsScreen]).
+class TrendsBody extends ConsumerWidget {
+  const TrendsBody({super.key, this.orchardId});
   final String? orchardId;
 
   @override
-  ConsumerState<TrendsScreen> createState() => _TrendsScreenState();
-}
-
-class _TrendsScreenState extends ConsumerState<TrendsScreen> {
-  late String? _orchardId = widget.orchardId;
-
-  @override
-  Widget build(BuildContext context) {
-    final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
-    final data = ref.watch(trendsProvider(_orchardId));
-    return Scaffold(
-      appBar: AppBar(title: const Text('Xu hướng và bất thường')),
-      body: RefreshIndicator(
-        onRefresh: () async => ref.invalidate(trendsProvider(_orchardId)),
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-          children: [
-            DropdownButtonFormField<String?>(
-                  isExpanded: true,
-              initialValue: _orchardId,
-              decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.park_outlined)),
-              items: [
-                const DropdownMenuItem(value: null, child: Text('Tất cả vườn')),
-                for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-              ],
-              onChanged: (v) => setState(() => _orchardId = v),
-            ),
-            const SizedBox(height: 8),
-            ...data.when(
-              loading: () => [const Center(child: CircularProgressIndicator())],
-              error: (e, _) => [Text('$e')],
-              data: (c) => c == null
-                  ? [const Text('Chưa có số liệu. Hãy kết nối mạng để tải xu hướng.')]
-                  : [StaleNote(fetchedAt: c.fetchedAt, stale: c.stale), ..._body(context, c.value)],
-            ),
-          ],
-        ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final data = ref.watch(trendsProvider(orchardId));
+    return RefreshIndicator(
+      onRefresh: () async => ref.invalidate(trendsProvider(orchardId)),
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          ...data.when(
+            loading: () => [const Center(child: CircularProgressIndicator())],
+            error: (e, _) => [Text('$e')],
+            data: (c) => c == null
+                ? [const Text('Chưa có số liệu. Hãy kết nối mạng để tải xu hướng.')]
+                : [StaleNote(fetchedAt: c.fetchedAt, stale: c.stale), ..._body(context, c.value)],
+          ),
+        ],
       ),
     );
   }
