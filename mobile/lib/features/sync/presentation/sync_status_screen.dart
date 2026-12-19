@@ -10,22 +10,12 @@ import '../../../core/sync/outbox.dart';
 import '../../../core/sync/sync_actions.dart';
 import '../../../core/sync/sync_providers.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../orchard/domain/orchard.dart';
+import '../../orchard/presentation/orchard_providers.dart';
+import 'outbox_describe.dart';
 
 final _outboxProvider = StreamProvider((ref) => ref.watch(databaseProvider).watchOpenOutbox());
 
-const _entityLabels = {
-  'orchard': 'Vườn',
-  'orchard_block': 'Khu vực',
-  'product': 'Sản phẩm',
-  'crop_cycle': 'Mùa vụ',
-  'growth_stage': 'Chuyển giai đoạn',
-  'activity': 'Hoạt động',
-  'harvest': 'Thu hoạch',
-  'sale': 'Phiếu bán',
-  'finance_txn': 'Khoản thu/chi',
-  'buyer': 'Người mua',
-  'purchase': 'Nhập kho',
-};
 
 /// WF-18 Trạng thái đồng bộ: bản ghi đang chờ, lỗi và xung đột.
 class SyncStatusScreen extends ConsumerWidget {
@@ -34,6 +24,9 @@ class SyncStatusScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final ops = ref.watch(_outboxProvider);
+    final orchardNames = {
+      for (final o in ref.watch(orchardsProvider).value ?? const <Orchard>[]) o.id: o.name,
+    };
     return Scaffold(
       appBar: AppBar(
         title: const Text('Trạng thái đồng bộ'),
@@ -55,7 +48,14 @@ class SyncStatusScreen extends ConsumerWidget {
                 separatorBuilder: (_, _) => const Divider(height: 1),
                 itemBuilder: (_, i) {
                   final op = items[i];
-                  final body = (jsonDecode(op.payload) as Map)['body'] as Map;
+                  final payload = jsonDecode(op.payload) as Map;
+                  final d = describeOutboxOp(
+                    entityType: op.entityType,
+                    operation: op.operation,
+                    path: '${payload['path'] ?? ''}',
+                    body: (payload['body'] as Map?) ?? const {},
+                    orchardNames: orchardNames,
+                  );
                   final color = op.state == 'PENDING' ? AppColors.warning : AppColors.error;
                   final stateLabel = switch (op.state) {
                     'CONFLICT' => 'Xung đột',
@@ -63,16 +63,15 @@ class SyncStatusScreen extends ConsumerWidget {
                     _ => 'Đang chờ',
                   };
                   return ListTile(
-                    title: Text(
-                      '${_entityLabels[op.entityType] ?? op.entityType}: ${body['name'] ?? body['performed_on'] ?? body['started_on'] ?? ''}',
-                    ),
+                    title: Text(d.title),
                     subtitle: Text(
                       [
-                        'Tạo lúc ${DateFormat('HH:mm dd/MM').format(op.createdAt)}',
+                        if (d.detail.isNotEmpty) d.detail,
+                        'Ghi lúc ${DateFormat('HH:mm dd/MM').format(op.createdAt.toLocal())}',
                         if (op.lastError != null) op.lastError!,
                       ].join('\n'),
                     ),
-                    isThreeLine: op.lastError != null,
+                    isThreeLine: op.lastError != null || d.detail.isNotEmpty,
                     trailing: op.state == 'PENDING'
                         ? Text(stateLabel, style: TextStyle(color: color, fontWeight: FontWeight.w700))
                         : PopupMenuButton<String>(

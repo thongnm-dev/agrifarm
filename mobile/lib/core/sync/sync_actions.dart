@@ -12,6 +12,7 @@ Future<void> syncNow(WidgetRef ref, BuildContext context) async {
   try {
     final r = await ref.read(syncServiceProvider).run(farm.id, withMoney: canSeeMoney(farm.role));
     ref.read(offlineProvider.notifier).set(r.offline);
+    ref.read(syncGenerationProvider.notifier).bumpIfChanged(r);
   } catch (e) {
     if (context.mounted) {
       final msg = e is ApiException ? e.message : '$e';

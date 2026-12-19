@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/sync/sync_providers.dart';
+
 import '../../../core/database/app_database.dart' as db;
 import '../../auth/presentation/auth_controller.dart';
 import '../../shared_providers.dart';
@@ -15,6 +17,7 @@ String _cacheKey(String what, String farmId, ScopeKey k) => '$what:$farmId:${k.o
 /// Tổng thu chi của kỳ (WF-10). null khi chưa từng tải được và đang mất mạng.
 final financeSummaryProvider = FutureProvider.autoDispose.family<Cached<FinanceSummary>?, ScopeKey>((ref, k) async {
   final farm = ref.watch(currentFarmProvider);
+  ref.watch(syncGenerationProvider);
   final c = await ref
       .watch(financeRepositoryProvider)
       .cachedGet(_cacheKey('summary', farm.id, k), '/farms/${farm.id}/finance/summary', query: _query(k));
@@ -24,6 +27,7 @@ final financeSummaryProvider = FutureProvider.autoDispose.family<Cached<FinanceS
 /// Báo cáo tài chính (WF-26).
 final financeReportProvider = FutureProvider.autoDispose.family<Cached<Map<String, dynamic>>?, ScopeKey>((ref, k) {
   final farm = ref.watch(currentFarmProvider);
+  ref.watch(syncGenerationProvider);
   return ref
       .watch(financeRepositoryProvider)
       .cachedGet(_cacheKey('report', farm.id, k), '/farms/${farm.id}/finance/report', query: _query(k));
@@ -35,6 +39,7 @@ final dashboardDataProvider = FutureProvider.autoDispose.family<Cached<Map<Strin
   k,
 ) {
   final farm = ref.watch(currentFarmProvider);
+  ref.watch(syncGenerationProvider);
   return ref
       .watch(financeRepositoryProvider)
       .cachedGet(
@@ -64,6 +69,7 @@ final ledgerRecordProvider = StreamProvider.family<db.LedgerRecord?, String>(
 /// Báo cáo dòng tiền (Phase 1b): tiền thực thu, thực chi theo ngày thanh toán.
 final cashFlowProvider = FutureProvider.autoDispose.family<Cached<Map<String, dynamic>>?, ScopeKey>((ref, k) {
   final farm = ref.watch(currentFarmProvider);
+  ref.watch(syncGenerationProvider);
   return ref
       .watch(financeRepositoryProvider)
       .cachedGet(_cacheKey('cashflow', farm.id, k), '/farms/${farm.id}/finance/cashflow', query: _query(k));
@@ -94,6 +100,7 @@ typedef ExtendedKey = ({String kind, String? orchardId, String period});
 
 final extendedReportProvider = FutureProvider.autoDispose.family<Cached<Map<String, dynamic>>?, ExtendedKey>((ref, k) {
   final farm = ref.watch(currentFarmProvider);
+  ref.watch(syncGenerationProvider);
   final scope = (orchardId: k.kind == 'orchards' ? null : k.orchardId, period: k.period);
   return ref
       .watch(financeRepositoryProvider)

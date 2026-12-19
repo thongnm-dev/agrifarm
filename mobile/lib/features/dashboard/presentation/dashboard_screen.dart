@@ -20,6 +20,7 @@ import '../../task/presentation/task_widgets.dart';
 import '../../weather/data/weather_repository.dart';
 import '../../weather/presentation/weather_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
+import 'getting_started_card.dart';
 import '../../../core/widgets/collapsible_rows.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
@@ -134,6 +135,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           if (firstLoad)
             _FirstLoadCard(offline: offline)
           else ...[
+          // Trang trại mới: các bước nên làm đầu tiên (tự ẩn khi xong).
+          if (orchards.isNotEmpty && canConfirm(farm.role)) const GettingStartedCard(),
           // Thứ tự: việc hôm nay/quá hạn trước (việc cần làm ngay), rồi lối tắt, thời tiết, cảm biến, tiền.
           UpcomingTasksCard(orchardId: scope),
           const SizedBox(height: 8),

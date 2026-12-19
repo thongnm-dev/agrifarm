@@ -15,6 +15,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../finance/domain/finance.dart';
 import '../../orchard/domain/orchard.dart';
+import '../../orchard/presentation/orchard_chip_picker.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
 
@@ -160,12 +161,10 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          DropdownButtonFormField<String>(
-                  isExpanded: true,
-            key: ValueKey('orchard-$_orchardId'),
-            initialValue: _orchardId,
-            decoration: InputDecoration(labelText: 'Vườn', errorText: _orchardError),
-            items: [for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name))],
+          OrchardChipPicker(
+            orchards: orchards,
+            selectedId: _orchardId,
+            errorText: _orchardError,
             onChanged: (v) => setState(() {
               _orchardError = null;
               _orchardTouched = true;
