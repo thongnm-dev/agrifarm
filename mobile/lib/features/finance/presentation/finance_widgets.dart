@@ -8,6 +8,8 @@ import '../../../core/util/formatters.dart';
 import '../../orchard/presentation/orchard_card.dart';
 import '../domain/finance.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
+import 'charts.dart' show BarAxisFrame, niceCeil;
 
 /// Màu theo layout: chi phí cam, doanh thu xanh (WF-02).
 const expenseColor = Color(0xFFE8833A);
@@ -142,14 +144,17 @@ class _MonthBarsState extends State<MonthBars> {
     final pts = widget.points;
     if (pts.isEmpty) return const SizedBox.shrink();
     final maxV = pts.fold<double>(0, (m, p) => [m, p.expense, p.revenue].reduce((a, b) => a > b ? a : b));
+    final axisMax = niceCeil(maxV);
     const h = 120.0;
-    double bar(double v) => maxV <= 0 ? 0 : (v / maxV * h).clamp(v > 0 ? 2 : 0, h);
+    double bar(double v) => (v / axisMax * h).clamp(v > 0 ? 2 : 0, h);
     final sel = _selected == null ? null : pts[_selected!];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SizedBox(
-          height: h + 22,
+        BarAxisFrame(
+          axisMax: axisMax,
+          barHeight: h,
+          labelHeight: 22,
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
@@ -170,16 +175,21 @@ class _MonthBarsState extends State<MonthBars> {
                             Container(width: 9, height: bar(pts[i].revenue), color: revenueColor),
                           ],
                         ),
-                        const SizedBox(height: 4),
                         // Một dòng, thu nhỏ khi cột hẹp (12 tháng trên màn nhỏ).
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            pts[i].shortLabel,
-                            maxLines: 1,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: _selected == i ? FontWeight.w800 : FontWeight.w400,
+                        SizedBox(
+                          height: 22,
+                          child: Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                pts[i].shortLabel,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: _selected == i ? FontWeight.w800 : FontWeight.w400,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -284,10 +294,8 @@ class PeriodChips extends StatelessWidget {
   final ValueChanged<FinancePeriod> onChanged;
 
   @override
-  // Xuống dòng thay vì cuộn ngang: trên máy 360dp các lựa chọn cuối bị che khuất và người dùng không biết còn.
-  Widget build(BuildContext context) => Wrap(
-    spacing: 8,
-    runSpacing: 4,
+  // Một hàng trượt ngang; mép mờ báo còn lựa chọn phía sau.
+  Widget build(BuildContext context) => ChipScrollRow(
     children: [
       for (final p in FinancePeriod.values)
         ChoiceChip(label: Text(p.label), selected: value == p, onSelected: (_) => onChanged(p)),

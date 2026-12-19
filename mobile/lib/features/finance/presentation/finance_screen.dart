@@ -13,6 +13,7 @@ import '../data/finance_repository.dart';
 import '../domain/finance.dart';
 import 'finance_providers.dart';
 import 'finance_widgets.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 enum _Tab { all, income, expense }
 
@@ -122,8 +123,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
             style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
+          ChipScrollRow(
             children: [
               for (final t in _Tab.values)
                 ChoiceChip(

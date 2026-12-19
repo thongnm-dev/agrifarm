@@ -18,6 +18,7 @@ import '../domain/task.dart';
 import 'task_providers.dart';
 import 'task_widgets.dart';
 import '../../../core/widgets/one_line_label.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 /// Danh sách việc: "Cần làm" nhóm theo hạn, "Đã xong" gồm việc xong và việc đã hủy.
 class TaskListScreen extends ConsumerStatefulWidget {
@@ -185,7 +186,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
         child: ListView(padding: const EdgeInsets.all(16), children: [
           const Text('Loại việc', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
-          Wrap(spacing: 8, runSpacing: 4, children: [
+          ChipScrollRow(children: [
             for (final t in types)
               ChoiceChip(
                 label: Text(t.name),

@@ -7,6 +7,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../shared_providers.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 /// WF-08 Chọn sản phẩm: tìm, lọc theo nhóm, hiển thị tồn và giá bình quân.
 Future<ProductInfo?> pickProduct(BuildContext context, {String? preferCategory}) {
@@ -58,28 +59,21 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
               onChanged: (v) => setState(() => _query = v),
             ),
           ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: ChipScrollRow(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 4),
-                  child: ChoiceChip(
-                    label: const Text('Tất cả'),
-                    selected: _category == null,
-                    onSelected: (_) => setState(() => _category = null),
-                  ),
+                ChoiceChip(
+                  label: const Text('Tất cả'),
+                  selected: _category == null,
+                  onSelected: (_) => setState(() => _category = null),
                 ),
                 for (final c in categories)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: ChoiceChip(
-                      label: Text(c.name),
-                      selected: _category == c.code,
-                      onSelected: (_) => setState(() => _category = c.code),
-                    ),
+                  ChoiceChip(
+                    label: Text(c.name),
+                    selected: _category == c.code,
+                    onSelected: (_) => setState(() => _category = c.code),
                   ),
               ],
             ),

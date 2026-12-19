@@ -12,6 +12,7 @@ import '../domain/iot.dart';
 import 'iot_widgets.dart';
 import 'irrigation_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 /// Tab IoT (WF-13 Giám sát cảm biến). Khi trang trại chưa có thiết bị: màn "Kết nối thiết bị".
 class IotScreen extends ConsumerStatefulWidget {
@@ -119,20 +120,14 @@ class _Monitor extends ConsumerWidget {
         ),
       ]),
       if (ov.orchards.length > 1)
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(children: [
-            for (final o in ov.orchards)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(o.orchardName),
-                  selected: o.orchardId == orchardId,
-                  onSelected: (_) => onOrchard(o.orchardId),
-                ),
-              ),
-          ]),
-        ),
+        ChipScrollRow(children: [
+          for (final o in ov.orchards)
+            ChoiceChip(
+              label: Text(o.orchardName),
+              selected: o.orchardId == orchardId,
+              onSelected: (_) => onOrchard(o.orchardId),
+            ),
+        ]),
       if (cached.stale)
         Card(
           color: AppColors.warning.withValues(alpha: 0.12),

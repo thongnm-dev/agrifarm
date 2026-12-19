@@ -202,7 +202,7 @@ class _LinePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const left = 36.0, bottom = 18.0, top = 6.0;
+    const left = 40.0, bottom = 20.0, top = 8.0;
     final w = size.width - left;
     final h = size.height - bottom - top;
     var lo = points.map((p) => p.min).reduce(math.min);
@@ -227,7 +227,7 @@ class _LinePainter extends CustomPainter {
 
     final text = TextPainter(textDirection: TextDirection.ltr);
     void drawText(String s, Offset o, {bool right = false}) {
-      text.text = TextSpan(text: s, style: const TextStyle(fontSize: 10, color: AppColors.textSecondary));
+      text.text = TextSpan(text: s, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary));
       text.layout();
       text.paint(canvas, right ? o - Offset(text.width, text.height / 2) : o);
     }
@@ -278,7 +278,7 @@ class _LinePainter extends CustomPainter {
     }
 
     drawText(label(points.first.t), Offset(left, size.height - bottom + 4));
-    text.text = TextSpan(text: label(points.last.t), style: const TextStyle(fontSize: 10, color: AppColors.textSecondary));
+    text.text = TextSpan(text: label(points.last.t), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary));
     text.layout();
     text.paint(canvas, Offset(size.width - text.width, size.height - bottom + 4));
   }

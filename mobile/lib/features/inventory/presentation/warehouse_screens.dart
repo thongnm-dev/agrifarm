@@ -13,6 +13,8 @@ import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
 import '../data/inventory_repository.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 String apiErrorText(Object e) => e is ApiException
     ? (e.isNetwork ? 'Cần kết nối mạng để thực hiện thao tác này.' : e.message)
@@ -57,9 +59,9 @@ class WarehousesScreen extends ConsumerWidget {
                 title: Text(w['name'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(
                   w['is_default'] == true
-                      ? 'Kho chung'
+                      ? 'Mặc định, cho các vườn không có kho riêng'
                       : [
-                          if (w['orchard_name'] != null) 'Tại ${w['orchard_name']}',
+                          w['orchard_name'] != null ? 'Tại ${w['orchard_name']}' : 'Không gắn vườn',
                           if (w['archived'] == true) 'Ngừng dùng',
                         ].join(' · '),
                 ),
@@ -177,11 +179,11 @@ class _LotsScreenState extends ConsumerState<LotsScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: Row(
+            padding: const EdgeInsets.only(top: 8),
+            child: ChipScrollRow(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
                 ChoiceChip(label: const Text('Tất cả lô'), selected: !_expiring, onSelected: (_) => setState(() => _expiring = false)),
-                const SizedBox(width: 8),
                 ChoiceChip(
                   label: const Text('Sắp hết hạn (30 ngày)'),
                   selected: _expiring,
@@ -195,14 +197,10 @@ class _LotsScreenState extends ConsumerState<LotsScreen> {
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(child: Text(apiErrorText(e))),
               data: (lots) => lots.isEmpty
-                  ? const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(24),
-                        child: Text(
-                          'Chưa có lô nào còn hàng. Ghi mã lô và hạn dùng khi nhập kho để theo dõi.',
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
+                  ? const EmptyState(
+                      icon: Icons.event_available_outlined,
+                      title: 'Chưa có lô nào còn hàng',
+                      message: 'Khi nhập kho, ghi mã lô và hạn dùng để app nhắc vật tư sắp hết hạn.',
                     )
                   : ListView(padding: const EdgeInsets.all(16), children: [for (final l in lots) LotTile(lot: l)]),
             ),
