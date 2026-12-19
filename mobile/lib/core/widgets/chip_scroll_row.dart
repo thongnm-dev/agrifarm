@@ -15,26 +15,64 @@ class ChipScrollRow extends StatefulWidget {
 
 class _ChipScrollRowState extends State<ChipScrollRow> {
   final _controller = ScrollController();
+  final _keys = <GlobalKey>[];
   bool _moreLeft = false;
   bool _moreRight = false;
+  int? _shownSelected;
 
   @override
   void initState() {
     super.initState();
     _controller.addListener(_update);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _update();
+      _revealSelected();
+    });
   }
 
   @override
   void didUpdateWidget(ChipScrollRow oldWidget) {
     super.didUpdateWidget(oldWidget);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _update());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _update();
+      _revealSelected();
+    });
+  }
+
+  /// Chip đang chọn đầu tiên (ChoiceChip/FilterChip có selected = true), nếu có.
+  int? _selectedIndex() {
+    for (var i = 0; i < widget.children.length; i++) {
+      final w = widget.children[i];
+      if ((w is ChoiceChip && w.selected) || (w is FilterChip && w.selected)) return i;
+    }
+    return null;
+  }
+
+  /// Khi mở form sửa, chip đã chọn có thể nằm ngoài màn hình (ví dụ vườn thứ 4): cuộn tới để
+  /// người dùng thấy đang chọn gì. Chỉ cuộn khi lựa chọn đổi, và chỉ khi chip chưa hiện đủ.
+  void _revealSelected() {
+    if (!mounted) return;
+    final i = _selectedIndex();
+    if (i == _shownSelected) return;
+    _shownSelected = i;
+    if (i == null || i >= _keys.length) return;
+    final ctx = _keys[i].currentContext;
+    if (ctx == null) return;
+    Scrollable.ensureVisible(ctx, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+    Scrollable.ensureVisible(ctx, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
   }
 
   @override
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  GlobalKey _keyAt(int i) {
+    while (_keys.length <= i) {
+      _keys.add(GlobalKey());
+    }
+    return _keys[i];
   }
 
   void _update() {
@@ -80,7 +118,7 @@ class _ChipScrollRowState extends State<ChipScrollRow> {
               children: [
                 for (var i = 0; i < widget.children.length; i++) ...[
                   if (i > 0) SizedBox(width: widget.spacing),
-                  widget.children[i],
+                  KeyedSubtree(key: _keyAt(i), child: widget.children[i]),
                 ],
               ],
             ),

@@ -56,6 +56,14 @@ String formatDate(String isoDate) {
   return d == null ? isoDate : DateFormat('dd/MM/yyyy').format(d);
 }
 
+/// Ngày trong dòng danh sách: bỏ năm khi là năm nay ("16/12"), giống ngày của việc cần làm,
+/// để dòng phụ còn chỗ cho tên vườn trên máy 360dp. Năm khác vẫn ghi đủ.
+String formatListDate(String isoDate, {DateTime? now}) {
+  final d = DateTime.tryParse(isoDate);
+  if (d == null) return isoDate;
+  return d.year == (now ?? DateTime.now()).year ? DateFormat('dd/MM').format(d) : DateFormat('dd/MM/yyyy').format(d);
+}
+
 String isoDate(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 
 /// Tên đơn vị để hiện cho người dùng. Mã đơn vị trong danh mục viết không dấu (`goi`, `ta`, `tan`, `cong`)

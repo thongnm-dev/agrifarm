@@ -106,7 +106,7 @@ class _PurchasesScreenState extends ConsumerState<PurchasesScreen> {
 }
 
 String purchaseTitle(Map<String, dynamic> p) => p['is_opening_balance'] == true
-    ? 'Tồn đầu kỳ'
+    ? 'Hàng có sẵn ban đầu'
     : (p['supplier_name'] as String?)?.isNotEmpty == true
     ? p['supplier_name'] as String
     : 'Nhập kho';
@@ -129,7 +129,7 @@ class _PurchaseTile extends ConsumerWidget {
       ),
       subtitle: Text(
         [
-          formatDate(p['purchased_on'] as String),
+          formatListDate(p['purchased_on'] as String),
           if (p['on_credit'] == true) 'mua chịu',
         ].join(' · '),
       ),

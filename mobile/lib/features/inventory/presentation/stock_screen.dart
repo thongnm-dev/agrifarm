@@ -133,7 +133,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Tồn: ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)}'
+                            'Đang có: ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)}'
                             '${p.stockQty < 0 ? '  ⚠ âm: thiếu phiếu nhập' : ''}',
                             style: TextStyle(color: p.stockQty < 0 ? AppColors.error : AppColors.textPrimary),
                           ),
@@ -180,7 +180,7 @@ class _WarehouseStock extends ConsumerWidget {
                 child: ListTile(
                   title: Text(p['name'] as String? ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
                   subtitle: Text(
-                    'Tồn: ${formatQty(qtyOf(p['stock_qty']))} ${unitLabel(p['base_unit_code'] as String?)}',
+                    'Đang có: ${formatQty(qtyOf(p['stock_qty']))} ${unitLabel(p['base_unit_code'] as String?)}',
                     style: TextStyle(color: qtyOf(p['stock_qty']) < 0 ? AppColors.error : AppColors.textPrimary),
                   ),
                 ),

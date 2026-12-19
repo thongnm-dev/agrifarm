@@ -75,6 +75,44 @@ class SaleDetailScreen extends ConsumerWidget {
     await ref.read(financeRepositoryProvider).addPayment(farm.id, saleId, amount: v, paidOn: isoDate(date));
   }
 
+  Future<void> _deletePayment(BuildContext context, WidgetRef ref, Map p) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xóa lần thanh toán này?'),
+        content: Text(
+          '${formatDate(p['paid_on'] as String)} · ${formatVnd(money(p['amount_vnd']))}. '
+          'Số còn phải thu sẽ tăng lại tương ứng.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Không')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error, minimumSize: const Size(96, 44)),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Xóa'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    final farm = ref.read(currentFarmProvider);
+    await ref.read(financeRepositoryProvider).deleteSalePayment(farm.id, saleId, p['id'] as String);
+    if (context.mounted) showSnack(context, 'Đã xóa lần thanh toán', success: true);
+  }
+
+  Future<void> _cancelSale(BuildContext context, WidgetRef ref, {required bool isDraft, required bool hasPayments}) async {
+    if (hasPayments) {
+      // Server không cho hủy phiếu đã nhận tiền: xóa các lần thanh toán trước.
+      showSnack(context, 'Phiếu đã có thanh toán. Chạm vào từng lần thanh toán để xóa trước khi hủy phiếu.');
+      return;
+    }
+    final reason = await askCancelReason(context, needReason: !isDraft);
+    if (reason == null) return;
+    final farm = ref.read(currentFarmProvider);
+    await ref.read(financeRepositoryProvider).cancelSale(farm.id, saleId, reason: reason);
+    if (context.mounted) showSnack(context, isDraft ? 'Đã xóa phiếu nháp' : 'Đã hủy phiếu bán', success: true);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final farm = ref.watch(currentFarmProvider);
@@ -146,17 +184,25 @@ class SaleDetailScreen extends ConsumerWidget {
           ],
           const SizedBox(height: 16),
           Text('Thanh toán', style: title),
+          if (confirmAllowed && payments.isNotEmpty && rec.status != 'CANCELLED')
+            const Text('Chạm vào một lần thanh toán để xóa nếu ghi nhầm.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
           if (payments.isEmpty) const Text('Chưa có thanh toán', style: TextStyle(color: AppColors.textSecondary)),
           for (final p in payments)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text('${formatDate(p['paid_on'] as String)} ${p['is_deposit'] == true ? 'Tiền cọc' : 'Thanh toán'}'),
-                  ),
-                  Text(formatVnd(money(p['amount_vnd']))),
-                ],
+            InkWell(
+              onTap: confirmAllowed && rec.status != 'CANCELLED' && p['id'] is String
+                  ? () => _deletePayment(context, ref, p)
+                  : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text('${formatDate(p['paid_on'] as String)} ${p['is_deposit'] == true ? 'Tiền cọc' : 'Thanh toán'}'),
+                    ),
+                    Text(formatVnd(money(p['amount_vnd']))),
+                  ],
+                ),
               ),
             ),
           const SizedBox(height: 6),
@@ -191,6 +237,15 @@ class SaleDetailScreen extends ConsumerWidget {
             ),
           ],
           if (d['notes'] is String) Text(d['notes'] as String),
+          if (confirmAllowed && rec.status != 'CANCELLED') ...[
+            const SizedBox(height: 24),
+            TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: AppColors.error, minimumSize: const Size.fromHeight(48)),
+              onPressed: () => _cancelSale(context, ref, isDraft: rec.status == 'DRAFT', hasPayments: payments.isNotEmpty),
+              icon: const Icon(Icons.delete_outline),
+              label: Text(rec.status == 'DRAFT' ? 'Xóa phiếu nháp' : 'Hủy phiếu bán này'),
+            ),
+          ],
         ],
       ),
     );

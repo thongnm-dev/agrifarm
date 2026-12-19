@@ -23,4 +23,21 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getTopRight(find.text('Lựa chọn 11')).dx, lessThanOrEqualTo(360));
   });
+
+  testWidgets('chip đã chọn nằm ngoài màn hình được cuộn vào khi mở (form sửa)', (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: ChipScrollRow(children: [
+          for (var i = 0; i < 12; i++) ChoiceChip(label: Text('Lựa chọn $i'), selected: i == 9, onSelected: (_) {}),
+        ]),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    final r = tester.getRect(find.text('Lựa chọn 9'));
+    expect(r.left, greaterThanOrEqualTo(0));
+    expect(r.right, lessThanOrEqualTo(360));
+  });
 }

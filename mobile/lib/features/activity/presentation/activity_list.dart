@@ -61,7 +61,7 @@ class ActivityTile extends ConsumerWidget {
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text([formatDate(e.performedOn), if (showOrchard) e.orchardNames].join(' · ')),
+          Text([formatListDate(e.performedOn), if (showOrchard) e.orchardNames].join(' · ')),
           if (e.summary.isNotEmpty) Text(e.summary, maxLines: 2, overflow: TextOverflow.ellipsis),
           if (cost != null && cost > 0)
             Text(

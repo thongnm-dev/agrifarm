@@ -14,6 +14,7 @@ import 'irrigation_widgets.dart';
 import 'rule_screens.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
+import '../../../core/widgets/form_widgets.dart';
 
 void _snack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -380,9 +381,10 @@ class _PumpFormScreenState extends ConsumerState<PumpFormScreen> {
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: const InputDecoration(labelText: 'Lưu lượng (lít/phút, tùy chọn)', helperText: 'Dùng để ước tính lượng nước khi đồng hồ nước chưa có'),
         ),
-        const SizedBox(height: 24),
-        FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu')),
       ]),
+      bottomNavigationBar: FormActionBar(
+        children: [FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu'))],
+      ),
     );
   }
 }
@@ -590,9 +592,10 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
               onChanged: (on) => setState(() => on == true ? _sensorIds.add(s.id) : _sensorIds.remove(s.id)),
             ),
         ],
-        const SizedBox(height: 24),
-        FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu')),
       ]),
+      bottomNavigationBar: FormActionBar(
+        children: [FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu'))],
+      ),
     );
   }
 }

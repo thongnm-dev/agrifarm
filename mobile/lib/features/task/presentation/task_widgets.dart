@@ -164,8 +164,9 @@ class TaskTile extends ConsumerWidget {
     return AppTile(
       dense: dense,
       contentPadding: dense ? EdgeInsets.zero : null,
+      // Rộng theo cỡ chữ: ở chữ 130% khung 72 cắt "Quá hạn 1 ngày" thành "Quá hạn 1".
       leading: SizedBox(
-        width: 72,
+        width: (68 * MediaQuery.textScalerOf(context).scale(1)).clamp(72.0, 88.0),
         child: Row(children: [
           Icon(Icons.circle, size: 10, color: dueColor(t)),
           const SizedBox(width: 6),

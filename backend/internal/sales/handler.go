@@ -29,6 +29,8 @@ func (h *Handler) Register(g *gin.RouterGroup) {
 	g.POST("/sales/:saleId/cancel", h.cancel)
 	g.POST("/sales/:saleId/payments", h.addPayment)
 	g.DELETE("/sales/:saleId/payments/:paymentId", h.deletePayment)
+	// Cùng thao tác qua POST để app gửi được trong hàng đợi đồng bộ (/sync/push chỉ nhận POST/PUT).
+	g.POST("/sales/:saleId/payments/:paymentId/delete", h.deletePayment)
 }
 
 func uuidParam(c *gin.Context, name string) (uuid.UUID, bool) {

@@ -52,7 +52,8 @@ func (s *Service) Summary(ctx context.Context, farmID uuid.UUID, sc *Scope) (*Su
 		switch cat {
 		case "MATERIAL":
 			out.MaterialVND = out.MaterialVND.Add(amt)
-		case "LABOR":
+		// Thuê nhân công ghi ở Thu chi cũng là tiền công, gộp với công ghi trong nhật ký.
+		case "LABOR", "HIRED_LABOR":
 			out.LaborVND = out.LaborVND.Add(amt)
 		default:
 			out.OtherExpenseVND = out.OtherExpenseVND.Add(amt)

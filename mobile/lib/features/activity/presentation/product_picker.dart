@@ -87,7 +87,7 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
                     margin: AppTile.inset,
                     title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(
-                      'Tồn ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)}'
+                      'Đang có ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)}'
                       '${p.avgCost > 0 ? ' · giá TB ${formatVnd(p.avgCost)}/${unitLabel(p.baseUnitCode)}' : ''}',
                       style: TextStyle(color: p.stockQty < 0 ? AppColors.error : AppColors.textSecondary),
                     ),
