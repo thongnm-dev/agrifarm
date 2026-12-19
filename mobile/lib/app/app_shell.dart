@@ -8,6 +8,7 @@ import 'theme.dart';
 import '../features/activity/presentation/activity_list.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/finance/domain/finance.dart';
+import '../features/settings/data/simple_mode.dart';
 
 /// Khung các màn chính: thanh trên cùng và thanh điều hướng 5 mục (đã chốt 2026-12-14):
 /// Tổng quan / Vườn / Thu chi / IoT / Cài đặt.
@@ -56,6 +57,10 @@ class _AppShellState extends ConsumerState<AppShell> {
   Widget build(BuildContext context) {
     final shell = widget.shell;
     final role = ref.watch(currentFarmProvider).role;
+    final simple = ref.watch(simpleModeProvider).value ?? false;
+    // Chế độ đơn giản bỏ tab Thu chi (nhánh 2); các nhánh còn lại giữ nguyên số thứ tự.
+    final branches = simple ? const [0, 1, 3, 4] : const [0, 1, 2, 3, 4];
+    final selected = branches.indexOf(shell.currentIndex);
     // "+ Ghi nhận" ở Tổng quan, Vườn, Thu chi; ẩn ở IoT và Cài đặt (WF mục 2).
     final showFab = shell.currentIndex <= 2 && canWrite(role);
     return Scaffold(
@@ -65,7 +70,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           ? FloatingActionButton.extended(
               isExtended: _fabExtended,
               tooltip: 'Ghi nhận',
-              onPressed: () => showQuickActions(context, role: role),
+              onPressed: () => showQuickActions(context, role: role, simple: simple),
               icon: const Icon(Icons.add),
               label: const Text('Ghi nhận'),
             )
@@ -75,9 +80,10 @@ class _AppShellState extends ConsumerState<AppShell> {
       bottomNavigationBar: MediaQuery.withClampedTextScaling(
         maxScaleFactor: 1.1,
         child: NavigationBar(
-          selectedIndex: shell.currentIndex,
-          destinations: AppShell.destinations,
-          onDestinationSelected: (i) => shell.goBranch(i, initialLocation: i == shell.currentIndex),
+          selectedIndex: selected < 0 ? 0 : selected,
+          destinations: [for (final b in branches) AppShell.destinations[b]],
+          onDestinationSelected: (i) =>
+              shell.goBranch(branches[i], initialLocation: branches[i] == shell.currentIndex),
         ),
       ),
     );
@@ -88,8 +94,9 @@ class _AppShellState extends ConsumerState<AppShell> {
 /// Công nhân chỉ thấy các mục ghi nháp được (hoạt động, thu hoạch).
 /// Lưới 2 cột, chia 2 nhóm: đủ 8 mục trên màn 360×780 và cuộn được khi chữ hệ thống lớn
 /// (danh sách 1 cột cũ bị tràn, 2 mục cuối không bấm được).
-Future<void> showQuickActions(BuildContext context, {String? orchardId, required String role}) {
-  final manage = canConfirm(role);
+/// [simple]: chế độ đơn giản chỉ giữ nhóm "Nhật ký vườn".
+Future<void> showQuickActions(BuildContext context, {String? orchardId, required String role, bool simple = false}) {
+  final manage = canConfirm(role) && !simple;
   final suffix = orchardId == null ? '' : '&orchard=$orchardId';
   final query = orchardId == null ? '' : '?orchard=$orchardId';
   return showModalBottomSheet<void>(

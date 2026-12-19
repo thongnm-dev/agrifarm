@@ -21,6 +21,7 @@ import '../../weather/data/weather_repository.dart';
 import '../../weather/presentation/weather_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
 import 'getting_started_card.dart';
+import '../../settings/data/simple_mode.dart';
 import '../../../core/widgets/collapsible_rows.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
@@ -65,7 +66,10 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final farm = ref.watch(currentFarmProvider);
-    final withMoney = canSeeMoney(farm.role);
+    // Chế độ đơn giản: giữ việc cần làm, thời tiết, tưới, giai đoạn và hoạt động gần đây;
+    // ẩn lối tắt, số liệu thu chi và biểu đồ.
+    final simple = ref.watch(simpleModeProvider).value ?? false;
+    final withMoney = canSeeMoney(farm.role) && !simple;
     final scope = ref.watch(dashboardScopeProvider);
     final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
     final selected = orchards.where((o) => o.id == scope).firstOrNull;
@@ -136,11 +140,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             _FirstLoadCard(offline: offline)
           else ...[
           // Trang trại mới: các bước nên làm đầu tiên (tự ẩn khi xong).
-          if (orchards.isNotEmpty && canConfirm(farm.role)) const GettingStartedCard(),
+          if (orchards.isNotEmpty && canConfirm(farm.role) && !simple) const GettingStartedCard(),
           // Thứ tự: việc hôm nay/quá hạn trước (việc cần làm ngay), rồi lối tắt, thời tiết, cảm biến, tiền.
           UpcomingTasksCard(orchardId: scope),
           const SizedBox(height: 8),
           // Lối tắt; khi đang chọn một vườn thì mở đúng phần của vườn đó.
+          if (!simple)
           ChipScrollRow(
             children: [
               ActionChip(
