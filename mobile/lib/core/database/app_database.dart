@@ -227,11 +227,14 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openEncryptedDatabase());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
-    onCreate: (m) => m.createAll(),
+    onCreate: (m) async {
+      await m.createAll();
+      await _createIndexes();
+    },
     onUpgrade: (m, from, to) async {
       if (from < 2) {
         await m.createTable(catalogItems);
@@ -251,8 +254,24 @@ class AppDatabase extends _$AppDatabase {
       if (from < 5) {
         await m.createTable(tasks);
       }
+      if (from < 6) {
+        await _createIndexes();
+      }
     },
   );
+
+  /// Chỉ mục cho các danh sách đọc theo trang trại và ngày (nhật ký, thu chi, việc) và hàng đợi đồng bộ.
+  /// Thiếu chỉ mục, mỗi lần ghi (kể cả khi kéo đồng bộ) làm các màn hình đang mở quét lại toàn bảng.
+  Future<void> _createIndexes() async {
+    for (final sql in const [
+      'CREATE INDEX IF NOT EXISTS activities_farm_date_idx ON activities (farm_id, performed_on DESC)',
+      'CREATE INDEX IF NOT EXISTS ledger_records_farm_kind_date_idx ON ledger_records (farm_id, kind, occurred_on DESC)',
+      'CREATE INDEX IF NOT EXISTS tasks_farm_status_due_idx ON tasks (farm_id, status, due_on)',
+      'CREATE INDEX IF NOT EXISTS sync_outbox_state_idx ON sync_outbox (state, seq)',
+    ]) {
+      await customStatement(sql);
+    }
+  }
 
   /// Xóa toàn bộ dữ liệu trên máy khi đăng xuất.
   Future<void> clearAll() => transaction(() async {

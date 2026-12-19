@@ -31,7 +31,7 @@ class OrchardDetailScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final orchard = ref.watch(orchardProvider(orchardId));
     final blocks = ref.watch(blocksProvider(orchardId));
-    final recent = ref.watch(activitiesProvider(orchardId)).value ?? const [];
+    final recent = ref.watch(activitiesProvider((orchardId: orchardId, typeCode: null, limit: 3))).value ?? const [];
     final role = ref.watch(currentFarmProvider).role;
     return Scaffold(
       appBar: AppBar(

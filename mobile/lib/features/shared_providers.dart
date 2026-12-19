@@ -50,9 +50,15 @@ final openCyclesProvider = StreamProvider<Map<String, CropCycleInfo>>((ref) {
 });
 
 /// Nhật ký chăm sóc; orchardId = null là cả trang trại.
-final activitiesProvider = StreamProvider.family<List<ActivityEntry>, String?>((ref, orchardId) {
+/// Lọc nhật ký: theo vườn, theo loại hoạt động, và số dòng mới nhất cần đọc.
+/// Lọc loại trong câu truy vấn (không lọc sau LIMIT) để lọc "Phun thuốc" vẫn thấy cả bản cũ.
+typedef ActivityQuery = ({String? orchardId, String? typeCode, int limit});
+
+final activitiesProvider = StreamProvider.autoDispose.family<List<ActivityEntry>, ActivityQuery>((ref, q) {
   final farm = ref.watch(currentFarmProvider);
-  return ref.watch(activityRepositoryProvider).watch(farm.id, orchardId: orchardId);
+  return ref
+      .watch(activityRepositoryProvider)
+      .watch(farm.id, orchardId: q.orchardId, typeCode: q.typeCode, limit: q.limit);
 });
 
 final financeRepositoryProvider = Provider<FinanceRepository>(

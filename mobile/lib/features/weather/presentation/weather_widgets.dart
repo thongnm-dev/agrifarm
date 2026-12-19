@@ -10,6 +10,7 @@ import '../../iot/domain/iot.dart' show timeAgo;
 import '../data/weather_repository.dart';
 import '../domain/weather.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/collapsible_rows.dart';
 
 const _muted = TextStyle(fontSize: 12, color: AppColors.textSecondary);
 
@@ -23,7 +24,11 @@ class FarmWeatherCard extends ConsumerWidget {
     final data = ref.watch(weatherOverviewProvider).value;
     if (data == null || !data.value.enabled || data.value.items.isEmpty) return const SizedBox.shrink();
     final ov = data.value;
-    final located = ov.items.where((i) => i.hasLocation).toList();
+    // Vườn có cảnh báo phun thuốc lên đầu để không bị ẩn sau nút "Xem thêm".
+    final located = [
+      ...ov.items.where((i) => i.hasLocation && i.advisories.isNotEmpty),
+      ...ov.items.where((i) => i.hasLocation && i.advisories.isEmpty),
+    ];
     final missing = ov.items.length - located.length;
     final farm = ref.watch(currentFarmProvider);
     return Padding(
@@ -42,7 +47,10 @@ class FarmWeatherCard extends ConsumerWidget {
               ]),
             ),
             // Gọn mỗi vườn một dòng (chạm để xem chi tiết); cảnh báo phun thuốc vẫn hiện thành dòng phụ.
-            for (final i in located) _CompactWeatherRow(item: i),
+            CollapsibleRows(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              children: [for (final i in located) _CompactWeatherRow(item: i)],
+            ),
             if (missing > 0)
               InkWell(
                 onTap: canConfirm(farm.role) ? () => context.go('/orchards') : null,

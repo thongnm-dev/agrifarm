@@ -64,31 +64,44 @@ func (s *Service) Dashboard(ctx context.Context, farmID uuid.UUID, sc *Scope, ch
 }
 
 func (s *Service) Recent(ctx context.Context, farmID uuid.UUID, orchardID *uuid.UUID, limit int) ([]RecentItem, error) {
+	// Chọn trước `limit` dòng mới nhất (rẻ, dùng chỉ mục), rồi mới tính tên vườn và số tiền của hoạt động
+	// cho đúng các dòng đó: tính cho mọi hoạt động rồi mới LIMIT làm Tổng quan chậm vài giây khi nhật ký dài.
 	rows, err := s.db.Query(ctx, `
-	SELECT * FROM (
-		SELECT 'activity' AS type, a.id, at.code, at.name AS title,
+	WITH top AS (
+		SELECT * FROM (
+			SELECT 'activity' AS type, a.id, at.code, at.name AS title, NULL::text AS orchards,
+				a.performed_on AS d, 'OUT' AS dir, NULL::numeric AS amount, a.created_at
+			FROM farm_activities a JOIN activity_types at ON at.id=a.activity_type_id
+			WHERE a.farm_id=$1 AND a.status='CONFIRMED' AND a.deleted_at IS NULL
+				AND ($2::uuid IS NULL OR EXISTS(SELECT 1 FROM activity_targets t WHERE t.activity_id=a.id AND t.orchard_id=$2 AND t.deleted_at IS NULL))
+			UNION ALL
+			SELECT 'sale', s.id, s.sale_type, 'Bán sầu riêng' || COALESCE(' · ' || b.name, ''), o.name, s.sold_on, 'IN', s.total_vnd, s.created_at
+			FROM sales s LEFT JOIN buyers b ON b.id=s.buyer_id LEFT JOIN orchards o ON o.id=s.orchard_id
+			WHERE s.farm_id=$1 AND s.status='CONFIRMED' AND s.deleted_at IS NULL AND ($2::uuid IS NULL OR s.orchard_id=$2)
+			UNION ALL
+			SELECT 'transaction', f.id, f.category, COALESCE(f.description, ''), COALESCE(o.name, 'Chung trang trại'), f.occurred_on,
+				CASE WHEN f.kind='REVENUE' THEN 'IN' ELSE 'OUT' END, f.amount_vnd, f.created_at
+			FROM financial_transactions f LEFT JOIN orchards o ON o.id=f.orchard_id
+			WHERE f.farm_id=$1 AND f.source_type='manual' AND f.status='CONFIRMED' AND f.deleted_at IS NULL AND ($2::uuid IS NULL OR f.orchard_id=$2)
+		) x ORDER BY d DESC, created_at DESC LIMIT $3
+	)
+	SELECT top.type, top.id, top.code, top.title,
+		CASE WHEN top.type='activity' THEN
 			(SELECT string_agg(o.name, ', ' ORDER BY t.position) FROM activity_targets t JOIN orchards o ON o.id=t.orchard_id
-				WHERE t.activity_id=a.id AND t.deleted_at IS NULL) AS orchards,
-			a.performed_on AS d, 'OUT' AS dir,
+				WHERE t.activity_id=top.id AND t.deleted_at IS NULL)
+		ELSE top.orchards END,
+		top.d, top.dir,
+		CASE WHEN top.type='activity' THEN
 			(SELECT sum(f.amount_vnd) FROM financial_transactions f WHERE f.status='CONFIRMED' AND f.deleted_at IS NULL
 				AND ($2::uuid IS NULL OR f.orchard_id=$2)
-				AND ((f.source_type='activity' AND f.source_id=a.id) OR (f.source_type='inventory_txn' AND f.source_id IN
-					(SELECT it.id FROM inventory_transactions it JOIN activity_products ap ON ap.id=it.source_id
-					 WHERE it.source_type='activity_product' AND ap.activity_id=a.id)))) AS amount,
-			a.created_at
-		FROM farm_activities a JOIN activity_types at ON at.id=a.activity_type_id
-		WHERE a.farm_id=$1 AND a.status='CONFIRMED' AND a.deleted_at IS NULL
-			AND ($2::uuid IS NULL OR EXISTS(SELECT 1 FROM activity_targets t WHERE t.activity_id=a.id AND t.orchard_id=$2 AND t.deleted_at IS NULL))
-		UNION ALL
-		SELECT 'sale', s.id, s.sale_type, 'Bán sầu riêng' || COALESCE(' · ' || b.name, ''), o.name, s.sold_on, 'IN', s.total_vnd, s.created_at
-		FROM sales s LEFT JOIN buyers b ON b.id=s.buyer_id LEFT JOIN orchards o ON o.id=s.orchard_id
-		WHERE s.farm_id=$1 AND s.status='CONFIRMED' AND s.deleted_at IS NULL AND ($2::uuid IS NULL OR s.orchard_id=$2)
-		UNION ALL
-		SELECT 'transaction', f.id, f.category, COALESCE(f.description, ''), COALESCE(o.name, 'Chung trang trại'), f.occurred_on,
-			CASE WHEN f.kind='REVENUE' THEN 'IN' ELSE 'OUT' END, f.amount_vnd, f.created_at
-		FROM financial_transactions f LEFT JOIN orchards o ON o.id=f.orchard_id
-		WHERE f.farm_id=$1 AND f.source_type='manual' AND f.status='CONFIRMED' AND f.deleted_at IS NULL AND ($2::uuid IS NULL OR f.orchard_id=$2)
-	) x ORDER BY d DESC, created_at DESC LIMIT $3`, farmID, orchardID, limit)
+				AND (f.source_type, f.source_id) IN (
+					SELECT 'activity', top.id
+					UNION ALL
+					SELECT 'inventory_txn', it.id FROM inventory_transactions it JOIN activity_products ap ON ap.id=it.source_id
+					WHERE it.source_type='activity_product' AND ap.activity_id=top.id))
+		ELSE top.amount END,
+		top.created_at
+	FROM top ORDER BY top.d DESC, top.created_at DESC`, farmID, orchardID, limit)
 	if err != nil {
 		return nil, err
 	}

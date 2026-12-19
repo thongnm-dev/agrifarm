@@ -95,12 +95,24 @@ class ActivityLogScreen extends ConsumerStatefulWidget {
 }
 
 class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
+  static const _page = 100;
   String? _type;
+  int _limit = _page;
+
+  /// Danh sách đang hiển thị, giữ lại khi đổi bộ lọc để màn hình không chớp vòng xoay.
+  List<ActivityEntry>? _shown;
+
+  void _setType(String? t) => setState(() {
+    _type = t;
+    _limit = _page;
+  });
 
   @override
   Widget build(BuildContext context) {
-    final items = ref.watch(activitiesProvider(widget.orchardId));
+    final items = ref.watch(activitiesProvider((orchardId: widget.orchardId, typeCode: _type, limit: _limit)));
     final types = ref.watch(catalogKindProvider('activity_type')).value ?? const [];
+    if (items.hasValue) _shown = items.value;
+    final list = _shown;
     return Scaffold(
       appBar: AppBar(title: Text(widget.title)),
       body: Column(
@@ -113,33 +125,47 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
                 ChoiceChip(
                   label: const Text('Tất cả'),
                   selected: _type == null,
-                  onSelected: (_) => setState(() => _type = null),
+                  onSelected: (_) => _setType(null),
                 ),
                 for (final t in types)
                   ChoiceChip(
                     label: Text(t.name),
                     selected: _type == t.code,
-                    onSelected: (_) => setState(() => _type = t.code),
+                    onSelected: (_) => _setType(t.code),
                   ),
               ],
             ),
           ),
           Expanded(
-            child: items.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text('$e')),
-              data: (list) {
-                final shown = _type == null ? list : list.where((e) => e.typeCode == _type).toList();
-                if (shown.isEmpty) {
+            child: Builder(
+              builder: (context) {
+                if (list == null) {
+                  return items.hasError
+                      ? Center(child: Text('${items.error}'))
+                      : const Center(child: CircularProgressIndicator());
+                }
+                if (list.isEmpty) {
                   return const EmptyState(
                     icon: Icons.event_note_outlined,
                     title: 'Chưa có hoạt động',
                     message: 'Bấm "+ Ghi nhận" để ghi lần phun thuốc, bón phân đầu tiên.',
                   );
                 }
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-                  children: [for (final e in shown) ActivityTile(entry: e)],
+                // Đủ một trang thì có thể còn bản cũ hơn: thêm nút tải tiếp ở cuối.
+                final hasMore = list.length >= _limit;
+                // Dựng dần khi cuộn (builder) thay vì dựng sẵn cả trăm thẻ.
+                return ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  itemCount: list.length + (hasMore ? 1 : 0),
+                  itemBuilder: (context, i) => i < list.length
+                      ? ActivityTile(entry: list[i])
+                      : Center(
+                          child: TextButton.icon(
+                            onPressed: () => setState(() => _limit += _page),
+                            icon: const Icon(Icons.expand_more),
+                            label: const Text('Xem bản cũ hơn'),
+                          ),
+                        ),
                 );
               },
             ),
