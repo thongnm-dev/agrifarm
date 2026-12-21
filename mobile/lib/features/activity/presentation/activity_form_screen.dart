@@ -377,27 +377,71 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           : ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          ChipScrollRow(
-            children: [
-              for (final t in types.where((t) => _tabTypes.contains(t.code)))
-                ChoiceChip(
-                  label: Text(t.name),
-                  selected: _typeCode == t.code,
-                  onSelected: (_) => setState(() => _typeCode = t.code!),
-                ),
+          // Thanh chọn loại việc dạng tab như mockup: ba việc hay làm nhất, việc khác trong nút "Khác".
+          Row(children: [
+            Expanded(
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(color: const Color(0xFFF1F4EF), borderRadius: BorderRadius.circular(24)),
+                child: Row(children: [
+                  for (final t in types.where((t) => _tabTypes.contains(t.code)))
+                    Expanded(
+                      child: Material(
+                        color: _typeCode == t.code ? AppColors.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () => setState(() => _typeCode = t.code!),
+                          child: Container(
+                            height: 40,
+                            alignment: Alignment.center,
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                t.name,
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontWeight: _typeCode == t.code ? FontWeight.w700 : FontWeight.w500,
+                                  color: _typeCode == t.code ? Colors.white : AppColors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ]),
+              ),
+            ),
+            if (others.isNotEmpty) ...[
+              const SizedBox(width: 8),
               PopupMenuButton<String>(
+                tooltip: 'Việc khác',
                 onSelected: (c) => setState(() => _typeCode = c),
                 itemBuilder: (_) => [for (final t in others) PopupMenuItem(value: t.code, child: Text(t.name))],
-                child: Chip(
-                  label: Text(others.where((t) => t.code == _typeCode).firstOrNull?.name ?? 'Khác'),
-                  avatar: const Icon(Icons.arrow_drop_down),
-                  backgroundColor: others.any((t) => t.code == _typeCode)
-                      ? AppColors.primary.withValues(alpha: 0.12)
-                      : null,
+                // Chưa chọn việc khác: chỉ là nút "⋯" gọn để ba tab chính đủ chỗ cho chữ.
+                child: Container(
+                  height: 48,
+                  constraints: const BoxConstraints(minWidth: 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: others.any((t) => t.code == _typeCode) ? AppColors.primary : const Color(0xFFF1F4EF),
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: others.any((t) => t.code == _typeCode)
+                      ? Row(mainAxisSize: MainAxisSize.min, children: [
+                          Text(
+                            others.firstWhere((t) => t.code == _typeCode).name,
+                            style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
+                          ),
+                          const Icon(Icons.arrow_drop_down, color: Colors.white),
+                        ])
+                      : const Icon(Icons.more_horiz, color: AppColors.textPrimary),
                 ),
               ),
             ],
-          ),
+          ]),
           // Nút điền lại lần ghi trước đặt ngay trong form (trước đây là chữ nhỏ trên thanh tiêu đề, ít người thấy):
           // phun thuốc, bón phân thường lặp lại cùng thuốc, cùng liều.
           if (widget.editId == null)
@@ -514,19 +558,18 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.outline),
-            ),
+            decoration: BoxDecoration(color: AppColors.greenSoft, borderRadius: BorderRadius.circular(14)),
             child: Row(
               children: [
                 const Expanded(
-                  child: Text('Tổng chi phí', style: TextStyle(fontWeight: FontWeight.w600)),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text('Tổng chi phí', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text('Tạm tính theo giá kho', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  ]),
                 ),
                 Text(
-                  '${formatVnd(draft.provisionalCost)} (tạm tính)',
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                  formatVnd(draft.provisionalCost),
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 20, color: AppColors.primary),
                 ),
               ],
             ),

@@ -26,6 +26,88 @@ IconData activityIcon(String code) => switch (code) {
   _ => Icons.event_note_outlined,
 };
 
+/// Màu biểu tượng theo loại hoạt động (mockup Nhật ký chăm sóc).
+Color activityColor(String code) => switch (code) {
+  'SPRAY' => const Color(0xFF2E9E5B),
+  'FERTILIZE' => const Color(0xFF6A9E1F),
+  'ROOT_TREATMENT' => const Color(0xFF8D6E63),
+  'PRUNE' => const Color(0xFF1E7A2E),
+  'IRRIGATE' => const Color(0xFF3D8BD9),
+  'FLOWERING_PREPARATION' || 'FLOWER_INDUCTION' => const Color(0xFFD9728A),
+  _ => AppColors.primary,
+};
+
+/// Một dòng nhật ký dạng dòng thời gian (mockup M1-4): biểu tượng màu trên đường dọc bên trái,
+/// tên việc, ngày · vườn, vật tư đã dùng, số tiền canh phải. Chạm để xem / xác nhận / hủy.
+class ActivityTimelineRow extends ConsumerWidget {
+  const ActivityTimelineRow({super.key, required this.entry, this.showOrchard = true, this.first = false, this.last = false});
+  final ActivityEntry entry;
+  final bool showOrchard;
+  final bool first;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final e = entry;
+    final cost = e.totalCost ?? e.provisionalCost;
+    final color = activityColor(e.typeCode);
+    const line = Color(0xFFDCE8D9);
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => showActivitySheet(context, ref, e),
+      child: IntrinsicHeight(
+        child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          SizedBox(
+            width: 40,
+            child: Column(children: [
+              Container(width: 2, height: 12, color: first ? Colors.transparent : line),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(color: color.withValues(alpha: 0.12), shape: BoxShape.circle),
+                child: Icon(activityIcon(e.typeCode), color: color, size: 20),
+              ),
+              Expanded(child: Container(width: 2, color: last ? Colors.transparent : line)),
+            ]),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(top: 12, bottom: 14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text(e.typeName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                  if (e.isDraft) const _Badge('Nháp', AppColors.warning),
+                  if (e.syncState != SyncState.synced)
+                    _Badge(
+                      e.syncState == SyncState.pending ? 'Chờ đồng bộ' : 'Lỗi đồng bộ',
+                      e.syncState == SyncState.pending ? AppColors.textSecondary : AppColors.error,
+                    ),
+                ]),
+                const SizedBox(height: 2),
+                Text(
+                  [formatListDate(e.performedOn), if (showOrchard) e.orchardNames].join(' · '),
+                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                ),
+                if (e.summary.isNotEmpty)
+                  Text(e.summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
+                if (cost != null && cost > 0)
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Text(
+                      '${formatVnd(cost)}${e.totalCost == null ? ' (tạm tính)' : ''}',
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primary),
+                    ),
+                  ),
+              ]),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}
+
 /// Một dòng nhật ký (WF-25). Chạm để xem, xác nhận bản nháp hoặc hủy bản ghi sai.
 /// [showOrchard] = false khi đã ở trong một vườn (tên vườn lặp lại trên mọi dòng là thừa).
 class ActivityTile extends ConsumerWidget {
@@ -189,7 +271,12 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                   itemCount: list.length + (hasMore ? 1 : 0),
                   itemBuilder: (context, i) => i < list.length
-                      ? ActivityTile(entry: list[i], showOrchard: widget.orchardId == null)
+                      ? ActivityTimelineRow(
+                          entry: list[i],
+                          showOrchard: widget.orchardId == null,
+                          first: i == 0,
+                          last: i == list.length - 1 && !hasMore,
+                        )
                       : Center(
                           child: TextButton.icon(
                             onPressed: () => setState(() => _limit += _page),

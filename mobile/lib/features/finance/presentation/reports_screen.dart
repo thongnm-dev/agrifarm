@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import '../../../app/theme.dart';
+import '../../../core/widgets/chip_scroll_row.dart';
 
 import '../../../core/export/file_export.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -111,24 +113,24 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> with SingleTicker
                 ],
                 onChanged: (v) => setState(() => _orchardId = v),
               );
-              final periodField = DropdownButtonFormField<FinancePeriod>(
-                isExpanded: true,
-                initialValue: _period,
-                decoration: const InputDecoration(isDense: true, labelText: 'Kỳ'),
-                items: [
-                  for (final p in FinancePeriod.values) DropdownMenuItem(value: p, child: Text(p.label)),
-                ],
-                onChanged: (v) => setState(() => _period = v ?? _period),
-              );
-              if (MediaQuery.textScalerOf(context).scale(14) > 16) {
-                return Column(children: [
-                  orchardField,
-                  if (_tab.usesPeriod) ...[const SizedBox(height: 8), periodField],
-                ]);
-              }
-              return Row(children: [
-                Expanded(flex: 3, child: orchardField),
-                if (_tab.usesPeriod) ...[const SizedBox(width: 8), Expanded(flex: 2, child: periodField)],
+              // Kỳ báo cáo là hàng nút viên như mockup (Tháng này / Quý này / Năm nay), bấm một lần là đổi.
+              final periodRow = ChipScrollRow(children: [
+                for (final p in FinancePeriod.values)
+                  ChoiceChip(
+                    label: Text(p.label),
+                    selected: p == _period,
+                    showCheckmark: false,
+                    selectedColor: AppColors.primary,
+                    labelStyle: TextStyle(
+                      color: p == _period ? Colors.white : AppColors.textPrimary,
+                      fontWeight: p == _period ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                    onSelected: (_) => setState(() => _period = p),
+                  ),
+              ]);
+              return Column(children: [
+                orchardField,
+                if (_tab.usesPeriod) ...[const SizedBox(height: 4), periodRow],
               ]);
             }),
           ),
