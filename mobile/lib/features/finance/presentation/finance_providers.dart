@@ -49,6 +49,17 @@ final dashboardDataProvider = FutureProvider.autoDispose.family<Cached<Map<Strin
       );
 });
 
+/// Lợi nhuận mùa vụ hiện tại của từng vườn (dòng "Lợi nhuận" trên thẻ vườn, mockup M1-2): orchard_id → số tiền.
+final orchardProfitsProvider = FutureProvider.autoDispose<Map<String, double>>((ref) async {
+  final farm = ref.watch(currentFarmProvider);
+  ref.watch(syncGenerationProvider);
+  final c = await ref
+      .watch(financeRepositoryProvider)
+      .cachedGet('orchard-profits:${farm.id}', '/farms/${farm.id}/reports/orchards', query: {'period': 'season'});
+  final items = ((c?.value['items'] as List?) ?? const []).cast<Map<String, dynamic>>();
+  return {for (final i in items) i['orchard_id'] as String: money(i['profit_vnd'])};
+});
+
 /// Sản lượng mùa vụ (WF-05).
 final cycleYieldProvider = FutureProvider.autoDispose.family<Cached<Map<String, dynamic>>?, String>((ref, cycleId) {
   final farm = ref.watch(currentFarmProvider);

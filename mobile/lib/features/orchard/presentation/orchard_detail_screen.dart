@@ -13,7 +13,12 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../crop_cycle/presentation/crop_cycle_card.dart';
 import '../../finance/domain/finance.dart';
 import '../../harvest/presentation/harvest_section.dart';
+import '../../iot/data/iot_repository.dart';
+import '../../iot/domain/iot.dart';
 import '../../iot/presentation/orchard_iot.dart';
+import '../../finance/presentation/finance_providers.dart';
+import '../../finance/presentation/finance_widgets.dart';
+import '../../weather/data/weather_repository.dart';
 import '../../shared_providers.dart';
 import '../../task/presentation/task_widgets.dart';
 import '../../weather/presentation/weather_widgets.dart';
@@ -149,10 +154,16 @@ class _CoverAppBar extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(o.name, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
-              Text(
-                [if (o.areaHa != null) formatHectare(o.areaHa), o.displayStatus.label].join(' · '),
-                style: const TextStyle(color: Colors.white, fontSize: 15),
-              ),
+              Row(children: [
+                Flexible(
+                  child: Text(
+                    [if (o.areaHa != null) formatHectare(o.areaHa), '${formatNumber(o.treeCount)} cây'].join(' · '),
+                    style: const TextStyle(color: Colors.white, fontSize: 15),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                StatusPill(o.displayStatus.label, dot: true, onDark: true),
+              ]),
             ]),
           ),
         ]),
@@ -189,10 +200,46 @@ class _OverviewTab extends ConsumerWidget {
     final role = ref.watch(currentFarmProvider).role;
     final blocks = ref.watch(blocksProvider(o.id));
     final lastSpray = ref.watch(activitiesProvider((orchardId: o.id, typeCode: 'SPRAY', limit: 1))).value?.firstOrNull;
+    // Hai ô đầu như mockup: độ ẩm đất (cảm biến) và nhiệt độ (cảm biến, không có thì lấy dự báo).
+    // Vườn chưa có cảm biến và chưa có GPS thì hiện diện tích, số cây.
+    final iot = ref.watch(iotOverviewProvider).value?.value.orchard(o.id);
+    final weatherNow = o.hasLocation ? ref.watch(orchardWeatherProvider(o.id)).value?.value.current : null;
+    final temp = iot?.airTemp ?? weatherNow?.tempC;
+    final withMoney = canSeeMoney(role) && !(ref.watch(simpleModeProvider).value ?? false);
+    final dash = withMoney ? ref.watch(dashboardDataProvider((orchardId: o.id, chart: '6m'))).value : null;
+    final months = ((dash?.value['monthly'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map(MonthPoint.fromJson)
+        .toList();
+    final now = DateTime.now();
+    final thisMonth = months
+        .where((m) => m.month == '${now.year}-${now.month.toString().padLeft(2, '0')}')
+        .firstOrNull;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       StatGrid(children: [
-        StatTile(icon: Icons.straighten, label: 'Diện tích', value: formatHectare(o.areaHa)),
-        StatTile(icon: Icons.park, label: 'Số cây', value: '${formatNumber(o.treeCount)} cây'),
+        if (iot?.soilMoisture != null)
+          StatTile(
+            icon: Icons.water_drop,
+            iconColor: const Color(0xFF3D8BD9),
+            iconBackground: const Color(0xFFE6F1FC),
+            color: const Color(0xFFF3F8FE),
+            label: 'Độ ẩm đất',
+            value: '${formatSensorNumber(iot!.soilMoisture!)}%',
+            onTap: () => context.go('/iot?orchard=${o.id}'),
+          )
+        else
+          StatTile(icon: Icons.straighten, label: 'Diện tích', value: formatHectare(o.areaHa)),
+        if (temp != null)
+          StatTile(
+            icon: Icons.thermostat,
+            iconColor: const Color(0xFFE5533D),
+            iconBackground: const Color(0xFFFDECEA),
+            color: const Color(0xFFFFF6F5),
+            label: iot?.airTemp != null ? 'Nhiệt độ' : 'Nhiệt độ (dự báo)',
+            value: '${formatSensorNumber(temp)}°C',
+          )
+        else
+          StatTile(icon: Icons.park, label: 'Số cây', value: '${formatNumber(o.treeCount)} cây'),
       ]),
       if (o.bearingCount > 0 || o.plantingAreaCode != null)
         Padding(
@@ -209,6 +256,33 @@ class _OverviewTab extends ConsumerWidget {
       const SizedBox(height: 6),
       OrchardWeatherCard(orchardId: o.id, hasLocation: o.hasLocation),
       CropCycleCard(orchardId: o.id),
+      if (withMoney && months.isNotEmpty) ...[
+        const SectionHeader('Thống kê nhanh'),
+        SoftCard(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Expanded(
+                child: _MiniMoney(
+                  dot: expenseColor,
+                  label: 'Chi phí tháng này',
+                  value: formatVnd(thisMonth?.expense ?? 0),
+                ),
+              ),
+              Expanded(
+                child: _MiniMoney(
+                  dot: revenueColor,
+                  label: 'Doanh thu tháng này',
+                  value: formatVnd(thisMonth?.revenue ?? 0),
+                ),
+              ),
+            ]),
+            const SizedBox(height: 14),
+            const Text('Thu chi 6 tháng gần nhất', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            MonthBars(points: months),
+          ]),
+        ),
+      ],
       if (lastSpray != null)
         SoftCard(
           onTap: () => context.push('/orchards/${o.id}/activities'),
@@ -258,6 +332,24 @@ class _OverviewTab extends ConsumerWidget {
   }
 }
 
+class _MiniMoney extends StatelessWidget {
+  const _MiniMoney({required this.dot, required this.label, required this.value});
+  final Color dot;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    Row(children: [
+      Container(width: 9, height: 9, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+      const SizedBox(width: 6),
+      Flexible(child: Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+    ]),
+    const SizedBox(height: 2),
+    FittedBox(child: Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+  ]);
+}
+
 /// Tab Canh tác: nhật ký chăm sóc gần đây của vườn.
 class _CareTab extends ConsumerWidget {
   const _CareTab({required this.orchardId});
@@ -272,7 +364,8 @@ class _CareTab extends ConsumerWidget {
         action: 'Xem tất cả',
         onAction: () => context.push('/orchards/$orchardId/activities'),
       ),
-      ...recent.map((e) => ActivityTile(entry: e, showOrchard: false)),
+      for (final (i, e) in recent.indexed)
+        ActivityTimelineRow(entry: e, showOrchard: false, first: i == 0, last: i == recent.length - 1),
       if (recent.isEmpty)
         const EmptyState(
           icon: Icons.event_note_outlined,

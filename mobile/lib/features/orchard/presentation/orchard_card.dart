@@ -9,13 +9,16 @@ import '../domain/orchard.dart';
 /// Thẻ vườn trên WF-03 theo mockup: ảnh vườn bên trái, tên, diện tích · số cây, chip trạng thái.
 /// Chỉ hiện số liệu đã có nguồn (ADR-018). Chưa có ảnh chụp thì vẽ ảnh minh họa.
 class OrchardCard extends StatelessWidget {
-  const OrchardCard({super.key, required this.orchard, this.onTap, this.footer, this.seed = 0});
+  const OrchardCard({super.key, required this.orchard, this.onTap, this.footer, this.seed = 0, this.profit});
 
   final Orchard orchard;
   final VoidCallback? onTap;
 
   /// Dòng bổ sung dưới cùng, ví dụ độ ẩm đất từ cảm biến (Phase 1c).
   final Widget? footer;
+
+  /// Lợi nhuận mùa vụ hiện tại; null = không hiện (công nhân, chế độ đơn giản, chưa tải được).
+  final double? profit;
 
   /// Thứ tự trong danh sách, để ảnh minh họa của các vườn khác nhau một chút.
   final int seed;
@@ -49,6 +52,20 @@ class OrchardCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               StatusChip(status: o.displayStatus),
+              if (profit != null) ...[
+                const SizedBox(height: 4),
+                Text.rich(TextSpan(children: [
+                  const TextSpan(text: 'Lợi nhuận vụ: ', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                  TextSpan(
+                    text: formatVnd(profit!),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                      color: profit! < 0 ? AppColors.error : AppColors.textPrimary,
+                    ),
+                  ),
+                ])),
+              ],
             ]),
           ),
           if (onTap != null) const Icon(Icons.chevron_right, color: AppColors.textTertiary),

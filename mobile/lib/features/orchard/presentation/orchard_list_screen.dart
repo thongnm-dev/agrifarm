@@ -12,6 +12,8 @@ import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/widgets/soft_widgets.dart';
 import '../../dashboard/presentation/dashboard_screen.dart';
+import '../../finance/presentation/finance_providers.dart';
+import '../../settings/data/simple_mode.dart';
 import 'orchard_card.dart';
 import 'orchard_providers.dart';
 
@@ -60,6 +62,8 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
           }
           final q = _fold(_query.trim());
           final shown = q.isEmpty ? items : items.where((o) => _fold(o.name).contains(q)).toList();
+          final money = canSeeMoney(ref.watch(currentFarmProvider).role) && !(ref.watch(simpleModeProvider).value ?? false);
+          final profits = money ? ref.watch(orchardProfitsProvider).value : null;
           final area = items.fold<double>(0, (sum, o) => sum + (double.tryParse(o.areaHa ?? '') ?? 0));
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
@@ -90,7 +94,7 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
                     ),
                     onPressed: () => context.push('/orchards/new'),
                     icon: const Icon(Icons.add, size: 20),
-                    label: const Text('Thêm'),
+                    label: const Text('Thêm vườn'),
                   ),
                 ],
               ]),
@@ -104,6 +108,7 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
                 OrchardCard(
                   orchard: o,
                   seed: items.indexOf(o),
+                  profit: profits?[o.id],
                   onTap: () => context.push('/orchards/${o.id}'),
                   footer: OrchardMoistureLine(orchardId: o.id),
                 ),

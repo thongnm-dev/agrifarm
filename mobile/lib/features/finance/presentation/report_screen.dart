@@ -108,32 +108,43 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
       Text('Chi tiết theo danh mục', style: title),
       const SizedBox(height: 8),
       if (cats.isEmpty) const Text('Chưa có chi phí trong kỳ', style: TextStyle(color: AppColors.textSecondary)),
-      for (var i = 0; i < cats.length; i++)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(width: 10, height: 10, color: _palette[i % _palette.length]),
-                  const SizedBox(width: 8),
-                  Expanded(child: Text(cats[i]['name'] as String)),
-                  Text('${formatVnd(money(cats[i]['amount_vnd']))} · ${formatNumber(money(cats[i]['percent']))}%'),
-                ],
-              ),
-              const SizedBox(height: 4),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: LinearProgressIndicator(
-                  value: money(cats[i]['percent']) / 100,
-                  minHeight: 6,
-                  color: _palette[i % _palette.length],
-                  backgroundColor: AppColors.textSecondary.withValues(alpha: 0.12),
-                ),
-              ),
-            ],
-          ),
+      if (cats.isNotEmpty)
+        SoftCard(
+          child: Row(children: [
+            DonutChart(
+              values: [for (final c in cats) money(c['amount_vnd'])],
+              colors: _palette,
+              size: 120,
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(children: [
+                for (var i = 0; i < cats.length; i++)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 5),
+                        child: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(color: _palette[i % _palette.length], shape: BoxShape.circle),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(cats[i]['name'] as String, style: const TextStyle(fontSize: 14)),
+                          Text(formatVnd(money(cats[i]['amount_vnd'])),
+                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                        ]),
+                      ),
+                      Text('${formatNumber(money(cats[i]['percent']))}%', style: const TextStyle(fontWeight: FontWeight.w700)),
+                    ]),
+                  ),
+              ]),
+            ),
+          ]),
         ),
       if (byOrchard.isNotEmpty) ...[
         const SizedBox(height: 12),

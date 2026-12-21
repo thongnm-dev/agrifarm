@@ -621,3 +621,53 @@ class _CoverPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CoverPainter old) => old.seed != seed;
 }
+
+/// Biểu đồ vòng tỉ lệ (mockup "Chi tiết theo danh mục"); [center] hiện giữa vòng.
+class DonutChart extends StatelessWidget {
+  const DonutChart({super.key, required this.values, required this.colors, this.size = 132, this.center});
+  final List<double> values;
+  final List<Color> colors;
+  final double size;
+  final Widget? center;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(
+      painter: _DonutPainter(values, colors),
+      child: center == null ? null : Center(child: center),
+    ),
+  );
+}
+
+class _DonutPainter extends CustomPainter {
+  _DonutPainter(this.values, this.colors);
+  final List<double> values;
+  final List<Color> colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final total = values.fold<double>(0, (a, b) => a + (b > 0 ? b : 0));
+    final stroke = size.width * 0.17;
+    final rect = (Offset.zero & size).deflate(stroke / 2);
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke;
+    if (total <= 0) {
+      canvas.drawArc(rect, 0, 2 * math.pi, false, p..color = const Color(0xFFE6EAE4));
+      return;
+    }
+    var start = -math.pi / 2;
+    // Khe trắng nhỏ giữa các phần để phân biệt khi hai màu gần nhau.
+    const gap = 0.025;
+    for (var i = 0; i < values.length; i++) {
+      if (values[i] <= 0) continue;
+      final sweep = 2 * math.pi * values[i] / total;
+      canvas.drawArc(rect, start, sweep > gap * 2 ? sweep - gap : sweep, false, p..color = colors[i % colors.length]);
+      start += sweep;
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DonutPainter old) => old.values != values || old.colors != colors;
+}
