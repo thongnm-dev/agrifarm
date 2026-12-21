@@ -8,6 +8,8 @@ import '../../../core/widgets/soft_widgets.dart';
 import '../../../app/theme.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
+import '../../guest/presentation/account_required.dart';
+import '../../guest/presentation/guest_providers.dart';
 import '../data/iot_repository.dart';
 import '../data/irrigation_repository.dart';
 import '../domain/iot.dart';
@@ -42,6 +44,7 @@ class _IotScreenState extends ConsumerState<IotScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (ref.watch(isGuestProvider)) return const AccountRequiredView(feature: 'Cảm biến và máy bơm');
     final farm = ref.watch(currentFarmProvider);
     final async = ref.watch(iotOverviewProvider);
     // Giữ kết nối trực tiếp khi tab IoT đang mở.

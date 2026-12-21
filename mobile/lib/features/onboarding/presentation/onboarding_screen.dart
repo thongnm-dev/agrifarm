@@ -8,6 +8,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../catalog/domain/catalog.dart';
+import '../../guest/presentation/guest_providers.dart';
 import '../../members/presentation/invitations_card.dart';
 import '../../shared_providers.dart';
 
@@ -28,6 +29,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   String? _orchardId;
   bool _inSeason = true;
   String? _stageId;
+  List<CatalogEntry> _stages = const [];
   DateTime _seasonStart = DateTime(DateTime.now().year, DateTime.now().month);
 
   final _farmForm = GlobalKey<FormState>();
@@ -53,10 +55,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       setState(() => _busy = true);
       try {
         // Tạm giữ trang trại; chỉ chuyển vào app sau khi xong bước vườn.
-        final farm = await ref.read(farmRepositoryProvider).create(_farmName.text);
-        _farmId = farm.id;
-        // Nạp danh mục mặc định (giai đoạn sinh trưởng) cho bước 3.
-        await ref.read(catalogRepositoryProvider).pull(farm.id);
+        if (ref.read(isGuestProvider)) {
+          // Không đăng nhập: trang trại và danh mục mặc định tạo ngay trên máy.
+          _farmId = await ref.read(localFarmStoreProvider).create(_farmName.text);
+          await ref.read(farmRepositoryProvider).setPreferredFarm(_farmId!);
+        } else {
+          final farm = await ref.read(farmRepositoryProvider).create(_farmName.text);
+          _farmId = farm.id;
+          // Nạp danh mục mặc định (giai đoạn sinh trưởng) cho bước 3.
+          await ref.read(catalogRepositoryProvider).pull(farm.id);
+        }
+        // Đọc theo _farmId: lúc này app chưa có trang trại hiện tại nên catalogKindProvider chưa dùng được.
+        _stages = await ref.read(catalogRepositoryProvider).watchKind(_farmId!, 'growth_stage').first;
         setState(() => _step = 1);
       } catch (e) {
         setState(() => _error = e.toString());
@@ -79,8 +89,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       return;
     }
     if (_inSeason) {
-      final stages = ref.read(catalogKindProvider('growth_stage')).value ?? const <CatalogEntry>[];
-      final stage = stages.where((s) => s.id == _stageId).firstOrNull;
+      final stage = _stages.where((s) => s.id == _stageId).firstOrNull;
       await ref
           .read(cropCycleRepositoryProvider)
           .createCycle(
@@ -178,12 +187,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           decoration: const InputDecoration(labelText: 'Tên trang trại', hintText: 'Ví dụ: Trang trại Phú Hữu'),
           validator: (v) => (v == null || v.trim().isEmpty) ? 'Vui lòng nhập tên trang trại' : null,
         ),
+        if (ref.watch(isGuestProvider)) ...[
+          const SizedBox(height: 16),
+          const Text(
+            'Bạn đang dùng không đăng nhập: dữ liệu chỉ lưu trên máy này.',
+            style: TextStyle(color: AppColors.textSecondary),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => context.push('/login'),
+              child: const Text('Đã có tài khoản? Đăng nhập'),
+            ),
+          ),
+        ],
       ],
     ),
   );
 
   Widget _seasonStep() {
-    final stages = ref.watch(catalogKindProvider('growth_stage')).value ?? const <CatalogEntry>[];
     return ListView(
       children: [
         Text(
@@ -209,7 +231,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   isExpanded: true,
             initialValue: _stageId,
             decoration: const InputDecoration(labelText: 'Giai đoạn hiện tại'),
-            items: [for (final s in stages) DropdownMenuItem(value: s.id, child: Text(s.name))],
+            items: [for (final s in _stages) DropdownMenuItem(value: s.id, child: Text(s.name))],
             onChanged: (v) => setState(() => _stageId = v),
           ),
           const SizedBox(height: 16),

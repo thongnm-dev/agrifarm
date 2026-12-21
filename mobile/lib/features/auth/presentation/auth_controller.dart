@@ -4,6 +4,7 @@ import '../../../core/providers.dart';
 import '../../../core/storage/token_storage.dart';
 import '../../farm/data/farm_repository.dart';
 import '../../farm/domain/farm.dart';
+import '../../guest/presentation/guest_providers.dart';
 import '../../members/data/members_repository.dart';
 import '../data/auth_repository.dart';
 import '../domain/auth_state.dart';
@@ -38,12 +39,32 @@ class AuthController extends AsyncNotifier<AuthState> {
   Future<AuthState> build() async {
     final s = await _auth.currentSession();
     if (s == null) return const SignedOut();
+    if (s.isGuest) return _signedIn(s, await _farms.localPrimaryFarm());
     return _signedIn(s, await _farms.loadPrimaryFarm());
   }
 
   Future<void> login(String phone, String password) async {
     final s = await _auth.login(phone, password);
+    await _uploadLocalFarm();
     state = AsyncData(_signedIn(s, await _farms.loadPrimaryFarm()));
+  }
+
+  /// Dùng app không đăng nhập: dữ liệu chỉ nằm trên máy, chuyển lên tài khoản được khi đăng nhập sau này.
+  /// [discardAccountData]: xóa dữ liệu còn lại trên máy của tài khoản trước (đã hỏi người dùng).
+  Future<void> continueAsGuest({bool discardAccountData = false}) async {
+    if (discardAccountData) await ref.read(databaseProvider).clearAll();
+    final s = await _auth.startGuest();
+    state = AsyncData(_signedIn(s, await _farms.localPrimaryFarm()));
+  }
+
+  /// Vừa đăng nhập từ chế độ không tài khoản: đưa trang trại trên máy lên tài khoản ngay, để danh mục
+  /// đã đổi sang mã của server trước khi người dùng ghi tiếp. Mất mạng giữa chừng thì lượt đồng bộ sau làm lại.
+  Future<void> _uploadLocalFarm() async {
+    try {
+      for (final f in await _farms.localFarms()) {
+        if (f.version == null) await ref.read(localFarmStoreProvider).ensureUploaded(f.id);
+      }
+    } catch (_) {}
   }
 
   Future<void> register({
@@ -52,13 +73,17 @@ class AuthController extends AsyncNotifier<AuthState> {
     required String fullName,
     required bool privacyConsent,
   }) async {
+    final cur = state.value;
+    final wasGuest = cur is SignedIn && cur.isGuest;
     final s = await _auth.register(
       phone: phone,
       password: password,
       fullName: fullName,
       privacyConsent: privacyConsent,
     );
-    state = AsyncData(_signedIn(s, null));
+    // Tài khoản mới chưa có trang trại nào, trừ trang trại đã ghi trên máy lúc chưa đăng nhập.
+    if (wasGuest) await _uploadLocalFarm();
+    state = AsyncData(_signedIn(s, wasGuest ? await _farms.loadPrimaryFarm() : null));
   }
 
   Future<Farm> createFarm(String name) async {
@@ -86,7 +111,7 @@ class AuthController extends AsyncNotifier<AuthState> {
   /// Tải lại danh sách trang trại để cập nhật vai trò (được đổi vai trò, bị gỡ...).
   Future<void> refreshFarm() async {
     final cur = state.value;
-    if (cur is! SignedIn) return;
+    if (cur is! SignedIn || cur.isGuest) return;
     final f = await _farms.loadPrimaryFarm();
     final same = f?.id == cur.farm?.id && f?.role == cur.farm?.role && f?.name == cur.farm?.name;
     if (same) return;
@@ -110,5 +135,6 @@ class AuthController extends AsyncNotifier<AuthState> {
         fullName: s.fullName,
         phone: s.phone,
         farm: farm,
+        isGuest: s.isGuest,
       );
 }

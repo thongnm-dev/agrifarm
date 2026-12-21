@@ -31,6 +31,7 @@ import '../features/iot/presentation/sensor_screens.dart';
 import '../features/iot/presentation/rule_screens.dart';
 import '../features/iot/presentation/zone_screens.dart';
 import '../features/members/presentation/members_screen.dart';
+import '../features/guest/presentation/account_required.dart';
 import '../features/onboarding/presentation/onboarding_screen.dart';
 import '../features/orchard/presentation/block_form_screen.dart';
 import '../features/orchard/presentation/orchard_detail_screen.dart';
@@ -69,10 +70,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       final s = auth.value;
       const publicRoutes = {'/login', '/register'};
       if (s is! SignedIn) return publicRoutes.contains(loc) ? null : '/login';
+      // Đang dùng không đăng nhập vẫn mở được đăng nhập/đăng ký để chuyển dữ liệu lên tài khoản.
+      if (s.isGuest && publicRoutes.contains(loc)) return null;
       if (s.needsOnboarding) return loc == '/onboarding' ? null : '/onboarding';
       if (publicRoutes.contains(loc) || loc == '/onboarding' || loc == '/splash') {
         return '/';
       }
+      if (s.isGuest) return guestRedirect(loc);
       return null;
     },
     routes: [
@@ -80,6 +84,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
+      GoRoute(path: '/account', builder: (_, s) => AccountScreen(feature: s.uri.queryParameters['feature'])),
       GoRoute(path: '/sync', builder: (_, _) => const SyncStatusScreen()),
       GoRoute(path: '/settings/members', builder: (_, _) => const MembersScreen()),
       GoRoute(path: '/settings/allocation', builder: (_, _) => const AllocationScreen()),

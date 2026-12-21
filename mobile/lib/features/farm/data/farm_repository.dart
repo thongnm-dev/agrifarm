@@ -20,14 +20,13 @@ class FarmRepository {
           .map(Farm.fromJson)
           .toList();
       await _db.transaction(() async {
-        await _db.delete(_db.farms).go();
+        // Giữ trang trại tạo lúc chưa đăng nhập mà chưa kịp đưa lên tài khoản.
+        await (_db.delete(_db.farms)..where((t) => t.serverVersion.isNotNull())).go();
         for (final f in items) {
           await _saveLocal(f);
         }
       });
-      if (items.isEmpty) return null;
-      final preferred = await preferredFarmId();
-      return items.where((f) => f.id == preferred).firstOrNull ?? items.first;
+      return await localPrimaryFarm(fallback: items.firstOrNull);
     } catch (_) {
       return localPrimaryFarm();
     }
@@ -50,11 +49,11 @@ class FarmRepository {
     return [for (final r in rows) Farm(id: r.id, name: r.name, role: r.role, version: r.serverVersion)];
   }
 
-  Future<Farm?> localPrimaryFarm() async {
+  /// Trang trại chọn gần nhất; chưa chọn thì [fallback], rồi tới trang trại đầu tiên trên máy.
+  Future<Farm?> localPrimaryFarm({Farm? fallback}) async {
     final farms = await localFarms();
-    if (farms.isEmpty) return null;
     final preferred = await preferredFarmId();
-    return farms.where((f) => f.id == preferred).firstOrNull ?? farms.first;
+    return farms.where((f) => f.id == preferred).firstOrNull ?? fallback ?? farms.firstOrNull;
   }
 
   /// Lưu trang trại vừa tham gia qua lời mời.

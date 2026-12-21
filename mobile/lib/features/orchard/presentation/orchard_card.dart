@@ -1,5 +1,7 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../guest/presentation/guest_providers.dart';
 import '../../../app/theme.dart';
 import '../../../core/sync/sync_state.dart';
 import '../../../core/util/formatters.dart';
@@ -95,12 +97,14 @@ class StatusChip extends StatelessWidget {
   }
 }
 
-class PendingSyncLabel extends StatelessWidget {
+/// Không đăng nhập thì không có đồng bộ, nhãn này ẩn.
+class PendingSyncLabel extends ConsumerWidget {
   const PendingSyncLabel({super.key, required this.state});
   final SyncState state;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(isGuestProvider)) return const SizedBox.shrink();
     final (icon, text, color) = switch (state) {
       SyncState.conflict => (Icons.error_outline, 'Xung đột đồng bộ', AppColors.error),
       SyncState.failed => (Icons.sync_problem, 'Đồng bộ lỗi', AppColors.error),

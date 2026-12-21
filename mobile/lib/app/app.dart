@@ -7,6 +7,7 @@ import '../core/sync/sync_providers.dart';
 import '../features/auth/domain/auth_state.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/finance/domain/finance.dart';
+import '../features/guest/presentation/guest_providers.dart';
 import '../features/settings/data/simple_mode.dart';
 import 'router.dart';
 import 'theme.dart';
@@ -43,7 +44,8 @@ class _AgriFarmAppState extends ConsumerState<AgriFarmApp>
   }
 
   Future<void> _sync() async {
-    if (ref.read(authControllerProvider).value is! SignedIn) return;
+    final before = ref.read(authControllerProvider).value;
+    if (before is! SignedIn || before.isGuest) return;
     try {
       // Cập nhật vai trò nếu chủ trang trại vừa đổi quyền hoặc gỡ khỏi trang trại.
       await ref.read(authControllerProvider.notifier).refreshFarm();
@@ -65,6 +67,7 @@ class _AgriFarmAppState extends ConsumerState<AgriFarmApp>
       final s = next.value;
       if (s is SignedIn && s.farm != null) _sync();
     });
+    ref.watch(guestUpkeepProvider);
     return MaterialApp.router(
       title: 'AgriFarm',
       debugShowCheckedModeBanner: false,

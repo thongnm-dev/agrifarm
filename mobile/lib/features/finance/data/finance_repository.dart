@@ -52,7 +52,7 @@ class FinanceRepository {
           .insertOnConflictUpdate(db.CachedResponsesCompanion.insert(key: key, body: jsonEncode(res), fetchedAt: now));
       return Cached(res, now);
     } on ApiException catch (e) {
-      if (!e.isNetwork) rethrow;
+      if (!e.useLocal) rethrow;
       final row = await (_db.select(_db.cachedResponses)..where((t) => t.key.equals(key))).getSingleOrNull();
       if (row == null) return null;
       return Cached(jsonDecode(row.body) as Map<String, dynamic>, row.fetchedAt, stale: true);

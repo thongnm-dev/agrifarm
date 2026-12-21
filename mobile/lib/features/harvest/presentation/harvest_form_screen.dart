@@ -42,7 +42,7 @@ final phiWarningsProvider = FutureProvider.autoDispose.family<List<PhiWarning>, 
         ),
     ];
   } on ApiException catch (e) {
-    if (!e.isNetwork) rethrow;
+    if (!e.useLocal) rethrow;
   }
   final db = ref.read(databaseProvider);
   final acts =

@@ -54,7 +54,7 @@ class OfflineNotifier extends Notifier<bool> {
 /// Trước đó Tổng quan chưa có vườn, việc, ... vì chưa tải về, không phải vì trang trại trống.
 final initialSyncDoneProvider = StreamProvider<bool>((ref) {
   final s = ref.watch(authControllerProvider).value;
-  if (s is! SignedIn || s.farm == null) return Stream.value(true);
+  if (s is! SignedIn || s.farm == null || s.isGuest) return Stream.value(true);
   final db = ref.watch(databaseProvider);
   return (db.select(db.cachedResponses)..where((t) => t.key.equals(SyncService.cursorKey(s.farm!.id))))
       .watchSingleOrNull()
@@ -69,6 +69,8 @@ final syncGenerationProvider = NotifierProvider<SyncGeneration, int>(SyncGenerat
 class SyncGeneration extends Notifier<int> {
   @override
   int build() => 0;
+
+  void bump() => state++;
 
   void bumpIfChanged(SyncRunResult r) {
     if (r.pushed > 0 || r.pulled > 0) state++;

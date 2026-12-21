@@ -6,6 +6,8 @@ import '../../../core/widgets/soft_widgets.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
+import '../../guest/presentation/account_required.dart';
+import '../../guest/presentation/guest_providers.dart';
 import '../domain/finance.dart';
 import 'finance_providers.dart';
 import 'charts.dart' show axisLabel;
@@ -42,6 +44,8 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
   @override
   Widget build(BuildContext context) {
     final key = (orchardId: widget.orchardId, period: widget.period.code);
+    // Dòng tiền do máy chủ tính (theo ngày thanh toán, công nợ).
+    final cashLocked = _cash && ref.watch(isGuestProvider);
     final report = _cash ? ref.watch(cashFlowProvider(key)) : ref.watch(financeReportProvider(key));
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -56,6 +60,9 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
           onSelectionChanged: (v) => setState(() => _cash = v.first),
         ),
         const SizedBox(height: 12),
+        if (cashLocked)
+          const AccountRequiredView(feature: 'Dòng tiền')
+        else
         ...report.when(
           loading: () => [const Center(child: CircularProgressIndicator())],
           error: (e, _) => [Text('$e')],
@@ -160,9 +167,10 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
             trailing: o['orchard_id'] == null ? null : const Icon(Icons.chevron_right),
             onTap: o['orchard_id'] == null ? null : () => widget.onOrchardSelected(o['orchard_id'] as String),
           ),
-        const Text(
-          'Chi phí của từng vườn đã gồm phần chi phí chung được phân bổ. Đổi cách chia ở Cài đặt.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+        Text(
+          'Chi phí của từng vườn đã gồm phần chi phí chung được phân bổ.'
+          '${ref.watch(isGuestProvider) ? '' : ' Đổi cách chia ở Cài đặt.'}',
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
         ),
       ],
       if (s.stockPurchase != null) ...[

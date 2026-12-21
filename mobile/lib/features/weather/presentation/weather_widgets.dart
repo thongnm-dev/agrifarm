@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../guest/presentation/guest_providers.dart';
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -89,6 +90,8 @@ class OrchardWeatherCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Dự báo lấy qua máy chủ: không đăng nhập thì ẩn cả lời nhắc thêm GPS.
+    if (ref.watch(isGuestProvider)) return const SizedBox.shrink();
     final farm = ref.watch(currentFarmProvider);
     if (!hasLocation) {
       if (!canConfirm(farm.role)) return const SizedBox.shrink();

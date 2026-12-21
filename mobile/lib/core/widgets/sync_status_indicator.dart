@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import '../../features/guest/presentation/guest_providers.dart';
 import '../sync/sync_providers.dart';
 
 /// Chỉ báo đồng bộ bắt buộc trên thanh trên cùng (WF mục 2). Chạm để mở WF-18.
@@ -20,7 +21,8 @@ class SyncStatusIndicator extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final summary = ref.watch(syncSummaryProvider).value ?? const SyncSummary();
+    final guest = ref.watch(isGuestProvider);
+    final summary = guest ? const SyncSummary() : ref.watch(syncSummaryProvider).value ?? const SyncSummary();
     final offline = ref.watch(offlineProvider);
     final loaded = ref.watch(initialSyncDoneProvider).value ?? true;
 
@@ -41,6 +43,7 @@ class SyncStatusIndicator extends ConsumerWidget {
           '${summary.failed} lỗi đồng bộ',
           AppColors.error
         ),
+      _ when guest => (Icons.phone_android, 'Chưa đăng nhập', AppColors.textSecondary),
       _ when offline => (Icons.cloud_off, 'Ngoại tuyến', AppColors.textSecondary),
       _ when !loaded => (Icons.cloud_download_outlined, 'Đang tải dữ liệu', AppColors.warning),
       SyncSummary(pending: > 0) => (
@@ -55,7 +58,7 @@ class SyncStatusIndicator extends ConsumerWidget {
     final compact = this.compact || (compactWhenBusy && !done);
     return Semantics(
       button: true,
-      label: 'Trạng thái đồng bộ: $label',
+      label: guest ? 'Chưa đăng nhập, dữ liệu chỉ lưu trên máy này' : 'Trạng thái đồng bộ: $label',
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: () => context.push('/sync'),

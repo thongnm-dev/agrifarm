@@ -12,6 +12,8 @@ import '../../../app/app_shell.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../crop_cycle/presentation/crop_cycle_card.dart';
 import '../../finance/domain/finance.dart';
+import '../../guest/presentation/account_required.dart';
+import '../../guest/presentation/guest_providers.dart';
 import '../../harvest/presentation/harvest_section.dart';
 import '../../iot/data/iot_repository.dart';
 import '../../iot/domain/iot.dart';
@@ -377,12 +379,13 @@ class _CareTab extends ConsumerWidget {
 }
 
 /// Tab Tưới: độ ẩm đất, máy bơm và vùng tưới của vườn.
-class _IrrigationTab extends StatelessWidget {
+class _IrrigationTab extends ConsumerWidget {
   const _IrrigationTab({required this.orchardId});
   final String orchardId;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(isGuestProvider)) return const AccountRequiredView(feature: 'Cảm biến và máy bơm');
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       OrchardIotCard(orchardId: orchardId),
       const SizedBox(height: 8),
@@ -405,7 +408,7 @@ class _ReportTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       HarvestSection(orchardId: orchardId),
-      if (withMoney) ...[
+      if (withMoney && !ref.watch(isGuestProvider)) ...[
         const SizedBox(height: 8),
         AppTile(
           leading: const IconBadge(Icons.assessment_outlined),

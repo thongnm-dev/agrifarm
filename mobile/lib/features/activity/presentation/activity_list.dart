@@ -2,6 +2,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../guest/presentation/guest_providers.dart';
 import '../../../app/theme.dart';
 import '../../../core/sync/sync_state.dart';
 import '../../../core/util/formatters.dart';
@@ -78,7 +79,7 @@ class ActivityTimelineRow extends ConsumerWidget {
                 Row(children: [
                   Expanded(child: Text(e.typeName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
                   if (e.isDraft) const _Badge('Nháp', AppColors.warning),
-                  if (e.syncState != SyncState.synced)
+                  if (e.syncState != SyncState.synced && !ref.watch(isGuestProvider))
                     _Badge(
                       e.syncState == SyncState.pending ? 'Chờ đồng bộ' : 'Lỗi đồng bộ',
                       e.syncState == SyncState.pending ? AppColors.textSecondary : AppColors.error,
@@ -133,7 +134,7 @@ class ActivityTile extends ConsumerWidget {
             child: Text(e.typeName, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
           if (e.isDraft) const _Badge('Nháp', AppColors.warning),
-          if (e.syncState != SyncState.synced)
+          if (e.syncState != SyncState.synced && !ref.watch(isGuestProvider))
             _Badge(
               e.syncState == SyncState.pending ? 'Chờ đồng bộ' : 'Lỗi đồng bộ',
               e.syncState == SyncState.pending ? AppColors.textSecondary : AppColors.error,

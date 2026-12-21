@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../guest/presentation/guest_providers.dart';
 import '../../../app/theme.dart';
 import '../../../core/sync/sync_state.dart';
 import '../../auth/presentation/auth_controller.dart';
@@ -89,7 +90,7 @@ Future<void> showTaskSheet(BuildContext context, WidgetRef ref, FarmTask t) {
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
-        if (t.syncState != SyncState.synced)
+        if (t.syncState != SyncState.synced && !ref.read(isGuestProvider))
           const Padding(padding: EdgeInsets.only(top: 4), child: Text('Chờ đồng bộ', style: _muted)),
         const SizedBox(height: 16),
         if (act && t.activityTypeCode != null)

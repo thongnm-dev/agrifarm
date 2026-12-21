@@ -6,6 +6,7 @@ import '../../features/activity/data/activity_repository.dart';
 import '../../features/catalog/data/catalog_repository.dart';
 import '../../features/crop_cycle/data/crop_cycle_repository.dart';
 import '../../features/finance/data/finance_repository.dart';
+import '../../features/guest/data/local_farm.dart';
 import '../../features/orchard/data/orchard_repository.dart';
 import '../../features/task/data/task_repository.dart';
 import '../database/app_database.dart';
@@ -34,6 +35,7 @@ class SyncService {
   final ActivityRepository _activities;
   final FinanceRepository _finance;
   late final TaskRepository _tasks = TaskRepository(_db);
+  late final LocalFarmStore _localFarms = LocalFarmStore(_api, _db, _catalog);
   bool _running = false;
 
   static const _pushBatch = 100;
@@ -46,6 +48,8 @@ class SyncService {
     if (_running) return const SyncRunResult(pushed: 0, offline: false);
     _running = true;
     try {
+      // Trang trại tạo lúc chưa đăng nhập: đưa lên tài khoản trước, rồi mới đẩy dữ liệu của nó.
+      await _localFarms.ensureUploaded(farmId);
       final pushed = await _push(farmId);
       if (pushed < 0) return const SyncRunResult(pushed: 0, offline: true);
       final pulled = await _pull(farmId);

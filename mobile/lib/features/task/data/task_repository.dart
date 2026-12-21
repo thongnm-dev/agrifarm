@@ -6,6 +6,8 @@ import 'package:uuid/uuid.dart';
 import '../../../core/database/app_database.dart' as db;
 import '../../../core/sync/outbox.dart';
 import '../../../core/sync/sync_state.dart';
+import '../../../core/util/formatters.dart';
+import '../../guest/data/local_farm.dart';
 import '../domain/task.dart';
 
 /// Việc cần làm, offline-first như hoạt động (ADR-016): ghi vào Drift, đưa thao tác vào hàng đợi, đồng bộ sau.
@@ -43,7 +45,11 @@ class TaskRepository {
 
   Future<String> create(String farmId, TaskDraft d) async {
     final id = const Uuid().v4();
-    await _db.transaction(() async {
+    await _insert(id, farmId, d);
+    return id;
+  }
+
+  Future<void> _insert(String id, String farmId, TaskDraft d) => _db.transaction(() async {
       await _db.into(_db.tasks).insert(db.TasksCompanion.insert(
             id: id,
             farmId: farmId,
@@ -69,8 +75,6 @@ class TaskRepository {
         body: {'id': id, ...d.toJson()},
       );
     });
-    return id;
-  }
 
   /// Sửa việc; gộp vào thao tác tạo/sửa đang chờ nếu có (không gửi hai lần sửa với cùng base_version).
   Future<void> update(FarmTask t, TaskDraft d) async {
@@ -112,8 +116,36 @@ class TaskRepository {
   }
 
   /// Đánh dấu xong (kèm hoạt động vừa ghi nhận nếu có). Việc lặp lại kế tiếp do server tạo, về máy khi đồng bộ.
-  Future<void> complete(FarmTask t, {String? activityId}) => _transition(t, 'complete', 'DONE',
-      body: {'activity_id': ?activityId}, extra: db.TasksCompanion(doneAt: Value(DateTime.now()), activityId: Value(activityId)));
+  /// Trang trại chỉ có trên máy thì không có server làm việc đó nên tạo ngay tại đây.
+  Future<void> complete(FarmTask t, {String? activityId}) => _db.transaction(() async {
+        if (t.repeatDays != null && await _db.isLocalFarm(t.farmId)) await _createNext(t);
+        await _transition(t, 'complete', 'DONE',
+            body: {'activity_id': ?activityId},
+            extra: db.TasksCompanion(doneAt: Value(DateTime.now()), activityId: Value(activityId)));
+      });
+
+  /// Id việc kế tiếp suy ra từ id việc hiện tại, giống server (task/service.go): khi chuyển dữ liệu lên tài khoản,
+  /// server thấy việc kế tiếp đã có thì không tạo trùng và giữ đúng hạn đã tính trên máy.
+  static String nextId(String id) => const Uuid().v5(id, 'next');
+
+  Future<void> _createNext(FarmTask t) async {
+    final now = DateTime.now();
+    final due = isoDate(DateTime(now.year, now.month, now.day + t.repeatDays!));
+    final d = TaskDraft(
+      title: t.title,
+      dueOn: due,
+      dueTime: t.dueTime,
+      orchardId: t.orchardId,
+      orchardName: t.orchardName,
+      activityTypeCode: t.activityTypeCode,
+      activityTypeName: t.activityTypeName,
+      repeatDays: t.repeatDays,
+      assigneeId: t.assigneeId,
+      assigneeName: t.assigneeName,
+      notes: t.notes,
+    );
+    await _insert(nextId(t.id), t.farmId, d);
+  }
 
   Future<void> cancel(FarmTask t) => _transition(t, 'cancel', 'CANCELLED');
 
@@ -124,6 +156,12 @@ class TaskRepository {
     if (op == null || !('${jsonDecode(op.payload)['path']}').endsWith('/complete')) return false;
     await _db.transaction(() async {
       await (_db.delete(_db.syncOutbox)..where((o) => o.seq.equals(op.seq))).go();
+      if (await _db.isLocalFarm(t.farmId)) {
+        // Bỏ luôn việc lặp lại kế tiếp vừa tạo trên máy.
+        final next = nextId(t.id);
+        await (_db.delete(_db.syncOutbox)..where((o) => o.entityId.equals(next))).go();
+        await (_db.delete(_db.tasks)..where((r) => r.id.equals(next))).go();
+      }
       await (_db.update(_db.tasks)..where((r) => r.id.equals(t.id))).write(db.TasksCompanion(
             status: const Value('OPEN'),
             doneAt: const Value(null),

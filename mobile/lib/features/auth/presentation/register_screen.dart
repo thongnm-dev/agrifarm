@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../guest/presentation/account_required.dart';
+import '../domain/auth_state.dart';
 import 'auth_controller.dart';
 
 /// Đăng ký tài khoản chủ vườn. Có xin đồng ý chính sách quyền riêng tư (Luật 91/2025/QH15).
@@ -36,6 +39,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       setState(() => _error = 'Vui lòng đồng ý với chính sách quyền riêng tư');
       return;
     }
+    final auth = ref.read(authControllerProvider).value;
+    final wasGuest = auth is SignedIn && auth.isGuest;
     setState(() {
       _busy = true;
       _error = null;
@@ -47,8 +52,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             fullName: _name.text,
             privacyConsent: _consent,
           );
+      if (mounted && wasGuest) context.go('/');
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -56,12 +62,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = ref.watch(authControllerProvider).value;
+    final guestFarm = auth is SignedIn && auth.isGuest ? auth.farm : null;
     return Scaffold(
       appBar: AppBar(title: const Text('Đăng ký')),
       body: SafeArea(
         child: Form(
           key: _form,
           child: ListView(padding: const EdgeInsets.all(24), children: [
+            if (guestFarm != null) KeepLocalDataNote(farmName: guestFarm.name),
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,
