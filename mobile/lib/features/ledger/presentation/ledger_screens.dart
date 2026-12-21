@@ -166,18 +166,18 @@ class PartyBalanceTile extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 8),
       leading: Icon(_isReceivable(side) ? Icons.person_outline : Icons.store_outlined),
       title: Text(party['party_name'] as String? ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: Text(partySubtitle(party)),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
+      // Số tiền ở hàng riêng để tên người mua/nhà cung cấp không bị ép xuống dòng.
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(partySubtitle(party)),
+        const SizedBox(height: 2),
+        Row(children: [
           Text(
             formatVnd(money(party['outstanding_vnd'])),
-            style: TextStyle(fontWeight: FontWeight.w800, color: overdue ? AppColors.error : null),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: overdue ? AppColors.error : AppColors.textPrimary),
           ),
-          if (overdue) const Text('Quá hạn', style: TextStyle(color: AppColors.error, fontSize: 12)),
-        ],
-      ),
+          if (overdue) const Text('  · Quá hạn', style: TextStyle(color: AppColors.error, fontSize: 12)),
+        ]),
+      ]),
       onTap: () => context.push('/ledgers/$side/$id'),
     );
   }

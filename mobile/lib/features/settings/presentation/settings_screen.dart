@@ -95,7 +95,7 @@ class SettingsScreen extends ConsumerWidget {
                 radius: 28,
                 backgroundColor: AppColors.greenSoft,
                 child: Text(
-                  (user?.fullName ?? '').trim().isEmpty ? '?' : user!.fullName.trim().split(RegExp(r'\s+')).last.characters.first.toUpperCase(),
+                  nameInitial(user?.fullName),
                   style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.primary),
                 ),
               ),

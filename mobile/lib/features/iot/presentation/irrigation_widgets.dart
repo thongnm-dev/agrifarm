@@ -253,7 +253,7 @@ class ZoneTile extends ConsumerWidget {
               Text(z.name, style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(
-                [z.location, ?moisture, 'Hôm nay ${formatDuration(z.usedTodaySec)}'].join(' · '),
+                [z.location, ?moisture, z.usedTodaySec == 0 ? 'Hôm nay chưa tưới' : 'Hôm nay ${formatDuration(z.usedTodaySec)}'].join(' · '),
                 style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
               const SizedBox(height: 4),

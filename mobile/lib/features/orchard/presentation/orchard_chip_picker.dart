@@ -14,7 +14,7 @@ class OrchardChipPicker extends StatelessWidget {
     required this.onChanged,
     this.label = 'Vườn',
     this.noneLabel,
-    this.noneFirst = false,
+    this.noneFirst = true,
     this.errorText,
   });
 
@@ -23,7 +23,8 @@ class OrchardChipPicker extends StatelessWidget {
   final ValueChanged<String?> onChanged;
   final String label;
   final String? noneLabel;
-  /// Đặt lựa chọn [noneLabel] lên đầu hàng (ví dụ "Cả trang trại" ở form Việc, giống "Chung cả trang trại" ở Thu chi).
+  /// Đặt lựa chọn [noneLabel] lên đầu hàng (mặc định, như "Chung cả trang trại" ở Thu chi). Hàng chip tự cuộn
+  /// tới chip đang chọn, nên để cuối hàng thì khi mặc định "Không gắn vườn" các vườn bị cuộn khuất bên trái.
   final bool noneFirst;
   final String? errorText;
 

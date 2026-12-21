@@ -23,15 +23,18 @@ IconData levelIcon(SensorLevel l) => switch (l) {
 };
 
 class LevelBadge extends StatelessWidget {
-  const LevelBadge({super.key, required this.level, this.stale = false});
+  const LevelBadge({super.key, required this.level, this.stale = false, this.label});
   final SensorLevel level;
   final bool stale;
+
+  /// Thay chữ mặc định của mức, ví dụ "1/2 điểm thấp" cho số tổng hợp của vườn.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
     final (icon, text, color) = stale
         ? (Icons.history, 'Số đo cũ', AppColors.textSecondary)
-        : (levelIcon(level), level.label, levelColor(level));
+        : (levelIcon(level), label ?? level.label, levelColor(level));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
@@ -75,18 +78,27 @@ class MoistureRing extends StatelessWidget {
       height: size,
       child: CustomPaint(
         painter: _RingPainter(fraction: ((value ?? 0) / 100).clamp(0, 1).toDouble(), color: color),
-        child: Center(
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+        // Chữ co lại cho vừa lòng vòng (vòng nhỏ 88 ở tab Tưới của vườn, chữ lớn 130%).
+        child: Padding(
+          padding: EdgeInsets.all(size * 0.16),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(
               value == null ? '—' : '${formatSensorNumber(value!)}%',
+              maxLines: 1,
+              softWrap: false,
               style: TextStyle(
                 fontSize: 28,
                 fontWeight: FontWeight.w800,
                 color: stale ? AppColors.textSecondary : AppColors.textPrimary,
               ),
             ),
-            const Text('Độ ẩm đất', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-          ]),
+            const Text('Độ ẩm đất', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              ]),
+            ),
+          ),
         ),
       ),
     );
@@ -312,7 +324,7 @@ class _LinePainter extends CustomPainter {
 
     final text = TextPainter(textDirection: TextDirection.ltr);
     void drawText(String s, Offset o, {bool right = false}) {
-      text.text = TextSpan(text: s, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary));
+      text.text = TextSpan(text: s, style: const TextStyle(fontFamily: appFontFamily, fontSize: 12, color: AppColors.textSecondary));
       text.layout();
       text.paint(canvas, right ? o - Offset(text.width, text.height / 2) : o);
     }

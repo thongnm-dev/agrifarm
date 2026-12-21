@@ -127,13 +127,19 @@ class _PurchaseTile extends ConsumerWidget {
           if (status != 'CONFIRMED') StatusBadge(status: status),
         ],
       ),
-      subtitle: Text(
-        [
-          formatListDate(p['purchased_on'] as String),
-          if (p['on_credit'] == true) 'mua chịu',
-        ].join(' · '),
-      ),
-      trailing: Text(formatVnd(money(p['total_vnd'])), style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+      // Số tiền nằm ở hàng dưới để tên nhà cung cấp dùng hết bề ngang (không xuống dòng ở màn 390 điểm).
+      subtitle: Row(children: [
+        Expanded(
+          child: Text(
+            [
+              formatListDate(p['purchased_on'] as String),
+              if (p['on_credit'] == true) 'mua chịu',
+            ].join(' · '),
+          ),
+        ),
+        Text(formatVnd(money(p['total_vnd'])),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.textPrimary)),
+      ]),
       onTap: () => _open(context, ref, p),
     );
   }

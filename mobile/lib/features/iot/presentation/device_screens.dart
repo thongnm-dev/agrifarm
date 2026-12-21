@@ -41,7 +41,7 @@ class LocationPicker extends ConsumerWidget {
     final orchards = (ref.watch(orchardsProvider).value ?? const []).where((o) => o.status != 'ARCHIVED').toList();
     final blocks = orchardId == null ? const [] : ref.watch(blocksProvider(orchardId!)).value ?? const [];
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      // Chip giống các form ghi khác; "Chưa gán vườn" đứng cuối hàng.
+      // Chip giống các form ghi khác; "Chưa gán vườn" đứng đầu hàng.
       OrchardChipPicker(
         orchards: orchards,
         selectedId: orchards.any((o) => o.id == orchardId) ? orchardId : null,

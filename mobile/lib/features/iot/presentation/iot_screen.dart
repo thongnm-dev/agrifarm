@@ -159,7 +159,7 @@ class _Monitor extends ConsumerWidget {
               ),
             ),
             if (summary != null && summary.soilMoisture != null)
-              Center(child: LevelBadge(level: summary.level, stale: summary.stale)),
+              Center(child: LevelBadge(level: summary.level, stale: summary.stale, label: summary.levelLabel)),
             if (summary?.soilMoisture == null && soil.isNotEmpty)
               Center(
                 child: Text(

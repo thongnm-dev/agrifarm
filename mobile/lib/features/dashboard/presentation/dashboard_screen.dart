@@ -135,13 +135,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               if (withMoney) ...[
                 StatTile(
                   icon: Icons.eco,
-                  label: 'Tổng thu',
+                  label: 'Tổng thu vụ này',
                   value: summaryJson == null ? '—' : formatVnd(money(summaryJson['revenue_vnd'])),
                   onTap: () => context.push('/reports'),
                 ),
                 StatTile(
                   icon: Icons.bar_chart,
-                  label: 'Lợi nhuận',
+                  label: 'Lợi nhuận vụ này',
                   value: summaryJson == null ? '—' : formatVnd(money(summaryJson['profit_vnd'])),
                   valueColor: summaryJson != null && money(summaryJson['profit_vnd']) < 0 ? AppColors.error : AppColors.textPrimary,
                   onTap: () => context.push('/reports'),
@@ -162,7 +162,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 ),
               StatTile(
                 icon: Icons.inventory_2,
-                label: 'Sản lượng',
+                label: 'Sản lượng vụ này',
                 iconColor: const Color(0xFFE08A00),
                 iconBackground: const Color(0xFFFFF3DC),
                 value: harvestKg == null ? '—' : _tons(harvestKg),

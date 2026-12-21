@@ -17,7 +17,7 @@ String _moistureText(OrchardIot s) {
   if (s.soilMoisture == null) return s.stale ? 'Mất số đo cảm biến' : 'Độ ẩm đất: chưa hiệu chuẩn';
   final v = 'Độ ẩm đất ${formatSensorNumber(s.soilMoisture!)}%';
   if (s.stale) return '$v · số đo cũ';
-  return s.level == SensorLevel.unknown ? v : '$v · ${s.level.label}';
+  return s.level == SensorLevel.unknown ? v : '$v · ${s.levelLabel}';
 }
 
 /// Dòng nhỏ trên card vườn (WF-03).
@@ -70,7 +70,7 @@ class OrchardIotCard extends ConsumerWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
                     const Expanded(child: Text('Cảm biến', style: TextStyle(fontWeight: FontWeight.w700))),
-                    if (s.soilMoisture != null) LevelBadge(level: s.level, stale: s.stale),
+                    if (s.soilMoisture != null) LevelBadge(level: s.level, stale: s.stale, label: s.levelLabel),
                   ]),
                   const SizedBox(height: 4),
                   Text(

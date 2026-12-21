@@ -76,7 +76,9 @@ var checks = []check{
 		detail: func(n int) string {
 			return fmt.Sprintf("%d vật tư có số tồn âm: đã ghi xuất dùng nhiều hơn số đã nhập.", n)
 		},
-		query: `SELECT p.name || ': ' || round(sum(it.base_quantity), 3)::text || ' ' || u.code
+		// Số kiểu Việt Nam (-8.500 g): to_char ra "-8,500." rồi đổi dấu.
+		query: `SELECT p.name || ': ' || translate(rtrim(to_char(round(sum(it.base_quantity), 3), 'FM999G999G999G990D999'), '.'), ',.', '.,')
+				|| ' ' || u.code
 			FROM inventory_transactions it JOIN products p ON p.id=it.product_id JOIN units u ON u.id=p.base_unit_id
 			WHERE it.farm_id=$1 AND it.deleted_at IS NULL AND $2::date IS NOT NULL AND $3::uuid IS NULL
 			GROUP BY p.id, p.name, u.code HAVING sum(it.base_quantity) < 0 ORDER BY p.name`,

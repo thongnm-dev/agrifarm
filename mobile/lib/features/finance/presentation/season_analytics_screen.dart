@@ -76,7 +76,9 @@ List<Widget> _body(BuildContext context, Map<String, dynamic> r, {required bool 
         for (final s in chart)
           // Nhãn cột hai dòng (vụ / vườn): cột hẹp, một dòng dài bị cắt mất cả tên vụ.
           PairPoint(
-            allOrchards ? '${s['crop_cycle_name']}\n${s['orchard_name']}' : s['crop_cycle_name'] as String,
+            allOrchards
+                ? '${_shortSeason(s['crop_cycle_name'] as String)}\n${_shortOrchard(s['orchard_name'] as String? ?? '')}'
+                : _shortSeason(s['crop_cycle_name'] as String),
             money(s['expense_vnd']),
             money(s['revenue_vnd']),
           ),
@@ -151,8 +153,10 @@ class _SeasonCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = season;
-    final ch = s['change'] as Map<String, dynamic>?;
     final open = s['status'] == 'OPEN';
+    // Vụ đang diễn ra mới đi được một phần chặng, so với cả vụ trước thì ra "-100%" doanh thu,
+    // "-70%" chi phí... dễ hiểu nhầm: chỉ so sánh khi vụ đã kết thúc.
+    final ch = open ? null : s['change'] as Map<String, dynamic>?;
     String opt(Object? v, String Function(double) f) => v == null ? '—' : f(money(v));
     return Card(
       margin: const EdgeInsets.only(top: 8),
@@ -201,18 +205,26 @@ class _SeasonCard extends StatelessWidget {
                 for (final d in _list(ch['drivers']))
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      '${money(d['delta_vnd']) > 0 ? '▲' : '▼'} ${d['name']}: '
-                      '${money(d['delta_vnd']) > 0 ? '+' : '−'}${compactVnd(money(d['delta_vnd']).abs())} '
-                      '(${compactVnd(money(d['previous_vnd']))} → ${compactVnd(money(d['current_vnd']))})',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: money(d['delta_vnd']) > 0 ? AppColors.chartCost : AppColors.secondary,
-                      ),
-                    ),
+                    // Be Vietnam Pro không có ký tự ▲ ▼ →: dùng biểu tượng và gạch nối.
+                    child: Builder(builder: (_) {
+                      final up = money(d['delta_vnd']) > 0;
+                      final color = up ? AppColors.chartCost : AppColors.secondary;
+                      return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Icon(up ? Icons.arrow_upward : Icons.arrow_downward, size: 14, color: color),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            '${d['name']}: ${up ? '+' : '−'}${compactVnd(money(d['delta_vnd']).abs())} '
+                            '(từ ${compactVnd(money(d['previous_vnd']))} lên ${compactVnd(money(d['current_vnd']))})'
+                                .replaceFirst(up ? '' : ' lên ', up ? '' : ' xuống '),
+                            style: TextStyle(fontSize: 13, color: color),
+                          ),
+                        ),
+                      ]);
+                    }),
                   ),
               ],
-              if (open) const Text('Mùa vụ chưa kết thúc: số liệu còn thay đổi.', style: _muted),
+              if (open) const Text('Mùa vụ chưa kết thúc: số liệu còn thay đổi, so sánh với vụ trước khi vụ kết thúc.', style: _muted),
             ],
           ),
         ),
@@ -252,4 +264,16 @@ class _Metric extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "Vụ 2025-2026" → "25-26" cho nhãn cột biểu đồ; tên khác giữ nguyên.
+String _shortSeason(String name) {
+  final n = name.replaceFirst(RegExp(r'^\s*[Vv]ụ\s+'), '');
+  return n.replaceAllMapped(RegExp(r'\b20(\d\d)\b'), (m) => m[1]!);
+}
+
+/// "Vườn A - Ri6" → "Vườn A": phần trước dấu gạch là tên ngắn người dùng hay đặt.
+String _shortOrchard(String name) {
+  final i = name.indexOf(' - ');
+  return i > 0 ? name.substring(0, i) : name;
 }

@@ -34,7 +34,15 @@ void main() {
   };
   final body = {
     'items': [
-      season('Vụ 2026', 'OPEN', '15000000', '1500', '10000', change: {
+      // Vụ đang diễn ra: không hiện so sánh với cả vụ trước (số còn dở dang).
+      season('Vụ 2027', 'OPEN', '5000000', '0', null, change: {
+        'prev_crop_cycle_name': 'Vụ 2026',
+        'expense_pct': '-70',
+        'drivers': [
+          {'key': 'SALARY', 'name': 'Lương', 'current_vnd': '1000000', 'previous_vnd': '4000000', 'delta_vnd': '-3000000'},
+        ],
+      }),
+      season('Vụ 2026', 'CLOSED', '15000000', '1500', '10000', change: {
         'prev_crop_cycle_name': 'Vụ 2025',
         'expense_pct': '50',
         'revenue_pct': '0',
@@ -74,8 +82,11 @@ void main() {
     expect(find.text('Chi phí và doanh thu theo mùa vụ'), findsOneWidget);
     expect(find.text('Bình quân 1 vụ đã kết thúc: 10.000đ/kg'), findsOneWidget);
     expect(find.text('So với Vụ 2025'), findsOneWidget);
-    expect(find.text('▲ Điện: +3 tr (0đ → 3 tr)'), findsOneWidget);
+    expect(find.text('Điện: +3 tr (từ 0đ lên 3 tr)'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_upward), findsWidgets);
     expect(find.text('+50%'), findsWidgets);
     expect(find.text('Đang diễn ra'), findsOneWidget);
+    expect(find.text('So với Vụ 2026'), findsNothing);
+    expect(find.text('-70%'), findsNothing);
   });
 }

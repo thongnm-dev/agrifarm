@@ -57,7 +57,7 @@ class MembersScreen extends ConsumerWidget {
               const _Header('Thành viên'),
               for (final m in l.members)
                 ListTile(
-                  leading: CircleAvatar(child: Text(m.fullName.isEmpty ? '?' : m.fullName.characters.first)),
+                  leading: CircleAvatar(child: Text(nameInitial(m.fullName))),
                   title: Text(m.isMe ? '${m.fullName} (bạn)' : m.fullName),
                   subtitle: Text([
                     roleLabels[m.role] ?? m.role,

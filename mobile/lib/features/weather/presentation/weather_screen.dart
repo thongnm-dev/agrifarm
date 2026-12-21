@@ -9,7 +9,7 @@ import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart' show canConfirm;
-import '../../iot/domain/iot.dart' show timeAgo;
+import '../../iot/domain/iot.dart' show formatSensorNumber, timeAgo;
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../data/weather_repository.dart';
@@ -295,7 +295,7 @@ class _DayTile extends StatelessWidget {
       ]),
       subtitle: Text([
         if (day.precipProbPct != null) 'Mưa ${day.precipProbPct!.round()}%',
-        if (day.precipMm != null && day.precipMm! > 0) '${day.precipMm!.toStringAsFixed(1)} mm',
+        if (day.precipMm != null && day.precipMm! > 0) '${formatSensorNumber(day.precipMm!)} mm',
         if (day.windMaxKmh != null) 'Gió ${day.windMaxKmh!.round()} km/h',
       ].join(' · ')),
       trailing: Text('${formatTemp(day.maxC)} / ${formatTemp(day.minC)}', style: const TextStyle(fontWeight: FontWeight.w700)),
