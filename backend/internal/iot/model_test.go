@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/shopspring/decimal"
 )
 
@@ -93,5 +94,21 @@ func TestTopicACL(t *testing.T) {
 	}
 	if normalizeCode(" abcd-2345 ") != "ABCD2345" || FormatClaimCode("ABCD2345") != "ABCD-2345" {
 		t.Fatal("claim code format")
+	}
+}
+
+func TestSummarizeProbeCounts(t *testing.T) {
+	o := uuid.New()
+	now := time.Now()
+	s := func(v, level string) Sensor {
+		return Sensor{OrchardID: &o, Type: SoilMoisture, LastValue: dp(v), Level: level, LastReadingAt: &now}
+	}
+	out := summarize([]Sensor{s("42.5", LevelNormal), s("27.1", LevelLow)}, nil, nil)
+	if len(out) != 1 {
+		t.Fatalf("got %d orchards", len(out))
+	}
+	got := out[0]
+	if got.Level != LevelLow || got.ProbeCount != 2 || got.LevelCount != 1 {
+		t.Fatalf("level=%s probes=%d at level=%d, want LOW 2 1", got.Level, got.ProbeCount, got.LevelCount)
 	}
 }

@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../auth/presentation/auth_controller.dart';
 import '../inventory/data/inventory_repository.dart';
+import '../iot/data/iot_repository.dart';
+import '../iot/domain/iot.dart';
 import '../shared_providers.dart';
 import '../task/domain/task.dart';
 import '../task/presentation/task_providers.dart';
@@ -23,17 +25,27 @@ final expiringLotsProvider = FutureProvider.autoDispose<List<Map<String, dynamic
   }
 });
 
-/// Số mục cần chú ý trên chuông: việc tới hạn/quá hạn của tôi (hoặc chưa giao), gợi ý thời tiết, vật tư sắp hết hạn.
+/// Cảnh báo cảm biến đang mở và thiết bị mất kết nối (Tổng quan, tab Tưới đã hiện; chuông cũng phải đếm).
+({List<IotAlert> alerts, List<IotDevice> offline}) _iotItems(Ref ref) {
+  final ov = ref.watch(iotOverviewProvider).value?.value;
+  return (alerts: ov?.alerts ?? const [], offline: [for (final d in ov?.devices ?? const <IotDevice>[]) if (!d.online) d]);
+}
+
+final _iotItemsProvider = Provider.autoDispose(_iotItems);
+
+/// Số mục cần chú ý trên chuông: việc tới hạn/quá hạn của tôi (hoặc chưa giao), gợi ý thời tiết, vật tư sắp hết hạn,
+/// cảnh báo cảm biến và thiết bị mất kết nối.
 final notificationCountProvider = Provider.autoDispose<int>((ref) {
   final me = ref.watch(currentUserIdProvider);
   final tasks = ref.watch(openTasksProvider(null)).value ?? const <FarmTask>[];
   final due = tasks.where((t) => t.isDue() && (t.assigneeId == null || t.assigneeId == me)).length;
   final weather = ref.watch(weatherOverviewProvider).value?.value.items ?? const [];
   final lots = ref.watch(expiringLotsProvider).value ?? const [];
-  return due + groupAdvisories(weather).length + lots.length;
+  final iot = ref.watch(_iotItemsProvider);
+  return due + groupAdvisories(weather).length + lots.length + iot.alerts.length + iot.offline.length;
 });
 
-/// WF-16 Thông báo (Phase 2): việc tới hạn và quá hạn, gợi ý thời tiết theo vườn.
+/// WF-16 Thông báo (Phase 2): việc tới hạn và quá hạn, cảnh báo cảm biến/thiết bị, gợi ý thời tiết theo vườn.
 class NotificationsScreen extends ConsumerWidget {
   const NotificationsScreen({super.key});
 
@@ -42,15 +54,39 @@ class NotificationsScreen extends ConsumerWidget {
     final tasks = (ref.watch(openTasksProvider(null)).value ?? const <FarmTask>[]).where((t) => t.isDue()).toList();
     final weather = groupAdvisories(ref.watch(weatherOverviewProvider).value?.value.items ?? const []);
     final lots = ref.watch(expiringLotsProvider).value ?? const [];
+    final iot = ref.watch(_iotItemsProvider);
     final header = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
     return Scaffold(
       appBar: AppBar(title: const Text('Thông báo')),
-      body: tasks.isEmpty && weather.isEmpty && lots.isEmpty
+      body: tasks.isEmpty && weather.isEmpty && lots.isEmpty && iot.alerts.isEmpty && iot.offline.isEmpty
           ? const Center(child: Text('Chưa có thông báo'))
           : ListView(padding: const EdgeInsets.all(16), children: [
               if (tasks.isNotEmpty) ...[
                 Text('Việc tới hạn', style: header),
                 for (final t in tasks) TaskTile(task: t, dense: true),
+                const SizedBox(height: 16),
+              ],
+              if (iot.alerts.isNotEmpty || iot.offline.isNotEmpty) ...[
+                Text('Cảm biến và tưới', style: header),
+                for (final a in iot.alerts)
+                  AppTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.water_drop_outlined, color: AppColors.warning),
+                    title: Text(a.message),
+                    subtitle: Text([?a.orchardName, 'từ ${timeAgo(a.openedAt)}'].join(' · ')),
+                    onTap: () => context.push('/iot/sensors/${a.sensorId}'),
+                  ),
+                for (final d in iot.offline)
+                  AppTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.cloud_off, color: AppColors.error),
+                    title: Text('${d.name} mất kết nối'),
+                    subtitle: Text([
+                      if (d.location.isNotEmpty) d.location,
+                      d.lastSeenAt == null ? 'chưa từng gửi số đo' : 'lần cuối ${timeAgo(d.lastSeenAt)}',
+                    ].join(' · ')),
+                    onTap: () => context.push('/iot/devices/${d.id}'),
+                  ),
                 const SizedBox(height: 16),
               ],
               if (weather.isNotEmpty) ...[

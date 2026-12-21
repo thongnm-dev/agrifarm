@@ -548,11 +548,15 @@ type OrchardSummary struct {
 	SoilMoisture *decimal.Decimal `json:"soil_moisture"` // trung vị các đầu dò còn mới
 	MoistureAt   *time.Time       `json:"moisture_at"`
 	Level        string           `json:"level"`
-	AirTemp      *decimal.Decimal `json:"air_temp"`
-	AirHumidity  *decimal.Decimal `json:"air_humidity"`
-	RainToday    *decimal.Decimal `json:"rain_today"`
-	Stale        bool             `json:"stale"` // có cảm biến nhưng không còn số đo mới
-	OpenAlerts   int              `json:"open_alerts"`
+	// Số đầu dò độ ẩm còn mới và số đầu dò đang ở mức Level: trung vị có thể nằm trong ngưỡng
+	// trong khi một đầu dò thấp, nên app ghi rõ "1/2 điểm thấp" thay vì chỉ "Thấp".
+	ProbeCount  int              `json:"probe_count"`
+	LevelCount  int              `json:"level_count"`
+	AirTemp     *decimal.Decimal `json:"air_temp"`
+	AirHumidity *decimal.Decimal `json:"air_humidity"`
+	RainToday   *decimal.Decimal `json:"rain_today"`
+	Stale       bool             `json:"stale"` // có cảm biến nhưng không còn số đo mới
+	OpenAlerts  int              `json:"open_alerts"`
 }
 
 type Overview struct {
@@ -610,6 +614,7 @@ func summarize(sensors []Sensor, alerts []Alert, rain map[uuid.UUID]decimal.Deci
 		soil, temp, hum   []decimal.Decimal
 		hasSoil, freshAny bool
 		worst             string
+		levels            map[string]int
 		hasRain           bool
 		latestSoil        *time.Time
 	}
@@ -646,6 +651,10 @@ func summarize(sensors []Sensor, alerts []Alert, rain map[uuid.UUID]decimal.Deci
 			if rank[x.Level] > rank[a.worst] {
 				a.worst = x.Level
 			}
+			if a.levels == nil {
+				a.levels = map[string]int{}
+			}
+			a.levels[x.Level]++
 		case AirTemp:
 			a.temp = append(a.temp, *x.LastValue)
 		case AirHumidity:
@@ -665,6 +674,8 @@ func summarize(sensors []Sensor, alerts []Alert, rain map[uuid.UUID]decimal.Deci
 		a.sum.SoilMoisture = median(a.soil)
 		a.sum.MoistureAt = a.latestSoil
 		a.sum.Level = a.worst
+		a.sum.ProbeCount = len(a.soil)
+		a.sum.LevelCount = a.levels[a.worst]
 		a.sum.AirTemp = median(a.temp)
 		a.sum.AirHumidity = median(a.hum)
 		if a.hasRain {

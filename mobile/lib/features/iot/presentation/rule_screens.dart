@@ -294,7 +294,7 @@ class _RuleFormState extends ConsumerState<RuleForm> {
           child: TextField(
             controller: _start,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Bắt đầu tưới khi dưới (%)'),
+            decoration: const InputDecoration(labelText: 'Bắt đầu dưới', suffixText: '%', helperText: 'Đất khô hơn thì tưới'),
           ),
         ),
         const SizedBox(width: 12),
@@ -302,7 +302,7 @@ class _RuleFormState extends ConsumerState<RuleForm> {
           child: TextField(
             controller: _stop,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(labelText: 'Dừng khi trên (%)'),
+            decoration: const InputDecoration(labelText: 'Dừng khi trên', suffixText: '%', helperText: 'Đủ ẩm thì tắt'),
           ),
         ),
       ]),
@@ -326,8 +326,8 @@ class _RuleFormState extends ConsumerState<RuleForm> {
         controller: _noRise,
         keyboardType: TextInputType.number,
         decoration: const InputDecoration(
-          labelText: 'Dừng và báo lỗi nếu tưới bấy nhiêu phút mà độ ẩm không tăng',
-          helperText: 'Phát hiện cảm biến hỏng, van kẹt hoặc vỡ ống',
+          labelText: 'Báo lỗi nếu độ ẩm không tăng sau (phút)',
+          helperText: 'Dừng tưới và báo: cảm biến hỏng, van kẹt hoặc vỡ ống',
           helperMaxLines: 2,
         ),
       ),

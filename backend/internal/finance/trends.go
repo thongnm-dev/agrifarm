@@ -11,6 +11,7 @@ import (
 
 	"github.com/thongnm-dev/agrifarm/backend/internal/platform/dbutil"
 	"github.com/thongnm-dev/agrifarm/backend/internal/platform/httpx"
+	"github.com/thongnm-dev/agrifarm/backend/internal/platform/vnfmt"
 )
 
 // Xu hướng và bất thường (Phase 5). Chuỗi theo tháng của chi phí (theo nhóm), doanh thu, sản lượng
@@ -263,12 +264,7 @@ func median(vals []decimal.Decimal) decimal.Decimal {
 
 func monthLabel(m string) string { return m[5:] + "/" + m[:4] }
 
-func fmtMillion(d decimal.Decimal) string {
-	if d.Abs().GreaterThanOrEqual(decimal.NewFromInt(1_000_000)) {
-		return d.Div(decimal.NewFromInt(1_000_000)).Round(1).String() + " triệu"
-	}
-	return d.Round(0).String() + " đ"
-}
+func fmtMillion(d decimal.Decimal) string { return vnfmt.Million(d) }
 
 // detectAnomalies áp dụng các luật cố định trên 12 tháng cuối của chuỗi (các tháng trước làm mốc).
 func detectAnomalies(pts []TrendPoint, names map[string]string) []Anomaly {
@@ -343,7 +339,7 @@ func detectAnomalies(pts []TrendPoint, names map[string]string) []Anomaly {
 					out = append(out, Anomaly{Month: p.Month, Kind: "PRICE_DROP", Severity: "MEDIUM", Key: "PRICE",
 						Name: "Giá bán/kg", ValueVND: *p.AvgPriceKg, BaselineVND: avg, Baseline: "AVG_12M", ChangePct: pct,
 						Message: fmt.Sprintf("Giá bán bình quân tháng %s là %s đ/kg, thấp hơn %s%% so với bình quân 12 tháng trước (%s đ/kg).",
-							monthLabel(p.Month), p.AvgPriceKg.String(), pct.Neg().String(), avg.String())})
+							monthLabel(p.Month), vnfmt.Num(*p.AvgPriceKg, 0), pct.Neg().String(), vnfmt.Num(avg, 0))})
 				}
 			}
 		}

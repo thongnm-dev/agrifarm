@@ -6,33 +6,14 @@ import (
 	"time"
 
 	"github.com/shopspring/decimal"
+
+	"github.com/thongnm-dev/agrifarm/backend/internal/platform/vnfmt"
 )
 
 func itoa(i int) string { return strconv.Itoa(i) }
 
 // fmtNum: định dạng kiểu Việt Nam, dấu chấm ngăn nghìn, dấu phẩy thập phân (tối đa 3 số lẻ).
-func fmtNum(d decimal.Decimal, places int32) string {
-	d = d.Round(places)
-	neg := d.IsNegative()
-	s := d.Abs().StringFixed(places)
-	intPart, frac, _ := strings.Cut(s, ".")
-	frac = strings.TrimRight(frac, "0")
-	var b strings.Builder
-	for i, c := range intPart {
-		if i > 0 && (len(intPart)-i)%3 == 0 {
-			b.WriteByte('.')
-		}
-		b.WriteRune(c)
-	}
-	out := b.String()
-	if frac != "" {
-		out += "," + frac
-	}
-	if neg {
-		out = "-" + out
-	}
-	return out
-}
+func fmtNum(d decimal.Decimal, places int32) string { return vnfmt.Num(d, places) }
 
 func fmtVND(d decimal.Decimal) string { return fmtNum(d, 0) }
 

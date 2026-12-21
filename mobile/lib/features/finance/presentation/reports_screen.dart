@@ -50,6 +50,15 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> with SingleTicker
   late String? _orchardId = widget.orchardId;
   FinancePeriod _period = FinancePeriod.season;
 
+  // Mở lại /reports?tab=... khi màn đang mở (ví dụ từ thông báo xu hướng) dùng lại State cũ:
+  // chuyển tab và vườn theo đường dẫn mới.
+  @override
+  void didUpdateWidget(ReportsScreen old) {
+    super.didUpdateWidget(old);
+    if (old.initialTab != widget.initialTab) _tabs.index = widget.initialTab.index;
+    if (old.orchardId != widget.orchardId) _orchardId = widget.orchardId;
+  }
+
   @override
   void dispose() {
     _tabs.dispose();

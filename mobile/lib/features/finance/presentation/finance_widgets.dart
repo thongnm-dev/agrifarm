@@ -279,6 +279,14 @@ class LedgerTile extends StatelessWidget {
     final state = SyncState.fromCode(r.syncState);
     final amount = r.amount == null ? null : money(r.amount);
     final harvestByOrchard = r.kind == 'harvest' && r.subtitle.isNotEmpty && !(showMoney && amount != null);
+    final Widget? trailing = showMoney && amount != null
+        ? Text(
+            '${isIn ? '+' : '-'}${formatVnd(amount)}',
+            style: TextStyle(fontWeight: FontWeight.w700, color: isIn ? revenueColor : null),
+          )
+        : (r.quantity != null
+            ? Text('${formatQty(money(r.quantity))} kg', style: const TextStyle(fontWeight: FontWeight.w700))
+            : null);
     return AppTile(
       margin: const EdgeInsets.only(bottom: 8),
       cardWhenStatic: true,
@@ -289,8 +297,13 @@ class LedgerTile extends StatelessWidget {
         ),
         child: Icon(icon, color: r.kind == 'harvest' ? AppColors.primary : (isIn ? revenueColor : expenseColor)),
       ),
-      // Thu hoạch: số kg đã nằm ở cột phải, nên dòng chính là tên vườn thay vì "Thu hoạch 600 kg".
-      title: Text(harvestByOrchard ? r.subtitle : r.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      // Số tiền/kg nằm cùng hàng với tên, phần ngày · vườn bên dưới dùng hết bề ngang (màn 390 điểm
+      // trước đây bị cột số tiền ép tên và "Chung trang trại" xuống 2–3 dòng).
+      // Thu hoạch: số kg đã nằm bên phải, nên dòng chính là tên vườn thay vì "Thu hoạch 600 kg".
+      title: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Expanded(child: Text(harvestByOrchard ? r.subtitle : r.title, maxLines: 2, overflow: TextOverflow.ellipsis)),
+        if (trailing != null) ...[const SizedBox(width: 8), trailing],
+      ]),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -304,12 +317,6 @@ class LedgerTile extends StatelessWidget {
           if (state != SyncState.synced) PendingSyncLabel(state: state),
         ],
       ),
-      trailing: showMoney && amount != null
-          ? Text(
-              '${isIn ? '+' : '-'}${formatVnd(amount)}',
-              style: TextStyle(fontWeight: FontWeight.w700, color: isIn ? revenueColor : null),
-            )
-          : (r.quantity != null ? Text('${formatQty(money(r.quantity))} kg') : null),
     );
   }
 }

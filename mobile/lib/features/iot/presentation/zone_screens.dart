@@ -98,7 +98,9 @@ class ZoneDetailScreen extends ConsumerWidget {
                     _Row('Van', '${z.valveChannel} · ${z.valveOpen == true ? 'đang mở' : z.valveOpen == false ? 'đang đóng' : 'chưa rõ'}'),
                     _Row('Độ ẩm đất',
                         z.soilMoisture == null ? 'Chưa có số đo' : '${formatSensorNumber(z.soilMoisture!)}% · ${timeAgo(z.moistureAt)}'),
-                    _Row('Hôm nay', '${formatDuration(z.usedTodaySec)} / ${formatDuration(z.dailyMaxSec)} · ${z.startsToday}/${z.dailyMaxStarts} lần'),
+                    _Row('Hôm nay', z.usedTodaySec == 0
+                        ? 'Chưa tưới · tối đa ${formatDuration(z.dailyMaxSec)}, ${z.dailyMaxStarts} lần'
+                        : '${formatDuration(z.usedTodaySec)} / ${formatDuration(z.dailyMaxSec)} · ${z.startsToday}/${z.dailyMaxStarts} lần'),
                     _Row('Tối đa mỗi lần', [formatDuration(z.maxRunSec), if (z.maxLiters != null) '${formatSensorNumber(z.maxLiters!)} L'].join(' · ')),
                     if (!z.canStart && !z.isRunning && z.blockedReason != null) ...[
                       const SizedBox(height: 8),
@@ -577,7 +579,7 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
         TextField(
           controller: _maxLiters,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'Lượng nước tối đa mỗi lần (lít, tùy chọn)'),
+          decoration: const InputDecoration(labelText: 'Nước tối đa mỗi lần (lít)', helperText: 'Không bắt buộc'),
         ),
         if (soil.isNotEmpty) ...[
           const SizedBox(height: 16),

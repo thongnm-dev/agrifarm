@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../features/auth/domain/auth_state.dart';
 import '../../features/auth/presentation/auth_controller.dart';
+import '../util/formatters.dart';
 import 'sync_status_indicator.dart';
 import '../../features/notifications/notifications_screen.dart';
 
@@ -59,7 +60,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
               radius: 18,
               backgroundColor: AppColors.primary,
               child: Text(
-                name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                nameInitial(name),
                 style: const TextStyle(color: Colors.white),
               ),
             ),

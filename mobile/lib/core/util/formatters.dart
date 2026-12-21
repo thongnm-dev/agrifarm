@@ -22,6 +22,13 @@ String? parseDecimalInput(String raw) {
 
 /// Số điện thoại Việt Nam dạng quen thuộc: "+84912000101" → "0912 000 101".
 /// Server lưu dạng quốc tế; người dùng nhận ra số của mình ở dạng 0xxx.
+/// Chữ cái trên ảnh đại diện: chữ đầu của tên (từ cuối họ tên kiểu Việt), khớp lời chào "Xin chào, Thông!".
+String nameInitial(String? fullName) {
+  final parts = (fullName ?? '').trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+  if (parts.isEmpty) return '?';
+  return String.fromCharCode(parts.last.runes.first).toUpperCase();
+}
+
 String formatPhone(String? phone) {
   if (phone == null || phone.isEmpty) return '';
   var d = phone.replaceAll(RegExp(r'[^0-9+]'), '');

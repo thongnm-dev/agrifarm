@@ -270,6 +270,8 @@ class OrchardIot {
     required this.level,
     required this.stale,
     required this.openAlerts,
+    this.probeCount = 0,
+    this.levelCount = 0,
     this.soilMoisture,
     this.moistureAt,
     this.airTemp,
@@ -283,6 +285,8 @@ class OrchardIot {
     level: SensorLevel.parse(j['level']),
     stale: j['stale'] == true,
     openAlerts: (j['open_alerts'] as num?)?.toInt() ?? 0,
+    probeCount: (j['probe_count'] as num?)?.toInt() ?? 0,
+    levelCount: (j['level_count'] as num?)?.toInt() ?? 0,
     soilMoisture: _num(j['soil_moisture']),
     moistureAt: _time(j['moisture_at']),
     airTemp: _num(j['air_temp']),
@@ -295,8 +299,20 @@ class OrchardIot {
   final SensorLevel level;
   final bool stale;
   final int openAlerts;
+
+  /// Số đầu dò độ ẩm còn mới, và số đầu dò đang ở mức [level] (mức xấu nhất).
+  final int probeCount;
+  final int levelCount;
   final double? soilMoisture;
   final DateTime? moistureAt;
+
+  /// Nhãn mức: số giữa là trung vị nên có thể nằm trong ngưỡng trong khi một đầu dò thấp;
+  /// khi chỉ một phần đầu dò lệch ngưỡng thì ghi rõ "1/2 điểm thấp".
+  String get levelLabel {
+    final partial = probeCount > 1 && levelCount > 0 && levelCount < probeCount;
+    if (!partial || (level != SensorLevel.low && level != SensorLevel.high)) return level.label;
+    return '$levelCount/$probeCount điểm ${level.label.toLowerCase()}';
+  }
   final double? airTemp;
   final double? airHumidity;
   final double? rainToday;

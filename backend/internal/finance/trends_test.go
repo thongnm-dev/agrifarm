@@ -33,7 +33,7 @@ func TestDetectExpenseSpikeSameMonthLastYear(t *testing.T) {
 	if a.Month != "2026-03" || a.Key != "FUEL" || a.Baseline != "SAME_MONTH_LAST_YEAR" || !a.ChangePct.Equal(d("75")) || a.Severity != "MEDIUM" {
 		t.Fatalf("anomaly = %+v", a)
 	}
-	if !strings.Contains(a.Message, "Xăng dầu tháng 03/2026") || !strings.Contains(a.Message, "3.5 triệu") {
+	if !strings.Contains(a.Message, "Xăng dầu tháng 03/2026") || !strings.Contains(a.Message, "3,5 triệu") {
 		t.Fatalf("message = %s", a.Message)
 	}
 }
