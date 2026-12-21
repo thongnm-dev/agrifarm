@@ -38,4 +38,9 @@ void main() {
     expect(formatListDate('2026-12-16', now: now), '16/12');
     expect(formatListDate('2025-12-16', now: now), '16/12/2025');
   });
+
+  test('bỏ dấu tiếng Việt để tìm vườn không cần gõ dấu', () {
+    expect(removeDiacritics('vườn sầu riêng đông'), 'vuon sau rieng dong');
+    expect(removeDiacritics('vuon a'), 'vuon a');
+  });
 }

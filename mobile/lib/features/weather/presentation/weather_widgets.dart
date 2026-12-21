@@ -128,7 +128,7 @@ class OrchardWeatherCard extends ConsumerWidget {
             padding: const EdgeInsets.all(16),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(children: [
-                Icon(now == null ? Icons.cloud_outlined : weatherCodeInfo(now.code).icon, size: 40, color: AppColors.primary),
+                Icon(now == null ? Icons.cloud_outlined : weatherCodeInfo(now.code).icon, size: 40, color: now == null ? AppColors.primary : weatherIconColor(now.code)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -200,7 +200,7 @@ class _CompactWeatherRow extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
           child: Row(children: [
-            Icon(cur == null ? Icons.cloud_off : weatherCodeInfo(cur.code).icon, size: 22, color: AppColors.primary),
+            Icon(cur == null ? Icons.cloud_off : weatherCodeInfo(cur.code).icon, size: 22, color: cur == null ? AppColors.textSecondary : weatherIconColor(cur.code)),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [

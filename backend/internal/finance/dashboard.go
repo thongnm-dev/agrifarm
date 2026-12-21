@@ -27,6 +27,8 @@ type Dashboard struct {
 	Monthly    []MonthPoint `json:"monthly"`
 	Recent     []RecentItem `json:"recent"`
 	DraftCount int          `json:"draft_count"`
+	// HarvestKg: tổng kg thu hoạch đã xác nhận trong kỳ mùa vụ (ô "Sản lượng" của Tổng quan).
+	HarvestKg decimal.Decimal `json:"harvest_kg"`
 }
 
 const recentLimit = 8
@@ -52,6 +54,9 @@ func (s *Service) Dashboard(ctx context.Context, farmID uuid.UUID, sc *Scope, ch
 	} else if d.DraftCount, err = s.DraftCount(ctx, farmID, sc.OrchardID); err != nil {
 		return nil, err
 	}
+	if d.HarvestKg, err = s.HarvestKg(ctx, farmID, sc); err != nil {
+		return nil, err
+	}
 	if d.Recent, err = s.Recent(ctx, farmID, sc.OrchardID, recentLimit); err != nil {
 		return nil, err
 	}
@@ -61,6 +66,18 @@ func (s *Service) Dashboard(ctx context.Context, farmID uuid.UUID, sc *Scope, ch
 		}
 	}
 	return d, nil
+}
+
+// HarvestKg cộng kg các lần thu hoạch đã xác nhận trong kỳ (cùng cách lọc kỳ như thu chi).
+func (s *Service) HarvestKg(ctx context.Context, farmID uuid.UUID, sc *Scope) (decimal.Decimal, error) {
+	cond, args := sc.where("h")
+	c, a := bind(cond, args, []any{farmID})
+	var kg decimal.Decimal
+	err := s.db.QueryRow(ctx, `SELECT COALESCE(sum(i.weight_kg), 0)
+		FROM (SELECT id, farm_id, orchard_id, crop_cycle_id, harvested_on AS occurred_on, status, deleted_at FROM harvests) h
+		JOIN harvest_items i ON i.harvest_id=h.id AND i.deleted_at IS NULL
+		WHERE h.farm_id=$1 AND h.status='CONFIRMED' AND h.deleted_at IS NULL AND `+c, a...).Scan(&kg)
+	return kg, err
 }
 
 func (s *Service) Recent(ctx context.Context, farmID uuid.UUID, orchardID *uuid.UUID, limit int) ([]RecentItem, error) {

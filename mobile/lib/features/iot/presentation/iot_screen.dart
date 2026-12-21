@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/soft_widgets.dart';
+
 import '../../../app/theme.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
@@ -136,9 +138,7 @@ class _Monitor extends ConsumerWidget {
             child: Text('Đang mất mạng. Số liệu tải lúc $updated, không phải số đo hiện tại.'),
           ),
         ),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
+      SoftCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
               Expanded(
@@ -150,40 +150,49 @@ class _Monitor extends ConsumerWidget {
             ]),
             Text('Cập nhật: $updated', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 12),
-            Row(children: [
-              MoistureRing(
+            Center(
+              child: MoistureGauge(
                 value: summary?.soilMoisture,
                 level: summary?.level ?? SensorLevel.unknown,
                 stale: summary?.stale ?? true,
+                range: _range(soil),
               ),
-              const SizedBox(width: 16),
+            ),
+            if (summary != null && summary.soilMoisture != null)
+              Center(child: LevelBadge(level: summary.level, stale: summary.stale)),
+            if (summary?.soilMoisture == null && soil.isNotEmpty)
+              Center(
+                child: Text(
+                  soil.every((s) => s.uncalibrated) ? 'Cảm biến độ ẩm chưa hiệu chuẩn' : 'Chưa có số đo mới',
+                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+              ),
+          ]),
+      ),
+      // Ba ô số đo phụ như mockup: nhiệt độ, độ ẩm không khí, mưa hôm nay.
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            for (final (i, m) in [
+              (Icons.thermostat, 'Nhiệt độ', summary?.airTemp == null ? '—' : '${formatSensorNumber(summary!.airTemp!)}°C', const Color(0xFFE5533D)),
+              (Icons.water_drop_outlined, 'Độ ẩm KK', summary?.airHumidity == null ? '—' : '${formatSensorNumber(summary!.airHumidity!)}%', const Color(0xFF3D8BD9)),
+              (Icons.umbrella_outlined, 'Mưa hôm nay', summary?.rainToday == null ? '—' : '${formatSensorNumber(summary!.rainToday!)} mm', const Color(0xFF3D8BD9)),
+            ].indexed) ...[
+              if (i > 0) const SizedBox(width: 8),
               Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  if (summary != null && summary.soilMoisture != null)
-                    LevelBadge(level: summary.level, stale: summary.stale),
-                  if (summary?.soilMoisture == null && soil.isNotEmpty)
-                    Text(
-                      soil.every((s) => s.uncalibrated) ? 'Cảm biến độ ẩm chưa hiệu chuẩn' : 'Chưa có số đo mới',
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                    ),
-                  MetricTile(
-                    icon: Icons.thermostat,
-                    label: 'Nhiệt độ',
-                    value: summary?.airTemp == null ? '—' : '${formatSensorNumber(summary!.airTemp!)}°C',
-                  ),
-                  MetricTile(
-                    icon: Icons.cloud_outlined,
-                    label: 'Độ ẩm không khí',
-                    value: summary?.airHumidity == null ? '—' : '${formatSensorNumber(summary!.airHumidity!)}%',
-                  ),
-                  MetricTile(
-                    icon: Icons.umbrella_outlined,
-                    label: 'Mưa hôm nay',
-                    value: summary?.rainToday == null ? '—' : '${formatSensorNumber(summary!.rainToday!)} mm',
-                  ),
-                ]),
+                child: SoftCard(
+                  margin: EdgeInsets.zero,
+                  padding: const EdgeInsets.all(12),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Icon(m.$1, color: m.$4, size: 22),
+                    const SizedBox(height: 4),
+                    Text(m.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                    FittedBox(child: Text(m.$3, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                  ]),
+                ),
               ),
-            ]),
+            ],
           ]),
         ),
       ),
@@ -250,6 +259,13 @@ class _Monitor extends ConsumerWidget {
       ],
     ]);
   }
+}
+
+/// Ngưỡng mong muốn của cảm biến độ ẩm đầu tiên có đặt ngưỡng, ví dụ "60–80%".
+String? _range(List<IotSensor> soil) {
+  final s = soil.where((s) => s.thresholdLow != null && s.thresholdHigh != null).firstOrNull;
+  if (s == null) return null;
+  return '${formatSensorNumber(s.thresholdLow!)}–${formatSensorNumber(s.thresholdHigh!)}%';
 }
 
 class _SectionTitle extends StatelessWidget {

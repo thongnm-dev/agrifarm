@@ -236,8 +236,8 @@ class WeatherOverview {
 
 /// Mô tả tiếng Việt và biểu tượng cho mã thời tiết WMO.
 ({String label, IconData icon}) weatherCodeInfo(int code) => switch (code) {
-      0 => (label: 'Trời quang', icon: Icons.wb_sunny_outlined),
-      1 => (label: 'Ít mây', icon: Icons.wb_sunny_outlined),
+      0 => (label: 'Trời quang', icon: Icons.wb_sunny),
+      1 => (label: 'Ít mây', icon: Icons.wb_sunny),
       2 => (label: 'Có mây', icon: Icons.wb_cloudy_outlined),
       3 => (label: 'Nhiều mây', icon: Icons.cloud_outlined),
       45 || 48 => (label: 'Sương mù', icon: Icons.foggy),
@@ -249,6 +249,15 @@ class WeatherOverview {
       95 => (label: 'Dông', icon: Icons.thunderstorm_outlined),
       96 || 99 => (label: 'Dông kèm mưa đá', icon: Icons.thunderstorm),
       _ => (label: 'Không rõ', icon: Icons.help_outline),
+    };
+
+/// Màu biểu tượng thời tiết như mockup: nắng vàng, mây xám xanh, mưa xanh dương, dông tím.
+Color weatherIconColor(int code) => switch (code) {
+      0 || 1 => const Color(0xFFF5A623),
+      2 || 3 || 45 || 48 => const Color(0xFF7C93A6),
+      95 || 96 || 99 => const Color(0xFF6A5ACD),
+      71 || 73 || 75 || 77 || 85 || 86 => const Color(0xFF90A4AE),
+      _ => const Color(0xFF3D8BD9),
     };
 
 /// "Th 2", "CN"...

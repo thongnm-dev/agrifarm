@@ -1,11 +1,20 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Token hình ảnh theo UI_UX_WIREFRAMES.md mục 6.
+/// Token hình ảnh. Từ 2026-12-21 theo mockup đã chốt (ảnh AgriFarm 9 màn hình):
+/// xanh lá tươi, thẻ trắng đổ bóng mềm, chữ Be Vietnam Pro.
 abstract final class AppColors {
-  /// Xanh nông nghiệp đậm (màu chính).
-  static const primary = Color(0xFF1F5130);
+  /// Xanh lá chính (nút, thẻ nổi bật, mục menu đang chọn). Trước 2026-12-21 là xanh rêu #1F5130.
+  static const primary = Color(0xFF1E7A2E);
+  /// Xanh đậm cho nút chính lớn (Lưu) và chữ trên nền xanh nhạt.
+  static const primaryDark = Color(0xFF145A20);
   /// Xanh lá (màu phụ, kết quả tích cực: doanh thu, lợi nhuận, đã đồng bộ).
-  static const secondary = Color(0xFF3F9142);
+  static const secondary = Color(0xFF3FA34D);
+  /// Nền xanh rất nhạt cho ô biểu tượng, chip trạng thái và thẻ tổng hợp.
+  static const greenSoft = Color(0xFFE8F5E9);
+  /// Nền hồng nhạt cho thẻ chi phí (mockup Báo cáo tài chính).
+  static const redSoft = Color(0xFFFDEEEE);
+  /// Bóng mềm của thẻ trắng.
+  static const cardShadow = [BoxShadow(color: Color(0x14000000), blurRadius: 14, offset: Offset(0, 4))];
   /// Nền màn hình: trắng (trước 2026-12-17 là trắng ngà #F8F6EF).
   static const background = Colors.white;
   static const surface = Colors.white;
@@ -18,8 +27,10 @@ abstract final class AppColors {
   static const textPrimary = Color(0xFF1A1F1A);
   static const textSecondary = Color(0xFF5B635B);
   static const outline = Color(0xFFDAD7CC);
-  /// Nền của dòng bấm được (AppTile): xanh lá rất nhạt, nổi trên nền trắng ngà và thẻ trắng.
-  static const tappableTile = Color(0xFFEEF6EC);
+  /// Nền của dòng bấm được (AppTile): trắng như mockup; dòng bấm được phân biệt bằng bóng đổ và mũi tên.
+  /// (2026-12-17 đến 2026-12-21 là xanh nhạt #EEF6EC.)
+  static const tappableTile = Colors.white;
+  static const textTertiary = Color(0xFF8A918A);
 }
 
 const _buttonPadding = EdgeInsets.symmetric(horizontal: 16);
@@ -35,6 +46,9 @@ Widget oneLineButtonLabel(BuildContext context, Set<WidgetState> states, Widget?
   );
 }
 
+/// Phông chữ của app (assets/fonts, giấy phép OFL), có đủ dấu tiếng Việt.
+const appFontFamily = 'BeVietnamPro';
+
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.primary,
@@ -45,6 +59,7 @@ ThemeData buildTheme() {
   );
   final base = ThemeData(
     useMaterial3: true,
+    fontFamily: appFontFamily,
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
   );
@@ -66,15 +81,21 @@ ThemeData buildTheme() {
       elevation: 0,
       centerTitle: false,
     ),
+    // Thẻ trắng không viền, đổ bóng mềm như mockup.
     cardTheme: CardThemeData(
       color: AppColors.surface,
-      elevation: 0,
+      elevation: 2,
+      shadowColor: Colors.black.withValues(alpha: 0.35),
+      surfaceTintColor: Colors.transparent,
       margin: EdgeInsets.zero,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: AppColors.outline),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
+    chipTheme: ChipThemeData(
+      backgroundColor: AppColors.surface,
+      side: const BorderSide(color: AppColors.outline),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+    ),
+    dividerTheme: const DividerThemeData(color: Color(0xFFECEEEA), space: 1),
     // Vùng chạm tối thiểu ~48 logical pixel (mục 6).
     // Mọi nút giữ chữ trên một dòng (xem oneLineButtonLabel); đệm ngang 16 thay vì 24
     // để hai nút cạnh nhau trên máy 360dp còn đủ chỗ cho nhãn tiếng Việt.
@@ -82,7 +103,7 @@ ThemeData buildTheme() {
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
         padding: _buttonPadding,
-        textStyle: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontFamily: appFontFamily, fontSize: 16, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ).copyWith(foregroundBuilder: oneLineButtonLabel),
     ),
@@ -119,10 +140,23 @@ ThemeData buildTheme() {
     // nhỏ hơn cả dòng phụ; nâng lên 14sp đậm vì đây là con số người dùng cần đọc nhất.
     listTileTheme: const ListTileThemeData(
       leadingAndTrailingTextStyle: TextStyle(
+        fontFamily: appFontFamily,
         fontSize: 14,
         fontWeight: FontWeight.w700,
         color: AppColors.textPrimary,
       ),
+    ),
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: AppColors.primary,
+      foregroundColor: Colors.white,
+      extendedTextStyle: TextStyle(fontFamily: appFontFamily, fontWeight: FontWeight.w600, fontSize: 15),
+    ),
+    tabBarTheme: const TabBarThemeData(
+      labelColor: AppColors.primary,
+      unselectedLabelColor: AppColors.textSecondary,
+      indicatorColor: AppColors.primary,
+      labelStyle: TextStyle(fontFamily: appFontFamily, fontWeight: FontWeight.w700),
+      unselectedLabelStyle: TextStyle(fontFamily: appFontFamily, fontWeight: FontWeight.w500),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surface,
@@ -130,9 +164,20 @@ ThemeData buildTheme() {
       elevation: 3,
       shadowColor: Colors.black,
       surfaceTintColor: Colors.transparent,
-      indicatorColor: AppColors.primary.withValues(alpha: 0.12),
-      labelTextStyle: WidgetStateProperty.all(
-        const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+      // Mockup: mục đang chọn là biểu tượng và chữ màu xanh, không có nền "viên thuốc".
+      indicatorColor: Colors.transparent,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (s) => IconThemeData(
+          color: s.contains(WidgetState.selected) ? AppColors.primary : AppColors.textSecondary,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (s) => TextStyle(
+          fontFamily: appFontFamily,
+          fontSize: 12,
+          fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
+          color: s.contains(WidgetState.selected) ? AppColors.primary : AppColors.textSecondary,
+        ),
       ),
     ),
   );

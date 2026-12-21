@@ -118,7 +118,7 @@ void main() {
     expect(find.textContaining('Bản dự báo cũ'), findsOneWidget);
   });
 
-  testWidgets('màn Thời tiết: hiện tại ghi rõ là ước tính, đổi tab 7 ngày, nguồn dữ liệu', (tester) async {
+  testWidgets('màn Thời tiết: hiện tại ghi rõ là ước tính, dự báo 7 ngày, xem theo giờ, nguồn dữ liệu', (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.5;
     addTearDown(tester.view.reset);
@@ -147,8 +147,11 @@ void main() {
     expect(find.textContaining('không phải trạm đo'), findsOneWidget);
     expect(find.byIcon(Icons.tune), findsNothing); // nhân công không chỉnh ngưỡng
     expect(find.textContaining('Nguồn: Open-Meteo'), findsOneWidget);
-    await tester.tap(find.text('7 ngày'));
-    await tester.pumpAndSettle();
+    // Dự báo 7 ngày hiện ngay dưới thẻ hiện tại (mockup); "Xem theo giờ" đổi sang danh sách từng giờ.
     expect(find.text('32° / 22°'), findsOneWidget);
+    await tester.tap(find.text('Xem theo giờ'));
+    await tester.pumpAndSettle();
+    expect(find.text('32° / 22°'), findsNothing);
+    expect(find.text('Dự báo 7 ngày'), findsOneWidget);
   });
 }

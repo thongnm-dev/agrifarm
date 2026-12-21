@@ -9,6 +9,7 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../shared_providers.dart';
+import '../../../core/widgets/soft_widgets.dart';
 import '../domain/crop_cycle.dart';
 
 /// Thẻ "Giai đoạn hiện tại" trên chi tiết vườn (WF-05, WF-06).
@@ -22,7 +23,8 @@ class CropCycleCard extends ConsumerWidget {
     final open = cycles.where((c) => c.isOpen).firstOrNull;
     final manage = canConfirm(ref.watch(currentFarmProvider).role);
     if (open == null) {
-      return Card(
+      return SoftCard(
+        padding: EdgeInsets.zero,
         child: ListTile(
           leading: const Icon(Icons.event_available, color: AppColors.warning),
           title: const Text('Vườn đang chuẩn bị vào vụ'),
@@ -37,35 +39,44 @@ class CropCycleCard extends ConsumerWidget {
         ),
       );
     }
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.timeline, color: AppColors.primary),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(open.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-                ),
-                Text('Từ ${formatDate(open.startDate)}', style: const TextStyle(color: AppColors.textSecondary)),
-              ],
+    final stages = ref.watch(catalogKindProvider('growth_stage')).value ?? const <CatalogEntry>[];
+    return SoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Expanded(
+                child: Text('Chu kỳ canh tác hiện tại', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              ),
+              Text(open.name, style: const TextStyle(color: AppColors.textSecondary)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(color: AppColors.greenSoft, borderRadius: BorderRadius.circular(20)),
+            child: Text(
+              'Giai đoạn: ${open.currentStageName ?? 'chưa ghi'}',
+              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.primaryDark),
             ),
-            const SizedBox(height: 12),
-            const Text('Giai đoạn hiện tại', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-            Text(
-              open.currentStageName ?? 'Chưa ghi giai đoạn',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-            ),
-            if (open.currentStageExpectedEnd != null)
-              Text('Dự kiến kết thúc ${formatDate(open.currentStageExpectedEnd!)}'),
-            const SizedBox(height: 8),
-            // Hai thao tác chung một hàng (xuống dòng khi chữ lớn), không để khoảng trống cao giữa thẻ.
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
+          ),
+          if (stages.length > 1) ...[
+            const SizedBox(height: 14),
+            StageTimeline(stages: stages, currentCode: open.currentStageCode),
+          ],
+          const SizedBox(height: 8),
+          Text(
+            [
+              'Từ ${formatDate(open.startDate)}',
+              if (open.currentStageExpectedEnd != null) 'giai đoạn dự kiến xong ${formatDate(open.currentStageExpectedEnd!)}',
+            ].join(' · '),
+            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+          ),
+          // Hai thao tác chung một hàng (xuống dòng khi chữ lớn), không để khoảng trống cao giữa thẻ.
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
               alignment: WrapAlignment.end,
               spacing: 4,
               children: [
@@ -82,13 +93,71 @@ class CropCycleCard extends ConsumerWidget {
                     label: const Text('Chuyển giai đoạn'),
                   ),
               ],
-              ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+}
+
+/// Dòng mốc giai đoạn (mockup): chấm xanh nối nhau, giai đoạn đã qua và hiện tại tô đậm.
+/// Hiện tối đa 4 mốc quanh giai đoạn hiện tại để tên không bị cắt trên máy hẹp.
+class StageTimeline extends StatelessWidget {
+  const StageTimeline({super.key, required this.stages, required this.currentCode});
+  final List<CatalogEntry> stages;
+  final String? currentCode;
+
+  @override
+  Widget build(BuildContext context) {
+    final cur = stages.indexWhere((s) => s.code == currentCode);
+    const window = 4;
+    var start = cur < 0 ? 0 : (cur - 1).clamp(0, (stages.length - window).clamp(0, stages.length));
+    final shown = stages.sublist(start, (start + window).clamp(0, stages.length));
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var k = 0; k < shown.length; k++)
+          Expanded(
+            child: Column(children: [
+              Row(children: [
+                Expanded(child: Container(height: 3, color: k == 0 ? Colors.transparent : _color(start + k, cur))),
+                Container(
+                  width: start + k == cur ? 16 : 12,
+                  height: start + k == cur ? 16 : 12,
+                  decoration: BoxDecoration(
+                    color: start + k <= cur ? AppColors.secondary : Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: start + k <= cur ? AppColors.secondary : AppColors.outline, width: 2),
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    height: 3,
+                    color: k == shown.length - 1 ? Colors.transparent : _color(start + k + 1, cur),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 6),
+              Text(
+                shown[k].name,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.2,
+                  fontWeight: start + k == cur ? FontWeight.w700 : FontWeight.w400,
+                  color: start + k <= cur ? AppColors.textPrimary : AppColors.textSecondary,
+                ),
+              ),
+            ]),
+          ),
+      ],
+    );
+  }
+
+  static Color _color(int i, int cur) => i <= cur ? AppColors.secondary : AppColors.outline;
 }
 
 Future<DateTime?> _pickDate(BuildContext context, DateTime initial, {DateTime? last}) => showDatePicker(

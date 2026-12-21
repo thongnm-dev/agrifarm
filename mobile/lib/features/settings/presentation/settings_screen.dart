@@ -12,7 +12,9 @@ import '../../farm/domain/farm.dart';
 import '../../finance/domain/finance.dart';
 import '../../members/presentation/invitations_card.dart';
 import '../data/simple_mode.dart';
+import '../../../app/theme.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/soft_widgets.dart';
 
 /// WF-17 Cài đặt (tab 5). Nhóm "Kho và danh mục" thêm cùng module kho.
 class SettingsScreen extends ConsumerWidget {
@@ -84,12 +86,37 @@ class SettingsScreen extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
         const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: InvitationsCard()),
+        // Thẻ hồ sơ đầu màn (mockup): ảnh đại diện chữ cái đầu, họ tên, số điện thoại.
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: SoftCard(
+            child: Row(children: [
+              CircleAvatar(
+                radius: 28,
+                backgroundColor: AppColors.greenSoft,
+                child: Text(
+                  (user?.fullName ?? '').trim().isEmpty ? '?' : user!.fullName.trim().split(RegExp(r'\s+')).last.characters.first.toUpperCase(),
+                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.primary),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(user?.fullName ?? '', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  Row(children: [
+                    const Icon(Icons.phone_outlined, size: 15, color: AppColors.textSecondary),
+                    const SizedBox(width: 4),
+                    Text(formatPhone(user?.phone), style: const TextStyle(color: AppColors.textSecondary)),
+                  ]),
+                ]),
+              ),
+            ]),
+          ),
+        ),
         // Đặt đầu màn để người nhà dễ tìm khi cài app cho người lớn tuổi.
         const _Header('Hiển thị'),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          child: Card(
-            child: SwitchListTile(
+        _Group(children: [
+          SwitchListTile(
               secondary: const Icon(Icons.accessibility_new),
               title: const Text('Chế độ đơn giản'),
               subtitle: const Text('Chữ to hơn, chỉ giữ việc cần làm, nhật ký vườn, tưới và nút Ghi nhận. '
@@ -98,118 +125,105 @@ class SettingsScreen extends ConsumerWidget {
               value: simple,
               onChanged: (v) => setSimpleMode(ref, v),
             ),
-          ),
-        ),
+        ]),
         const _Header('Quản lý trang trại'),
-        AppTile(
-          margin: AppTile.inset,
+        _Group(children: [
+        _Row(
           leading: const Icon(Icons.home_work_outlined),
           title: Text(farm.name),
           subtitle: Text('Vai trò của bạn: ${roleLabels[farm.role] ?? farm.role}'),
           trailing: const Icon(Icons.swap_horiz),
           onTap: () => _switchFarm(context, ref, farm),
         ),
-        AppTile(
-          margin: AppTile.inset,
+        _Row(
           leading: const Icon(Icons.group_outlined),
           title: const Text('Thành viên và phân quyền'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/settings/members'),
         ),
         if (!simple)
-        AppTile(
-          margin: AppTile.inset,
+        _Row(
           leading: const Icon(Icons.description_outlined),
           title: const Text('Xuất nhật ký canh tác'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/settings/diary-export'),
         ),
         if (canSeeMoney(farm.role) && !simple)
-          AppTile(
-            margin: AppTile.inset,
+          _Row(
             leading: const Icon(Icons.pie_chart_outline),
             title: const Text('Cách phân bổ chi phí chung'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/settings/allocation'),
           ),
         if (canManageFarm(farm.role) && !simple)
-          AppTile(
-            margin: AppTile.inset,
+          _Row(
             leading: const Icon(Icons.merge_type),
             title: const Text('Gộp sản phẩm trùng'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/settings/duplicates'),
           ),
+        ]),
         if (!simple) ...[
         const _Header('Kho và danh mục'),
-        AppTile(
-          margin: AppTile.inset,
+        _Group(children: [
+        _Row(
           leading: const Icon(Icons.inventory_2_outlined),
           title: const Text('Kho vật tư'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/stock'),
         ),
-        AppTile(
-          margin: AppTile.inset,
+        _Row(
           leading: const Icon(Icons.warehouse_outlined),
           title: const Text('Danh sách kho'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/warehouses'),
         ),
-        AppTile(
-          margin: AppTile.inset,
+        _Row(
           leading: const Icon(Icons.event_busy_outlined),
           title: const Text('Lô và hạn dùng'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/stock/lots'),
         ),
         if (manage)
-        AppTile(
-          margin: AppTile.inset,
+        _Row(
           leading: const Icon(Icons.inventory_outlined),
           title: const Text('Phiếu nhập kho'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/purchases'),
         ),
         if (manage)
-        AppTile(
-          margin: AppTile.inset,
+        _Row(
           leading: const Icon(Icons.receipt_long_outlined),
           title: const Text('Đơn đặt hàng'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/purchase-orders'),
         ),
         if (manage)
-        AppTile(
-          margin: AppTile.inset,
+        _Row(
           leading: const Icon(Icons.add_shopping_cart),
           title: const Text('Nhập kho'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/purchases/new'),
         ),
         if (manage)
-        AppTile(
-          margin: AppTile.inset,
+        _Row(
           leading: const Icon(Icons.playlist_add),
           title: const Text('Thuốc, phân đang có sẵn'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/purchases/new?opening=1'),
         ),
+        ]),
         ],
         const _Header('Ứng dụng'),
-        ListTile(
-          leading: const Icon(Icons.person_outline),
-          title: Text(user?.fullName ?? ''),
-          subtitle: Text(formatPhone(user?.phone)),
-        ),
-        AppTile(
-          margin: AppTile.inset,
+        _Group(children: [
+        _Row(
           leading: const Icon(Icons.sync),
           title: const Text('Trạng thái đồng bộ'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/sync'),
         ),
-        AppTile(margin: AppTile.inset, leading: const Icon(Icons.logout), title: const Text('Đăng xuất'), onTap: () => _logout(context, ref)),
+        _Row(leading: const Icon(Icons.logout), title: const Text('Đăng xuất'), onTap: () => _logout(context, ref)),
+        ]),
         const Padding(
           padding: EdgeInsets.all(16),
           child: Text('AgriFarm ${Env.appVersion}', textAlign: TextAlign.center),
@@ -225,7 +239,50 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-    child: Text(text, style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700)),
+    padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+    child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+  );
+}
+
+/// Nhóm dòng cài đặt trong một thẻ trắng, có đường kẻ mảnh giữa các dòng (mockup Cài đặt).
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: SoftCard(
+        padding: EdgeInsets.zero,
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        child: Column(children: [
+          for (var i = 0; i < children.length; i++) ...[
+            if (i > 0) const Divider(indent: 56),
+            children[i],
+          ],
+        ]),
+      ),
+    );
+  }
+}
+
+/// Một dòng cài đặt: biểu tượng xanh, tên, mũi tên.
+class _Row extends StatelessWidget {
+  const _Row({required this.leading, required this.title, this.subtitle, this.trailing, this.onTap});
+  final Icon leading;
+  final Widget title;
+  final Widget? subtitle;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) => ListTile(
+    leading: Icon(leading.icon, color: AppColors.primary),
+    title: title,
+    subtitle: subtitle,
+    trailing: trailing == null ? null : IconTheme.merge(data: const IconThemeData(color: AppColors.textTertiary), child: trailing!),
+    onTap: onTap,
   );
 }
