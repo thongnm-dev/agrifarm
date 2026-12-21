@@ -2,10 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/widgets/soft_widgets.dart';
+
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
 import '../domain/finance.dart';
 import 'finance_providers.dart';
+import 'charts.dart' show axisLabel;
 import 'finance_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/one_line_label.dart';
@@ -73,14 +76,18 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
     final months = (r['monthly'] as List? ?? []).cast<Map<String, dynamic>>().map(MonthPoint.fromJson).toList();
     final title = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
     return [
-      Row(
-        children: [
-          _Tile('Doanh thu', s.revenue, revenueColor),
-          const SizedBox(width: 8),
-          _Tile('Chi phí', s.expense, expenseColor),
-          const SizedBox(width: 8),
-          _Tile('Lợi nhuận', s.profit, AppColors.textPrimary),
-        ],
+      // Ba thẻ màu như mockup: doanh thu nền xanh nhạt, chi phí nền hồng nhạt.
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Tile('Doanh thu', s.revenue, revenueColor, Icons.savings_outlined, AppColors.greenSoft),
+            const SizedBox(width: 8),
+            _Tile('Chi phí', s.expense, expenseColor, Icons.account_balance_wallet_outlined, AppColors.redSoft),
+            const SizedBox(width: 8),
+            _Tile('Lợi nhuận', s.profit, s.profit < 0 ? AppColors.error : AppColors.primaryDark, Icons.trending_up, AppColors.greenSoft),
+          ],
+        ),
       ),
       const SizedBox(height: 4),
       StaleNote(fetchedAt: c.fetchedAt, stale: c.stale),
@@ -96,7 +103,7 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
       const SizedBox(height: 16),
       Text('Biểu đồ tài chính', style: title),
       const SizedBox(height: 8),
-      MonthBars(points: months),
+      SoftCard(child: _chart(months)),
       const SizedBox(height: 20),
       Text('Chi tiết theo danh mục', style: title),
       const SizedBox(height: 8),
@@ -177,14 +184,17 @@ extension on _FinanceReportBodyState {
       trailing: Text('${formatVnd(money(i['amount_vnd']))} · ${formatNumber(money(i['percent']))}%'),
     );
     return [
-      Row(
-        children: [
-          _Tile('Thực thu', money(r['in_vnd']), revenueColor),
-          const SizedBox(width: 8),
-          _Tile('Thực chi', money(r['out_vnd']), expenseColor),
-          const SizedBox(width: 8),
-          _Tile('Chênh lệch', money(r['net_vnd']), AppColors.textPrimary),
-        ],
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _Tile('Thực thu', money(r['in_vnd']), revenueColor, Icons.south_west, AppColors.greenSoft),
+            const SizedBox(width: 8),
+            _Tile('Thực chi', money(r['out_vnd']), expenseColor, Icons.north_east, AppColors.redSoft),
+            const SizedBox(width: 8),
+            _Tile('Chênh lệch', money(r['net_vnd']), AppColors.primaryDark, Icons.balance, AppColors.greenSoft),
+          ],
+        ),
       ),
       const SizedBox(height: 4),
       StaleNote(fetchedAt: c.fetchedAt, stale: c.stale),
@@ -225,31 +235,52 @@ extension on _FinanceReportBodyState {
   }
 }
 
+/// Biểu đồ đường doanh thu và chi phí theo tháng (mockup). Khi doanh thu mùa thu hoạch gấp nhiều lần
+/// chi phí, chung một thang thì đường chi phí nằm sát đáy, nên dùng hai biểu đồ cột tách thang.
+Widget _chart(List<MonthPoint> months) {
+  if (months.isEmpty) return const Text('Chưa có số liệu theo tháng', style: TextStyle(color: AppColors.textSecondary));
+  double maxOf(double Function(MonthPoint) f) => months.fold<double>(0, (m, p) => f(p) > m ? f(p) : m);
+  final maxE = maxOf((p) => p.expense);
+  final maxR = maxOf((p) => p.revenue);
+  if (months.length < 2 || (maxE > 0 && maxR > maxE * 4)) return MonthBars(points: months);
+  return LineChart(
+    labels: [for (final m in months) m.shortLabel],
+    series: [
+      LineSeries('Doanh thu', [for (final m in months) m.revenue], revenueColor),
+      LineSeries('Chi phí', [for (final m in months) m.expense], expenseColor),
+    ],
+    axisLabel: axisLabel,
+  );
+}
+
 class _Tile extends StatelessWidget {
-  const _Tile(this.label, this.value, this.color);
+  const _Tile(this.label, this.value, this.color, this.icon, this.background);
   final String label;
   final double value;
   final Color color;
+  final IconData icon;
+  final Color background;
 
   @override
   Widget build(BuildContext context) => Expanded(
-    child: Card(
+    child: SoftCard(
       margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-            const SizedBox(height: 4),
-            FittedBox(
-              child: Text(
-                compactVnd(value),
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: color),
-              ),
+      padding: const EdgeInsets.all(12),
+      color: background,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 22),
+          const SizedBox(height: 6),
+          Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+          const SizedBox(height: 2),
+          FittedBox(
+            child: Text(
+              compactVnd(value),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: color),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     ),
   );

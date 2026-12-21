@@ -79,3 +79,16 @@ String unitLabel(String? code) => switch (code) {
   'm2' => 'm²',
   _ => code,
 };
+
+const _accented = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
+const _plain = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
+
+/// Bỏ dấu tiếng Việt (chữ thường) để tìm kiếm không phân biệt dấu: "vườn" → "vuon".
+String removeDiacritics(String s) {
+  final b = StringBuffer();
+  for (final ch in s.split('')) {
+    final i = _accented.indexOf(ch);
+    b.write(i < 0 ? ch : _plain[i]);
+  }
+  return b.toString();
+}

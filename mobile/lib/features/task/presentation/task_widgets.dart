@@ -176,7 +176,8 @@ class TaskTile extends ConsumerWidget {
       leading: large
           ? null
           : SizedBox(
-              width: 72,
+              // Be Vietnam Pro rộng hơn Roboto: 86 cho "Ngày mai", "Hôm nay" nằm một dòng.
+              width: 86,
               child: Row(children: [
                 Icon(Icons.circle, size: 10, color: dueColor(t)),
                 const SizedBox(width: 6),

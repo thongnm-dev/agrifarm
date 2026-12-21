@@ -25,6 +25,8 @@ import '../../settings/data/simple_mode.dart';
 import '../../../core/widgets/collapsible_rows.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
+import '../../../core/widgets/soft_widgets.dart';
+import '../../auth/domain/auth_state.dart';
 
 /// Phạm vi đang xem trên Tổng quan: null = Tất cả vườn. Nhớ trong phiên làm việc.
 final dashboardScopeProvider = NotifierProvider<_Scope, String?>(_Scope.new);
@@ -86,8 +88,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final summaryJson = data?.value['summary'] as Map<String, dynamic>?;
     final months = ((data?.value['monthly'] as List?) ?? const []).cast<Map<String, dynamic>>().map(MonthPoint.fromJson).toList();
     final recent = ((data?.value['recent'] as List?) ?? const []).cast<Map<String, dynamic>>();
+    // Thẻ "Tổng chi phí tháng này" luôn dùng biểu đồ 6 tháng, dù biểu đồ dưới đang xem theo vụ.
+    final dash6 = _chart == '6m' ? dash : ref.watch(dashboardDataProvider((orchardId: scope, chart: '6m')));
+    final months6 = ((dash6.value?.value['monthly'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>()
+        .map(MonthPoint.fromJson)
+        .toList();
+    final harvestKg = data?.value['harvest_kg'] == null ? null : money(data!.value['harvest_kg']);
     final drafts = (data?.value['draft_count'] as num?)?.toInt() ?? localRecent.where((e) => e.isDraft).length;
-    final title = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
     final firstLoad = orchards.isEmpty && !(ref.watch(initialSyncDoneProvider).value ?? true);
     final offline = ref.watch(offlineProvider);
 
@@ -101,43 +109,67 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
-          InkWell(
-            borderRadius: BorderRadius.circular(24),
-            onTap: () => _pickScope(orchards),
-            child: Container(
-              padding: const EdgeInsets.all(20),
-              decoration: BoxDecoration(color: AppColors.primary, borderRadius: BorderRadius.circular(24)),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          selected?.name ?? farm.name,
-                          style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w800),
-                        ),
-                      ),
-                      const Icon(Icons.expand_more, color: Colors.white),
-                    ],
-                  ),
-                  Text(
-                    firstLoad
-                        ? 'Đang tải dữ liệu…'
-                        : selected == null ? 'Tất cả vườn · ${orchards.length} vườn' : selected.displayStatus.label,
-                    style: const TextStyle(color: Colors.white70),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      _Stat(label: 'Diện tích', value: area == 0 ? '—' : '${formatNumber(area)} ha'),
-                      _Stat(label: 'Số cây', value: formatNumber(trees)),
-                    ],
-                  ),
-                ],
-              ),
-            ),
+          _Greeting(
+            name: ref.watch(authControllerProvider).value is SignedIn
+                ? (ref.watch(authControllerProvider).value as SignedIn).fullName
+                : '',
+            scopeLabel: selected?.name ?? '${farm.name} · Tất cả vườn',
+            onScope: () => _pickScope(orchards),
           ),
+          const SizedBox(height: 12),
+          if (withMoney && months6.isNotEmpty)
+            _MonthCostCard(points: months6, onTap: () => context.push('/reports'))
+          else
+            _AreaHeroCard(
+              title: selected?.name ?? farm.name,
+              subtitle: firstLoad
+                  ? 'Đang tải dữ liệu…'
+                  : selected == null ? 'Tất cả vườn · ${orchards.length} vườn' : selected.displayStatus.label,
+              area: area,
+              trees: trees,
+              onTap: () => _pickScope(orchards),
+            ),
+          if (!firstLoad) ...[
+            const SizedBox(height: 12),
+            StatGrid(children: [
+              if (withMoney) ...[
+                StatTile(
+                  icon: Icons.eco,
+                  label: 'Tổng thu',
+                  value: summaryJson == null ? '—' : formatVnd(money(summaryJson['revenue_vnd'])),
+                  onTap: () => context.push('/reports'),
+                ),
+                StatTile(
+                  icon: Icons.bar_chart,
+                  label: 'Lợi nhuận',
+                  value: summaryJson == null ? '—' : formatVnd(money(summaryJson['profit_vnd'])),
+                  valueColor: summaryJson != null && money(summaryJson['profit_vnd']) < 0 ? AppColors.error : AppColors.textPrimary,
+                  onTap: () => context.push('/reports'),
+                ),
+              ],
+              StatTile(
+                icon: Icons.park,
+                label: 'Diện tích',
+                value: area == 0 ? '—' : '${formatNumber(area)} ha',
+                onTap: () => context.go('/orchards'),
+              ),
+              if (!withMoney)
+                StatTile(
+                  icon: Icons.forest_outlined,
+                  label: 'Số cây',
+                  value: formatNumber(trees),
+                  onTap: () => context.go('/orchards'),
+                ),
+              StatTile(
+                icon: Icons.inventory_2,
+                label: 'Sản lượng',
+                iconColor: const Color(0xFFE08A00),
+                iconBackground: const Color(0xFFFFF3DC),
+                value: harvestKg == null ? '—' : _tons(harvestKg),
+                onTap: () => context.push('/harvests'),
+              ),
+            ]),
+          ],
           // Lần đầu đăng nhập trên máy này: dữ liệu chưa tải về, đừng hiện "0 vườn", "Chưa có việc".
           if (firstLoad)
             _FirstLoadCard(offline: offline)
@@ -180,18 +212,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           else
             OrchardWeatherCard(orchardId: scope, hasLocation: selected?.hasLocation ?? false),
           if (scope == null) const FarmMoistureCard() else OrchardIotCard(orchardId: scope),
-          if (withMoney && summaryJson != null)
-            SummaryCard(
-              data: Cached(FinanceSummary.fromJson(summaryJson), data!.fetchedAt, stale: data.stale),
-              detailed: false,
-              onStock: () => context.push('/stock'),
-              onDrafts: () => context.push('/activities'),
-            )
-          else if (drafts > 0)
+          // Tổng thu, lợi nhuận đã ở lưới số liệu phía trên; chi tiết thu chi ở tab Thu chi.
+          if (drafts > 0)
             AppTile(
               leading: const Icon(Icons.edit_note, color: AppColors.warning),
               title: Text('$drafts bản nháp chưa xác nhận'),
               subtitle: const Text('Bản nháp không được tính vào chi phí và tồn kho'),
+              trailing: const Icon(Icons.chevron_right),
               onTap: () => context.push('/activities'),
             ),
           if (withMoney && data == null && !dash.isLoading)
@@ -202,9 +229,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                 subtitle: Text('Kết nối mạng để tải tổng thu chi mùa vụ.'),
               ),
             ),
-          const SizedBox(height: 12),
-          Text('Giai đoạn hiện tại', style: title),
-          const SizedBox(height: 4),
+          const SectionHeader('Giai đoạn hiện tại'),
           // Vườn chưa ghi giai đoạn gom thành một dòng nhắc: trước đây mỗi vườn một dòng
           // "Chưa ghi giai đoạn", chiếm nửa màn hình mà không có thông tin.
           CollapsibleRows(
@@ -262,10 +287,14 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               onTap: () => context.push('/orchards/new'),
             ),
           if (withMoney && months.isNotEmpty) ...[
-            const SizedBox(height: 12),
+            SectionHeader(
+              'Thống kê nhanh',
+              action: 'Xem chi tiết',
+              onAction: () => context.push('/reports'),
+            ),
             Row(
               children: [
-                Expanded(child: Text('Chi phí & doanh thu', style: title)),
+                const Spacer(),
                 SegmentedButton<String>(
                   showSelectedIcon: false,
                   style: const ButtonStyle(visualDensity: VisualDensity.compact),
@@ -279,17 +308,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            MonthBars(points: months),
+            SoftCard(child: MonthBars(points: months)),
           ],
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(child: Text('Hoạt động gần đây', style: title)),
-              TextButton(
-                onPressed: () => context.push(scope == null ? '/activities' : '/orchards/$scope/activities'),
-                child: const Text('Xem tất cả'),
-              ),
-            ],
+          SectionHeader(
+            'Hoạt động gần đây',
+            action: 'Xem tất cả',
+            onAction: () => context.push(scope == null ? '/activities' : '/orchards/$scope/activities'),
           ),
           if (recent.isNotEmpty)
             for (final r in recent) _RecentTile(item: r)
@@ -306,6 +330,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       ),
     );
   }
+
+  /// Sản lượng: dưới 1 tấn ghi kg, từ 1 tấn ghi tấn (2,8 tấn).
+  static String _tons(double kg) => kg < 1000 ? '${formatNumber(kg.round())} kg' : '${formatNumber((kg / 100).round() / 10)} tấn';
 
   static String _stageLine(CropCycleInfo? c) {
     if (c == null) return 'Chuẩn bị vào vụ';
@@ -353,24 +380,163 @@ class _RecentTile extends StatelessWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({required this.label, required this.value});
-  final String label;
-  final String value;
+/// Lời chào đầu Tổng quan (mockup): "Xin chào, Tuấn!" và nút chọn phạm vi (cả trang trại hoặc một vườn).
+class _Greeting extends StatelessWidget {
+  const _Greeting({required this.name, required this.scopeLabel, required this.onScope});
+  final String name;
+  final String scopeLabel;
+  final VoidCallback onScope;
 
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: Column(
+  Widget build(BuildContext context) {
+    // Tên tiếng Việt: tên gọi là chữ cuối ("Nguyễn Văn Tuấn" → "Tuấn").
+    final given = name.trim().isEmpty ? '' : name.trim().split(RegExp(r'\s+')).last;
+    return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
         Text(
-          value,
-          style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800),
+          given.isEmpty ? 'Xin chào!' : 'Xin chào, $given!',
+          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 2),
+        const Text('Chúc bạn một ngày làm việc hiệu quả!', style: TextStyle(color: AppColors.textSecondary)),
+        const SizedBox(height: 8),
+        // Chọn phạm vi xem: trước đây bấm vào thẻ xanh, nay là nút riêng vì thẻ xanh mở báo cáo.
+        Material(
+          color: AppColors.greenSoft,
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: onScope,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                const Icon(Icons.place_outlined, size: 18, color: AppColors.primary),
+                const SizedBox(width: 4),
+                Flexible(
+                  child: Text(
+                    scopeLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.primaryDark),
+                  ),
+                ),
+                const Icon(Icons.expand_more, size: 20, color: AppColors.primary),
+              ]),
+            ),
+          ),
         ),
       ],
-    ),
-  );
+    );
+  }
+}
+
+/// Thẻ xanh "Tổng chi phí tháng này": số tiền, % so với tháng trước, đường chi phí 6 tháng.
+class _MonthCostCard extends StatelessWidget {
+  const _MonthCostCard({required this.points, required this.onTap});
+  final List<MonthPoint> points;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now();
+    final key = '${now.year}-${now.month.toString().padLeft(2, '0')}';
+    final i = points.indexWhere((p) => p.month == key);
+    final cur = i < 0 ? 0.0 : points[i].expense;
+    final prev = i > 0 ? points[i - 1].expense : null;
+    final pct = prev == null || prev == 0 ? null : (cur - prev) / prev * 100;
+    return HeroGradientCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            const Expanded(
+              child: Text('Tổng chi phí tháng này', style: TextStyle(color: Colors.white, fontSize: 14)),
+            ),
+            if (pct != null)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.2),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  Icon(pct >= 0 ? Icons.arrow_upward : Icons.arrow_downward, size: 14, color: Colors.white),
+                  const SizedBox(width: 2),
+                  Text(
+                    '${formatNumber(pct.abs().round())}%',
+                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ]),
+              ),
+          ]),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              formatVnd(cur),
+              style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700),
+            ),
+          ),
+          if (pct != null)
+            Text(
+              'So với tháng trước ${formatVnd(prev!)}',
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+            ),
+          const SizedBox(height: 8),
+          Sparkline(values: [for (final p in points) p.expense]),
+        ],
+      ),
+    );
+  }
+}
+
+/// Thẻ xanh khi không xem được tiền (công nhân, chế độ đơn giản): tên phạm vi, diện tích, số cây.
+class _AreaHeroCard extends StatelessWidget {
+  const _AreaHeroCard({
+    required this.title,
+    required this.subtitle,
+    required this.area,
+    required this.trees,
+    required this.onTap,
+  });
+  final String title;
+  final String subtitle;
+  final double area;
+  final int trees;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget stat(String label, String value) => Expanded(
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        Text(value, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
+      ]),
+    );
+    return HeroGradientCard(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(children: [
+            Expanded(
+              child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
+            ),
+            const Icon(Icons.expand_more, color: Colors.white),
+          ]),
+          Text(subtitle, style: const TextStyle(color: Colors.white70)),
+          const SizedBox(height: 14),
+          Row(children: [
+            stat('Diện tích', area == 0 ? '—' : '${formatNumber(area)} ha'),
+            stat('Số cây', formatNumber(trees)),
+          ]),
+        ],
+      ),
+    );
+  }
 }
 
 /// Thẻ chờ khi máy chưa tải xong dữ liệu trang trại lần đầu (mạng ruộng có thể chậm vài phút).

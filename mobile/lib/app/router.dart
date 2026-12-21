@@ -200,7 +200,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/orchards/:id',
-        builder: (_, s) => OrchardDetailScreen(orchardId: s.pathParameters['id']!),
+        builder: (_, s) => OrchardDetailScreen(
+          orchardId: s.pathParameters['id']!,
+          initialTab: int.tryParse(s.uri.queryParameters['tab'] ?? '') ?? 0,
+        ),
       ),
       GoRoute(path: '/iot/devices', builder: (_, _) => const DevicesScreen()),
       GoRoute(path: '/iot/devices/new', builder: (_, _) => const DeviceClaimScreen()),

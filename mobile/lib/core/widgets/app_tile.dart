@@ -4,9 +4,8 @@ import '../../app/theme.dart';
 
 /// ListTile dùng chung của ứng dụng.
 ///
-/// Dòng bấm được (có [onTap] hoặc [onLongPress]) được vẽ thành một ô nổi:
-/// nền xanh nhạt, bo góc, đổ bóng nhẹ và hiệu ứng gợn khi chạm, để người dùng
-/// nhận ra ngay là bấm được. Dòng chỉ hiển thị (không bấm được) giữ nguyên
+/// Dòng bấm được (có [onTap] hoặc [onLongPress]) được vẽ thành một thẻ trắng nổi như mockup:
+/// bo góc, đổ bóng mềm và hiệu ứng gợn khi chạm, để người dùng nhận ra ngay là bấm được. Dòng chỉ hiển thị (không bấm được) giữ nguyên
 /// kiểu ListTile phẳng, để hai loại khác nhau rõ ràng.
 class AppTile extends StatelessWidget {
   const AppTile({
@@ -86,21 +85,23 @@ class AppTile extends StatelessWidget {
     }
     return Padding(
       padding: margin ?? flush,
-      child: Material(
-        // Trộn lên nền trắng để màu trong suốt (thẻ cảnh báo) vẫn đổ bóng đúng.
-        color: Color.alphaBlend(tileColor ?? AppColors.tappableTile, AppColors.surface),
-        surfaceTintColor: Colors.transparent,
-        elevation: 3,
-        shadowColor: AppColors.primary.withValues(alpha: 0.30),
-        shape: _shape,
-        clipBehavior: Clip.antiAlias,
-        child: tile,
+      child: DecoratedBox(
+        decoration: BoxDecoration(borderRadius: _radius, boxShadow: AppColors.cardShadow),
+        child: Material(
+          // Trộn lên nền trắng để màu trong suốt (thẻ cảnh báo) vẫn đúng màu.
+          color: Color.alphaBlend(tileColor ?? AppColors.tappableTile, AppColors.surface),
+          surfaceTintColor: Colors.transparent,
+          shape: _shape,
+          clipBehavior: Clip.antiAlias,
+          child: tile,
+        ),
       ),
     );
   }
 
+  static final _radius = BorderRadius.circular(14);
   static final _shape = RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(14),
-    side: BorderSide(color: AppColors.primary.withValues(alpha: 0.10)),
+    borderRadius: _radius,
+    side: const BorderSide(color: Color(0xFFF0F2EE)),
   );
 }

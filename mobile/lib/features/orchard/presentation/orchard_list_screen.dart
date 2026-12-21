@@ -8,15 +8,29 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
 import '../../iot/presentation/orchard_iot.dart';
 import '../../task/presentation/task_widgets.dart';
+import '../../../app/theme.dart';
+import '../../../core/util/formatters.dart';
+import '../../../core/widgets/soft_widgets.dart';
+import '../../dashboard/presentation/dashboard_screen.dart';
 import 'orchard_card.dart';
 import 'orchard_providers.dart';
 
-/// WF-03 Danh sách vườn.
-class OrchardListScreen extends ConsumerWidget {
+/// WF-03 Danh sách vườn (bố cục theo mockup: ô tìm kiếm + nút Thêm, thẻ có ảnh, thẻ tổng quan).
+class OrchardListScreen extends ConsumerStatefulWidget {
   const OrchardListScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<OrchardListScreen> createState() => _OrchardListScreenState();
+}
+
+class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
+  String _query = '';
+
+  /// So khớp không dấu: gõ "vuon a" vẫn ra "Vườn A".
+  static String _fold(String s) => removeDiacritics(s.toLowerCase());
+
+  @override
+  Widget build(BuildContext context) {
     final orchards = ref.watch(orchardsProvider);
     final manage = canConfirm(ref.watch(currentFarmProvider).role);
     return RefreshIndicator(
@@ -44,32 +58,81 @@ class OrchardListScreen extends ConsumerWidget {
               ),
             ]);
           }
+          final q = _fold(_query.trim());
+          final shown = q.isEmpty ? items : items.where((o) => _fold(o.name).contains(q)).toList();
+          final area = items.fold<double>(0, (sum, o) => sum + (double.tryParse(o.areaHa ?? '') ?? 0));
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             children: [
+              const Text('Quản lý vườn', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
               Row(children: [
-                Text('Vườn của tôi',
-                    style: Theme.of(context)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800)),
-                const Spacer(),
-                if (manage)
-                TextButton.icon(
-                  onPressed: () => context.push('/orchards/new'),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Thêm vườn'),
+                Expanded(
+                  child: TextField(
+                    onChanged: (v) => setState(() => _query = v),
+                    decoration: InputDecoration(
+                      hintText: 'Tìm vườn…',
+                      prefixIcon: const Icon(Icons.search),
+                      isDense: true,
+                      fillColor: const Color(0xFFF3F5F2),
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+                      enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
+                    ),
+                  ),
                 ),
+                if (manage) ...[
+                  const SizedBox(width: 10),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(0, 46),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                    ),
+                    onPressed: () => context.push('/orchards/new'),
+                    icon: const Icon(Icons.add, size: 20),
+                    label: const Text('Thêm'),
+                  ),
+                ],
               ]),
-              const SizedBox(height: 8),
-              for (final o in items) ...[
+              const SizedBox(height: 12),
+              if (shown.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Text('Không có vườn nào tên "$_query".', textAlign: TextAlign.center),
+                ),
+              for (final o in shown) ...[
                 OrchardCard(
                   orchard: o,
+                  seed: items.indexOf(o),
                   onTap: () => context.push('/orchards/${o.id}'),
                   footer: OrchardMoistureLine(orchardId: o.id),
                 ),
                 const SizedBox(height: 12),
               ],
+              // Thẻ tổng quan cuối danh sách (mockup): số vườn, tổng diện tích; bấm mở Tổng quan cả trang trại.
+              SoftCard(
+                margin: EdgeInsets.zero,
+                color: AppColors.greenSoft,
+                onTap: () {
+                  ref.read(dashboardScopeProvider.notifier).set(null);
+                  context.go('/');
+                },
+                child: Row(children: [
+                  const IconBadge(Icons.park, background: Colors.white, size: 48),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      const Text('Tổng quan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                      Text(
+                        '${items.length} vườn${area > 0 ? ' · ${formatNumber(area)} ha' : ''}',
+                        style: const TextStyle(color: AppColors.primaryDark),
+                      ),
+                    ]),
+                  ),
+                  const Icon(Icons.chevron_right, color: AppColors.primary),
+                ]),
+              ),
+              const SizedBox(height: 12),
               const TodayRemindersCard(),
             ],
           );

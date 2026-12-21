@@ -120,6 +120,91 @@ class _RingPainter extends CustomPainter {
   bool shouldRepaint(_RingPainter old) => old.fraction != fraction || old.color != color;
 }
 
+/// Đồng hồ nửa vòng độ ẩm đất (mockup "Cảm biến & Tưới tự động"): cung xanh chuyển màu,
+/// số % lớn ở giữa, ngưỡng mong muốn ở dưới.
+class MoistureGauge extends StatelessWidget {
+  const MoistureGauge({super.key, required this.value, required this.level, this.stale = false, this.range, this.width = 240});
+  final double? value;
+  final SensorLevel level;
+  final bool stale;
+
+  /// Ví dụ "60–80%": ngưỡng thấp–cao của cảm biến.
+  final String? range;
+  final double width;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = stale ? AppColors.textSecondary : levelColor(level == SensorLevel.unknown ? SensorLevel.normal : level);
+    return SizedBox(
+      width: width,
+      height: width * 0.62,
+      child: CustomPaint(
+        painter: _GaugePainter(fraction: ((value ?? 0) / 100).clamp(0, 1).toDouble(), color: color, stale: stale),
+        child: Align(
+          alignment: const Alignment(0, 0.75),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            Text(
+              value == null ? '—' : '${formatSensorNumber(value!)}%',
+              style: TextStyle(
+                fontSize: 36,
+                fontWeight: FontWeight.w700,
+                height: 1.1,
+                color: stale ? AppColors.textSecondary : AppColors.textPrimary,
+              ),
+            ),
+            Text(range == null ? 'Độ ẩm đất' : 'Độ ẩm đất ($range)',
+                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _GaugePainter extends CustomPainter {
+  _GaugePainter({required this.fraction, required this.color, required this.stale});
+  final double fraction;
+  final Color color;
+  final bool stale;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const stroke = 18.0;
+    final r = size.width / 2 - stroke / 2;
+    final center = Offset(size.width / 2, r + stroke / 2);
+    final rect = Rect.fromCircle(center: center, radius: r);
+    canvas.drawArc(
+      rect,
+      math.pi,
+      math.pi,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = stroke
+        ..strokeCap = StrokeCap.round
+        ..color = const Color(0xFFE6EAE4),
+    );
+    if (fraction <= 0) return;
+    final fg = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = stroke
+      ..strokeCap = StrokeCap.round;
+    if (stale) {
+      fg.color = color;
+    } else {
+      fg.shader = SweepGradient(
+        startAngle: math.pi,
+        endAngle: 2 * math.pi,
+        colors: [color.withValues(alpha: 0.45), color],
+      ).createShader(rect);
+    }
+    canvas.drawArc(rect, math.pi, math.pi * fraction, false, fg);
+  }
+
+  @override
+  bool shouldRepaint(_GaugePainter old) => old.fraction != fraction || old.color != color || old.stale != stale;
+}
+
 class MetricTile extends StatelessWidget {
   const MetricTile({super.key, required this.icon, required this.label, required this.value, this.dim = false});
   final IconData icon;

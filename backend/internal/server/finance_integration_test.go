@@ -160,6 +160,7 @@ func TestHarvestSaleFinanceFlow(t *testing.T) {
 	first := recent[0].(map[string]any)
 	expect(t, "first recent", first["type"], "sale")
 	expect(t, "first direction", first["direction"], "IN")
+	expect(t, "dashboard harvest kg", d["harvest_kg"], "1100")
 	sprayRow := find(t, recent, "code", "SPRAY")
 	expect(t, "spray cost", sprayRow["amount_vnd"], "20000")
 	if len(d["monthly"].([]any)) != 6 {
