@@ -45,13 +45,13 @@ class SyncStatusIndicator extends ConsumerWidget {
         ),
       _ when guest => (Icons.phone_android, 'Chưa đăng nhập', AppColors.textSecondary),
       _ when offline => (Icons.cloud_off, 'Ngoại tuyến', AppColors.textSecondary),
-      _ when !loaded => (Icons.cloud_download_outlined, 'Đang tải dữ liệu', AppColors.warning),
+      _ when !loaded => (Icons.cloud_download_outlined, 'Đang tải dữ liệu', AppColors.warningText),
       SyncSummary(pending: > 0) => (
           Icons.cloud_upload_outlined,
           '${summary.pending} chờ đồng bộ',
-          AppColors.warning
+          AppColors.warningText
         ),
-      _ => (Icons.cloud_done_outlined, 'Đã đồng bộ', AppColors.secondary),
+      _ => (Icons.cloud_done_outlined, 'Đã đồng bộ', AppColors.successText),
     };
 
     final done = icon == Icons.cloud_done_outlined;
@@ -62,7 +62,13 @@ class SyncStatusIndicator extends ConsumerWidget {
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
         onTap: () => context.push('/sync'),
-        child: Container(
+        // Viên nhìn thấy cao 36, vùng chạm đủ 48.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+          child: Center(
+          widthFactor: 1,
+          heightFactor: 1,
+          child: Container(
           constraints: const BoxConstraints(minHeight: 36),
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
@@ -78,6 +84,8 @@ class SyncStatusIndicator extends ConsumerWidget {
                       fontSize: 12, fontWeight: FontWeight.w600, color: color)),
             ],
           ]),
+        ),
+        ),
         ),
       ),
     );

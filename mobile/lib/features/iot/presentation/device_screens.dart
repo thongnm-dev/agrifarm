@@ -15,6 +15,8 @@ import '../domain/iot.dart';
 import 'iot_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 String _err(Object e) => e is ApiException ? e.message : '$e';
 
@@ -85,7 +87,7 @@ class DevicesScreen extends ConsumerWidget {
           : null,
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(_err(e))),
+        error: (e, _) => LoadError(what: 'danh sách thiết bị', error: e, onRetry: () => ref.refresh(iotOverviewProvider.future)),
         data: (c) {
           final devices = c?.value.devices ?? const <IotDevice>[];
           if (devices.isEmpty) {
@@ -97,17 +99,18 @@ class DevicesScreen extends ConsumerWidget {
                   : 'Chủ vườn thêm bộ điều khiển thì cảm biến và máy bơm sẽ hiện ở đây.',
             );
           }
-          return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
+          return ListView(padding: pagePadding(context, top: 8, bottom: 96), children: [
             for (final d in devices)
               AppTile(
                 leading: Icon(Icons.memory, color: d.online ? AppColors.primary : AppColors.textSecondary),
                 title: Text(d.name),
-                subtitle: Text([
-                  d.serial,
-                  if (d.location.isNotEmpty) d.location else 'Chưa gán vườn',
-                  '${d.sensorCount} cảm biến',
-                ].join(' · ')),
-                trailing: OnlineDot(online: d.online),
+                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(d.location.isNotEmpty ? d.location : 'Chưa gán vườn'),
+                  Text('${d.serial} · ${d.sensorCount} cảm biến'),
+                  const SizedBox(height: 2),
+                  OnlineDot(online: d.online),
+                ]),
+                trailing: const Icon(Icons.chevron_right),
                 onTap: () => context.push('/iot/devices/${d.id}'),
               ),
           ]);
@@ -174,7 +177,7 @@ class _DeviceClaimScreenState extends ConsumerState<DeviceClaimScreen> {
       appBar: AppBar(title: const Text('Thêm thiết bị')),
       body: Form(
         key: _form,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: pagePadding(context), children: [
           const Text('Nhập số serial và mã kích hoạt in trên vỏ hộp bộ điều khiển.',
               style: TextStyle(color: AppColors.textSecondary)),
           const SizedBox(height: 16),
@@ -277,7 +280,11 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-          FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('Gỡ thiết bị')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error, minimumSize: const Size(96, 44)),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Gỡ thiết bị'),
+          ),
         ],
       ),
     );
@@ -299,7 +306,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
       appBar: AppBar(title: const Text('Thiết bị')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(_err(e))),
+        error: (e, _) => LoadError(what: 'danh sách thiết bị', error: e, onRetry: () => ref.refresh(iotOverviewProvider.future)),
         data: (c) {
           final ov = c?.value;
           final d = ov?.devices.where((x) => x.id == widget.deviceId).firstOrNull;
@@ -311,7 +318,9 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
             _blockId = d.blockId;
           }
           final sensors = ov.sensors.where((s) => s.deviceId == d.id).toList();
-          return ListView(padding: const EdgeInsets.all(16), children: [
+          return ScrollWithActionBar(
+            action: manage ? FilledButton(onPressed: _busy ? null : _save, child: const Text('Lưu')) : null,
+            child: ListView(padding: pagePadding(context), children: [
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -359,8 +368,6 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
                   _blockId = b;
                 }),
               ),
-              const SizedBox(height: 12),
-              FilledButton(onPressed: _busy ? null : _save, child: const Text('Lưu')),
             ] else
               ListTile(title: const Text('Vị trí'), subtitle: Text(d.location.isEmpty ? 'Chưa gán vườn' : d.location)),
             const SizedBox(height: 16),
@@ -385,7 +392,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
                 label: const Text('Gỡ khỏi trang trại'),
               ),
             ],
-          ]);
+          ]));
         },
       ),
     );

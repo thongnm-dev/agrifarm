@@ -8,6 +8,8 @@ import 'charts.dart';
 import 'finance_providers.dart';
 import 'finance_widgets.dart';
 import 'report_screen.dart' show compactVnd;
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 List<Map<String, dynamic>> _list(Object? v) => (v as List? ?? const []).cast<Map<String, dynamic>>();
 
@@ -27,13 +29,13 @@ class TrendsBody extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(trendsProvider(orchardId)),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: pagePadding(context, top: 8, bottom: 32),
         children: [
           ...data.when(
             loading: () => [const Center(child: CircularProgressIndicator())],
-            error: (e, _) => [Text('$e')],
+            error: (e, _) => [LoadError(what: 'xu hướng', error: e, onRetry: () => ref.refresh(trendsProvider(orchardId).future), compact: true)],
             data: (c) => c == null
-                ? [const Text('Chưa có số liệu. Hãy kết nối mạng để tải xu hướng.')]
+                ? [LoadError(what: 'xu hướng', error: null, onRetry: () => ref.refresh(trendsProvider(orchardId).future), compact: true)]
                 : [StaleNote(fetchedAt: c.fetchedAt, stale: c.stale), ..._body(context, c.value)],
           ),
         ],
@@ -172,7 +174,7 @@ class _YoyTile extends StatelessWidget {
             p == null ? '—' : '${p > 0 ? '+' : ''}${formatNumber(p)}%',
             style: TextStyle(
               fontSize: 12,
-              color: good == null ? AppColors.textSecondary : (good ? AppColors.secondary : AppColors.error),
+              color: good == null ? AppColors.textSecondary : (good ? AppColors.successText : AppColors.error),
             ),
           ),
         ],

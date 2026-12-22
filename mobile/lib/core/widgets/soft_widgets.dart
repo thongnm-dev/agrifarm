@@ -210,7 +210,7 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final fg = onDark ? Colors.white : color;
+    final fg = onDark ? Colors.white : AppColors.readable(color);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
@@ -222,7 +222,7 @@ class StatusPill extends StatelessWidget {
           Container(width: 7, height: 7, decoration: BoxDecoration(color: fg, shape: BoxShape.circle)),
           const SizedBox(width: 5),
         ],
-        Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg)),
+        Flexible(child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg))),
       ]),
     );
   }
@@ -374,6 +374,9 @@ class _LineChartState extends State<LineChart> {
       0,
       (m, s) => s.values.fold<double>(m, (a, b) => b > a ? b : a),
     );
+    if (maxV <= 0) {
+      return const Text('Chưa có số liệu trong thời gian này.', style: TextStyle(color: AppColors.textSecondary));
+    }
     final axisMax = _niceCeil(maxV);
     final fmt = widget.axisLabel ?? (v) => v.toStringAsFixed(0);
     return MediaQuery.withClampedTextScaling(

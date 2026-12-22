@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../shared_providers.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/controller_scope.dart';
 
 final suppliersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final farm = ref.watch(currentFarmProvider);
@@ -19,7 +20,7 @@ Future<Map<String, dynamic>?> pickSupplier(BuildContext context, WidgetRef ref) 
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    builder: (ctx) => Padding(
+    builder: (ctx) => ControllerScope(controllers: [nameCtrl], child: Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
       child: ListView(
         shrinkWrap: true,
@@ -56,8 +57,7 @@ Future<Map<String, dynamic>?> pickSupplier(BuildContext context, WidgetRef ref) 
           ),
         ],
       ),
-    ),
+    )),
   );
-  nameCtrl.dispose();
   return picked;
 }

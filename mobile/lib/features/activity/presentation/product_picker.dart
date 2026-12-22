@@ -173,6 +173,7 @@ class _NewProductDialogState extends ConsumerState<_NewProductDialog> {
     return AlertDialog(
       title: const Text('Thêm sản phẩm'),
       content: SingleChildScrollView(
+        padding: const EdgeInsets.only(top: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

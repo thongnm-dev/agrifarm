@@ -11,14 +11,16 @@ import '../domain/irrigation.dart';
 import 'irrigation_widgets.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
+import '../../../core/widgets/form_widgets.dart';
 
 void _snack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
 Color ruleStateColor(String state) => switch (state) {
-  'ACTIVE' => AppColors.secondary,
-  'PAUSED' || 'NO_SENSOR' => AppColors.warning,
-  'PENDING' => AppColors.warning,
+  'ACTIVE' => AppColors.successText,
+  'PAUSED' || 'NO_SENSOR' || 'PENDING' => AppColors.warningText,
   _ => AppColors.textSecondary,
 };
 
@@ -85,7 +87,7 @@ class ZoneRuleCard extends ConsumerWidget {
     final r = zone.rule;
     final state = r?.state ?? 'NONE';
     final summary = r == null || r.startBelow == null
-        ? 'Bộ điều khiển tự bật tưới khi độ ẩm đất xuống dưới ngưỡng anh/chị đặt.'
+        ? 'Bộ điều khiển tự bật tưới khi độ ẩm đất xuống dưới ngưỡng bạn đặt.'
         : 'Tưới khi độ ẩm dưới ${formatSensorNumber(r.startBelow!)}%, dừng khi trên ${formatSensorNumber(r.stopAbove!)}%.';
     return Card(
       child: Padding(
@@ -99,7 +101,7 @@ class ZoneRuleCard extends ConsumerWidget {
           Text(summary, style: const TextStyle(color: AppColors.textSecondary)),
           if (r?.pausedDetail != null && r!.paused) ...[
             const SizedBox(height: 8),
-            Text(r.pausedDetail!, style: const TextStyle(color: AppColors.warning)),
+            Text(r.pausedDetail!, style: const TextStyle(color: AppColors.warningText)),
           ],
           if (state == 'PENDING') ...[
             const SizedBox(height: 8),
@@ -150,7 +152,7 @@ class RuleScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(zoneName == null ? 'Tưới tự động' : 'Tưới tự động · $zoneName')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Padding(padding: const EdgeInsets.all(24), child: Text(irrigationError(e)))),
+        error: (e, _) => LoadError(what: 'luật tưới', error: e, onRetry: () => ref.refresh(ruleProvider(zoneId).future)),
         data: (v) => RuleForm(zoneId: zoneId, view: v),
       ),
     );
@@ -252,7 +254,9 @@ class _RuleFormState extends ConsumerState<RuleForm> {
     final v = widget.view;
     final r = v.rule;
     final current = v.currentStages.map((s) => s.name).join(', ');
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+    return ScrollWithActionBar(
+      action: FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu')),
+      child: ListView(padding: pagePadding(context, top: 8, bottom: 32), children: [
       if (r != null)
         Card(
           color: ruleStateColor(v.state).withValues(alpha: 0.10),
@@ -286,7 +290,7 @@ class _RuleFormState extends ConsumerState<RuleForm> {
         subtitle: const Text('Chỉ chạy khi công tắc tủ điện ở Tự động'),
       ),
       const SizedBox(height: 8),
-      const Text('Ngưỡng độ ẩm đất (VWC %) do anh/chị đặt theo kinh nghiệm của vườn.',
+      const Text('Ngưỡng độ ẩm đất (VWC %) do bạn đặt theo kinh nghiệm của vườn.',
           style: TextStyle(color: AppColors.textSecondary)),
       const SizedBox(height: 8),
       Row(children: [
@@ -359,22 +363,20 @@ class _RuleFormState extends ConsumerState<RuleForm> {
         const Padding(
           padding: EdgeInsets.only(top: 8),
           child: Text(
-            'Anh/chị đã cho phép tưới tự động trong giai đoạn chuẩn bị làm bông hoặc kích thích ra hoa, '
+            'Bạn đã cho phép tưới tự động trong giai đoạn chuẩn bị làm bông hoặc kích thích ra hoa, '
             'là lúc vườn thường được xiết nước.',
-            style: TextStyle(color: AppColors.warning),
+            style: TextStyle(color: AppColors.warningText),
           ),
         )
       else
         const Padding(
           padding: EdgeInsets.only(top: 8),
           child: Text(
-            'Khi vườn chuyển sang giai đoạn không được chọn, tưới tự động tạm dừng và chờ anh/chị bật lại.',
+            'Khi vườn chuyển sang giai đoạn không được chọn, tưới tự động tạm dừng và chờ bạn bật lại.',
             style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
           ),
         ),
-      const SizedBox(height: 24),
-      FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu')),
-    ]);
+    ]));
   }
 }
 
@@ -393,9 +395,9 @@ class IrrigationLogScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Nhật ký tưới')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(irrigationError(e))),
+        error: (e, _) => LoadError(what: 'nhật ký tưới', error: e, onRetry: () => ref.refresh(irrigationLogProvider.future)),
         data: (c) {
-          if (c == null) return const Center(child: Text('Cần kết nối mạng để xem nhật ký tưới lần đầu.'));
+          if (c == null) return LoadError(what: 'nhật ký tưới', error: null, onRetry: () => ref.refresh(irrigationLogProvider.future));
           final runs = c.value;
           if (runs.isEmpty) {
             return const EmptyState(
@@ -410,10 +412,10 @@ class IrrigationLogScreen extends ConsumerWidget {
           }
           return RefreshIndicator(
             onRefresh: () => ref.refresh(irrigationLogProvider.future),
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+            child: ListView(padding: pagePadding(context, top: 8, bottom: 32), children: [
               if (c.stale)
                 Text('Mất mạng: dữ liệu tải lúc ${DateFormat('HH:mm dd/MM').format(c.fetchedAt)}.',
-                    style: const TextStyle(color: AppColors.warning)),
+                    style: const TextStyle(color: AppColors.warningText)),
               for (final e in byDay.entries) ...[
                 Padding(
                   padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),

@@ -3,9 +3,10 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'core/network/retry.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeDateFormatting('vi');
-  runApp(const ProviderScope(child: AgriFarmApp()));
+  runApp(const ProviderScope(retry: appRetry, child: AgriFarmApp()));
 }

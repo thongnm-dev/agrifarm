@@ -9,6 +9,9 @@ import 'charts.dart';
 import 'finance_providers.dart';
 import 'finance_widgets.dart';
 import 'report_screen.dart' show compactVnd;
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
+import '../../../core/widgets/empty_state.dart';
 
 List<Map<String, dynamic>> _list(Object? v) => (v as List? ?? const []).cast<Map<String, dynamic>>();
 
@@ -31,13 +34,13 @@ class SeasonAnalyticsBody extends ConsumerWidget {
     return RefreshIndicator(
       onRefresh: () async => ref.invalidate(seasonAnalyticsProvider(orchardId)),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: pagePadding(context, top: 8, bottom: 32),
         children: [
           ...data.when(
             loading: () => [const Center(child: CircularProgressIndicator())],
-            error: (e, _) => [Text('$e')],
+            error: (e, _) => [LoadError(what: 'so sánh mùa vụ', error: e, onRetry: () => ref.refresh(seasonAnalyticsProvider(orchardId).future), compact: true)],
             data: (c) => c == null
-                ? [const Text('Chưa có số liệu. Hãy kết nối mạng để tải phân tích.')]
+                ? [LoadError(what: 'so sánh mùa vụ', error: null, onRetry: () => ref.refresh(seasonAnalyticsProvider(orchardId).future), compact: true)]
                 : [
                     StaleNote(fetchedAt: c.fetchedAt, stale: c.stale),
                     ..._body(context, c.value, allOrchards: orchardId == null),
@@ -56,8 +59,11 @@ List<Widget> _body(BuildContext context, Map<String, dynamic> r, {required bool 
   final items = _list(r['items']);
   if (items.isEmpty) {
     return [
-      const SizedBox(height: 16),
-      const Text('Chưa có mùa vụ nào. Tạo mùa vụ cho vườn để bắt đầu so sánh.', style: _muted),
+      const EmptyState(
+        icon: Icons.insights_outlined,
+        title: 'Chưa có mùa vụ nào',
+        message: 'Mở một vườn và bấm "Tạo mùa vụ" để bắt đầu so sánh giữa các vụ.',
+      ),
     ];
   }
   final bm = r['benchmark'] as Map<String, dynamic>? ?? const {};
@@ -208,7 +214,7 @@ class _SeasonCard extends StatelessWidget {
                     // Be Vietnam Pro không có ký tự ▲ ▼ →: dùng biểu tượng và gạch nối.
                     child: Builder(builder: (_) {
                       final up = money(d['delta_vnd']) > 0;
-                      final color = up ? AppColors.chartCost : AppColors.secondary;
+                      final color = up ? AppColors.costText : AppColors.successText;
                       return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Icon(up ? Icons.arrow_upward : Icons.arrow_downward, size: 14, color: color),
                         const SizedBox(width: 4),
@@ -257,7 +263,7 @@ class _Metric extends StatelessWidget {
               '${p > 0 ? '+' : ''}${formatNumber(p)}%',
               style: TextStyle(
                 fontSize: 12,
-                color: good == null ? AppColors.textSecondary : (good ? AppColors.secondary : AppColors.error),
+                color: good == null ? AppColors.textSecondary : (good ? AppColors.successText : AppColors.error),
               ),
             ),
         ],

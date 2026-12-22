@@ -17,6 +17,9 @@ import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/form_widgets.dart' show FormActionBar;
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
+import '../../../core/widgets/controller_scope.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 final ordersProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, bool>((ref, openOnly) {
   final farm = ref.watch(currentFarmProvider);
@@ -60,7 +63,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ChipScrollRow(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: pagePadding(context, top: 0, bottom: 0),
               children: [
                 ChoiceChip(label: const Text('Đang chờ hàng'), selected: _open, onSelected: (_) => setState(() => _open = true)),
                 ChoiceChip(label: const Text('Tất cả'), selected: !_open, onSelected: (_) => setState(() => _open = false)),
@@ -70,7 +73,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
           Expanded(
             child: async.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text(apiErrorText(e))),
+              error: (e, _) => LoadError(what: 'đơn đặt hàng', error: e, onRetry: () => ref.refresh(ordersProvider(_open).future)),
               data: (orders) => orders.isEmpty
                   ? EmptyState(
                       icon: Icons.local_shipping_outlined,
@@ -78,7 +81,7 @@ class _PurchaseOrdersScreenState extends ConsumerState<PurchaseOrdersScreen> {
                       message: 'Tạo đơn khi đặt vật tư với nhà cung cấp. Khi hàng về, bấm "Nhận hàng" để nhập kho.',
                     )
                   : ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                      padding: pagePadding(context, top: 8, bottom: 96),
                       children: [for (final o in orders) OrderTile(order: o)],
                     ),
             ),
@@ -135,16 +138,22 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
   Future<void> _addLine() async {
     final p = await pickProduct(context);
     if (p == null || !mounted) return;
-    final allUnits = ref.read(unitsProvider).value ?? const [];
+    final allUnits = await loadUnits(ref);
+    if (!mounted) return;
     final units = unitsForProduct(p, allUnits);
-    if (units.isEmpty) return;
+    if (units.isEmpty) {
+      showSnack(context, unitsMissingText);
+      return;
+    }
     var unit = units.firstWhere((u) => u.id == p.baseUnitId, orElse: () => units.first);
     final qty = TextEditingController();
     final price = TextEditingController();
+    String? qtyError;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => ControllerScope(controllers: [qty, price], child: StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
+          scrollable: true,
           title: Text(p.name),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -156,7 +165,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
                       controller: qty,
                       autofocus: true,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      decoration: const InputDecoration(labelText: 'Số lượng đặt'),
+                      decoration: InputDecoration(labelText: 'Số lượng', errorText: qtyError),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -171,6 +180,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
               TextField(
                 controller: price,
                 keyboardType: TextInputType.number,
@@ -183,17 +193,23 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
             FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
-              onPressed: () => Navigator.pop(ctx, true),
+              onPressed: () {
+                // Không đóng hộp thoại khi số lượng sai, tránh mất dòng sản phẩm mà không biết.
+                final q = double.tryParse(parseDecimalInput(qty.text) ?? '');
+                if (q == null || q <= 0) {
+                  setLocal(() => qtyError = 'Cần nhập');
+                  return;
+                }
+                Navigator.pop(ctx, true);
+              },
               child: const Text('Thêm'),
             ),
           ],
         ),
-      ),
+      )),
     );
     final q = double.tryParse(parseDecimalInput(qty.text) ?? '');
     final pr = double.tryParse(price.text.replaceAll('.', '').replaceAll(',', '').trim()) ?? 0;
-    qty.dispose();
-    price.dispose();
     if (ok != true || q == null || q <= 0) return;
     setState(
       () => _lines.add(
@@ -254,7 +270,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
     return Scaffold(
       appBar: AppBar(title: const Text('Đơn đặt hàng mới')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context),
         children: [
           AppTile(
             contentPadding: EdgeInsets.zero,
@@ -341,13 +357,13 @@ class PurchaseOrderDetailScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Đơn đặt hàng')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(apiErrorText(e))),
+        error: (e, _) => LoadError(what: 'đơn đặt hàng', error: e, onRetry: () => ref.refresh(orderProvider(orderId).future)),
         data: (o) {
           final status = o['status'] as String?;
           final items = (o['items'] as List? ?? const []).cast<Map<String, dynamic>>();
           final open = status == 'ORDERED' || status == 'PARTIAL';
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: pagePadding(context, top: 8, bottom: 32),
             children: [
               Text(o['supplier_name'] as String? ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               Text(
@@ -419,10 +435,11 @@ Future<void> showReceiveDialog(BuildContext context, WidgetRef ref, Map<String, 
   var date = DateTime.now();
   final ok = await showDialog<bool>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
+    builder: (ctx) => ControllerScope(controllers: [...ctrls.values], child: StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
         title: const Text('Nhận hàng'),
         content: SingleChildScrollView(
+          padding: const EdgeInsets.only(top: 8),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -466,12 +483,9 @@ Future<void> showReceiveDialog(BuildContext context, WidgetRef ref, Map<String, 
           ),
         ],
       ),
-    ),
+    )),
   );
   final qtys = {for (final e in ctrls.entries) e.key: double.tryParse(parseDecimalInput(e.value.text) ?? '') ?? 0};
-  for (final c in ctrls.values) {
-    c.dispose();
-  }
   if (ok != true) return;
   if (qtys.values.every((q) => q <= 0)) {
     if (context.mounted) showSnack(context, 'Chưa nhập số lượng nhận');

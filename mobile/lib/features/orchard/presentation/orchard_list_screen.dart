@@ -16,6 +16,8 @@ import '../../finance/presentation/finance_providers.dart';
 import '../../settings/data/simple_mode.dart';
 import 'orchard_card.dart';
 import 'orchard_providers.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// WF-03 Danh sách vườn (bố cục theo mockup: ô tìm kiếm + nút Thêm, thẻ có ảnh, thẻ tổng quan).
 class OrchardListScreen extends ConsumerStatefulWidget {
@@ -39,7 +41,7 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
       onRefresh: () => syncNow(ref, context),
       child: orchards.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => LoadError(what: 'danh sách vườn', error: e, onRetry: () => ref.refresh(orchardsProvider.future)),
         data: (items) {
           if (items.isEmpty) {
             return ListView(children: [
@@ -66,7 +68,7 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
           final profits = money ? ref.watch(orchardProfitsProvider).value : null;
           final area = items.fold<double>(0, (sum, o) => sum + (double.tryParse(o.areaHa ?? '') ?? 0));
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+            padding: pagePadding(context, top: 8, bottom: 96, maxWidth: 1000),
             children: [
               const Text('Quản lý vườn', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
@@ -104,14 +106,23 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
                   padding: const EdgeInsets.symmetric(vertical: 24),
                   child: Text('Không có vườn nào tên "$_query".', textAlign: TextAlign.center),
                 ),
-              for (final o in shown) ...[
-                OrchardCard(
-                  orchard: o,
-                  seed: items.indexOf(o),
-                  profit: profits?[o.id],
-                  onTap: () => context.push('/orchards/${o.id}'),
-                  footer: OrchardMoistureLine(orchardId: o.id),
-                ),
+              // Máy tính bảng: hai cột, thẻ một cột kéo ảnh quá rộng.
+              for (final row in _rows(shown, isWidePage(context) ? 2 : 1)) ...[
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  for (final (i, o) in row.indexed) ...[
+                    if (i > 0) const SizedBox(width: 12),
+                    Expanded(
+                      child: OrchardCard(
+                        orchard: o,
+                        seed: items.indexOf(o),
+                        profit: profits?[o.id],
+                        onTap: () => context.push('/orchards/${o.id}'),
+                        footer: OrchardMoistureLine(orchardId: o.id),
+                      ),
+                    ),
+                  ],
+                  if (isWidePage(context) && row.length == 1) ...const [SizedBox(width: 12), Expanded(child: SizedBox.shrink())],
+                ]),
                 const SizedBox(height: 12),
               ],
               // Thẻ tổng quan cuối danh sách (mockup): số vườn, tổng diện tích; bấm mở Tổng quan cả trang trại.
@@ -146,3 +157,8 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
     );
   }
 }
+
+/// Chia danh sách thành từng hàng [perRow] phần tử.
+List<List<T>> _rows<T>(List<T> items, int perRow) => [
+  for (var i = 0; i < items.length; i += perRow) items.skip(i).take(perRow).toList(),
+];

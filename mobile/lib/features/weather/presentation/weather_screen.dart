@@ -16,6 +16,9 @@ import '../data/weather_repository.dart';
 import '../domain/weather.dart';
 import 'weather_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/page_width.dart';
+import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/load_error.dart';
 
 const _muted = TextStyle(fontSize: 12, color: AppColors.textSecondary);
 
@@ -100,19 +103,27 @@ class _WeatherScreenState extends ConsumerState<WeatherScreen> {
       final err = async.error;
       final msg = switch (err) {
         ApiException(code: 'ORCHARD_NO_LOCATION') => 'Vườn chưa có tọa độ GPS.',
-        ApiException(code: 'WEATHER_UNAVAILABLE') => 'Chưa lấy được dự báo thời tiết, vui lòng thử lại sau.',
-        ApiException(isNetwork: true) || null when !async.isLoading => 'Cần kết nối mạng để tải dự báo lần đầu.',
         _ => null,
       };
-      return ListView(padding: const EdgeInsets.all(16), children: [
+      return ListView(padding: pagePadding(context), children: [
         header,
         const SizedBox(height: 24),
-        if (async.isLoading) const Center(child: CircularProgressIndicator()) else Text(msg ?? 'Đã có lỗi xảy ra'),
+        if (async.isLoading)
+          const Center(child: CircularProgressIndicator())
+        else if (err is ApiException && err.code == 'ORCHARD_NO_LOCATION')
+          Text(msg!)
+        else
+          LoadError(
+            what: 'dự báo thời tiết',
+            error: err,
+            onRetry: () => ref.refresh(orchardWeatherProvider(id).future),
+            compact: true,
+          ),
       ]);
     }
     final w = data.value;
     final now = w.current;
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+    return ListView(padding: pagePadding(context, top: 8, bottom: 32), children: [
       header,
       if (now != null) _NowCard(now: now, today: w.daily.firstOrNull, hours: w.hourly, place: orchard?.address ?? orchard?.name),
       for (final a in w.advisories) ...[const SizedBox(height: 8), AdvisoryBanner(advisory: a)],
@@ -199,11 +210,17 @@ class _NowCard extends StatelessWidget {
     final info = weatherCodeInfo(now.code);
     final rain = hours.take(6).map((h) => h.precipProbPct ?? 0).fold<double>(0, (a, b) => a > b ? a : b);
     final picks = [for (var i = 0; i < hours.length && i < 24; i += 3) hours[i]];
-    Widget fact(IconData icon, String text) => Row(mainAxisSize: MainAxisSize.min, children: [
-      Icon(icon, size: 16, color: const Color(0xFF3D8BD9)),
-      const SizedBox(width: 4),
-      Text(text, style: const TextStyle(fontSize: 13)),
+    Widget fact(IconData icon, String text) => Row(children: [
+      Icon(icon, size: 18, color: AppColors.info),
+      const SizedBox(width: 6),
+      Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
     ]);
+    final facts = [
+      if (now.humidityPct != null) fact(Icons.water_drop_outlined, 'Độ ẩm ${now.humidityPct!.round()}%'),
+      fact(Icons.umbrella_outlined, 'Mưa ${rain.round()}%'),
+      if (now.windKmh != null) fact(Icons.air, 'Gió ${now.windKmh!.round()} km/h'),
+      if (now.uvIndex != null) fact(Icons.wb_sunny_outlined, 'UV ${now.uvIndex!.round()}'),
+    ];
     return Container(
       margin: const EdgeInsets.only(top: 4),
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
@@ -220,44 +237,52 @@ class _NowCard extends StatelessWidget {
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           Icon(info.icon, color: weatherIconColor(now.code), size: 64),
           const SizedBox(width: 14),
-          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('${now.tempC.round()}°C', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, height: 1.1)),
             Text(info.label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-          ]),
+          ])),
         ]),
         if (today != null) ...[
           const SizedBox(height: 4),
           Text('Cao ${formatTemp(today!.maxC)} · Thấp ${formatTemp(today!.minC)}', style: const TextStyle(color: AppColors.textSecondary)),
         ],
         const SizedBox(height: 10),
-        Wrap(alignment: WrapAlignment.center, spacing: 14, runSpacing: 4, children: [
-          if (now.humidityPct != null) fact(Icons.water_drop_outlined, 'Độ ẩm ${now.humidityPct!.round()}%'),
-          fact(Icons.umbrella_outlined, 'Mưa ${rain.round()}%'),
-          if (now.windKmh != null) fact(Icons.air, 'Gió ${now.windKmh!.round()} km/h'),
-          if (now.uvIndex != null) fact(Icons.wb_sunny_outlined, 'UV ${now.uvIndex!.round()}'),
-        ]),
+        // Lưới 2×2 thẳng cột; trước đây bốn chỉ số xuống dòng lệch nhau tùy bề ngang máy.
+        for (var i = 0; i < facts.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(children: [
+              Expanded(child: facts[i]),
+              const SizedBox(width: 12),
+              Expanded(child: i + 1 < facts.length ? facts[i + 1] : const SizedBox.shrink()),
+            ]),
+          ),
         const SizedBox(height: 12),
         const Divider(color: Color(0x22000000)),
         const SizedBox(height: 8),
-        SizedBox(
-          height: 82,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: picks.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 4),
-            itemBuilder: (_, i) {
-              final h = picks[i];
-              return SizedBox(
-                width: 58,
-                child: Column(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('${h.time.hour.toString().padLeft(2, '0')}h', style: _muted),
-                  Icon(weatherCodeInfo(h.code).icon, color: weatherIconColor(h.code), size: 26),
-                  Text(formatTemp(h.tempC), style: const TextStyle(fontWeight: FontWeight.w700)),
-                  Text('${(h.precipProbPct ?? 0).round()}%', style: const TextStyle(fontSize: 11, color: Color(0xFF3D8BD9))),
-                ]),
-              );
-            },
-          ),
+        // Cao theo nội dung nên chữ phóng to không bị cắt.
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            for (final (i, h) in picks.indexed)
+              Padding(
+                padding: EdgeInsets.only(left: i == 0 ? 0 : 4),
+                child: SizedBox(
+                  width: MediaQuery.textScalerOf(context).scale(58),
+                  child: Column(children: [
+                    Text('${h.time.hour.toString().padLeft(2, '0')}h', style: _muted),
+                    const SizedBox(height: 4),
+                    Icon(weatherCodeInfo(h.code).icon, color: weatherIconColor(h.code), size: 26),
+                    const SizedBox(height: 4),
+                    Text(formatTemp(h.tempC), style: const TextStyle(fontWeight: FontWeight.w700)),
+                    Text(
+                      '${(h.precipProbPct ?? 0).round()}%',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.info),
+                    ),
+                  ]),
+                ),
+              ),
+          ]),
         ),
         const SizedBox(height: 6),
         Text(
@@ -279,26 +304,43 @@ class _DayTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final info = weatherCodeInfo(day.code);
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: SizedBox(
-        width: 56,
-        child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(weekdayShort(day.date), style: const TextStyle(fontWeight: FontWeight.w700)),
-          Text(DateFormat('dd/MM').format(day.date), style: _muted),
-        ]),
-      ),
-      title: Row(children: [
-        Icon(info.icon, color: weatherIconColor(day.code), size: 22),
-        const SizedBox(width: 8),
-        Expanded(child: Text(info.label)),
+    final large = isLargeText(context);
+    final temps = Text(
+      '${formatTemp(day.maxC)} / ${formatTemp(day.minC)}',
+      style: const TextStyle(fontWeight: FontWeight.w700),
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Row(children: [
+        SizedBox(
+          width: MediaQuery.textScalerOf(context).scale(48),
+          child: Column(children: [
+            Text(weekdayShort(day.date), style: const TextStyle(fontWeight: FontWeight.w700)),
+            Text(DateFormat('dd/MM').format(day.date), style: _muted),
+          ]),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(info.icon, color: weatherIconColor(day.code), size: 22),
+              const SizedBox(width: 8),
+              Expanded(child: Text(info.label)),
+            ]),
+            // Wrap từng chỉ số: để chung một chuỗi thì xuống dòng giữa "km/" và "h".
+            Wrap(spacing: 10, children: [
+              for (final part in [
+                if (day.precipProbPct != null) 'Mưa ${day.precipProbPct!.round()}%',
+                if (day.precipMm != null && day.precipMm! > 0) '${formatSensorNumber(day.precipMm!)} mm',
+                if (day.windMaxKmh != null) 'Gió ${day.windMaxKmh!.round()} km/h',
+              ])
+                Text(part, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+            ]),
+            if (large) temps,
+          ]),
+        ),
+        if (!large) ...[const SizedBox(width: 8), temps],
       ]),
-      subtitle: Text([
-        if (day.precipProbPct != null) 'Mưa ${day.precipProbPct!.round()}%',
-        if (day.precipMm != null && day.precipMm! > 0) '${formatSensorNumber(day.precipMm!)} mm',
-        if (day.windMaxKmh != null) 'Gió ${day.windMaxKmh!.round()} km/h',
-      ].join(' · ')),
-      trailing: Text('${formatTemp(day.maxC)} / ${formatTemp(day.minC)}', style: const TextStyle(fontWeight: FontWeight.w700)),
     );
   }
 }
@@ -363,10 +405,16 @@ class _AdvisoryRuleScreenState extends ConsumerState<AdvisoryRuleScreen> {
       body: r == null
           ? Center(
               child: async.hasError
-                  ? const Text('Cần kết nối mạng để xem cài đặt')
+                  ? LoadError(
+                      what: 'cài đặt gợi ý',
+                      error: async.error,
+                      onRetry: () => ref.refresh(advisoryRuleProvider.future),
+                    )
                   : const CircularProgressIndicator(),
             )
-          : ListView(padding: const EdgeInsets.all(16), children: [
+          : ScrollWithActionBar(
+              action: FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu')),
+              child: ListView(padding: pagePadding(context), children: [
               const Text(
                 'App gợi ý "Cân nhắc dời lịch phun thuốc" khi dự báo cho thấy mưa hoặc gió vượt ngưỡng dưới đây. '
                 'Đây chỉ là gợi ý theo thời tiết, không phải khuyến cáo kỹ thuật.',
@@ -409,9 +457,7 @@ class _AdvisoryRuleScreenState extends ConsumerState<AdvisoryRuleScreen> {
                   padding: EdgeInsets.only(top: 8),
                   child: Text('Đang dùng ngưỡng mặc định.', style: _muted),
                 ),
-              const SizedBox(height: 24),
-              FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu')),
-            ]),
+            ])),
     );
   }
 

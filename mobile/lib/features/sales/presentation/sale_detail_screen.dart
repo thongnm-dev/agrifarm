@@ -15,6 +15,8 @@ import '../../finance/presentation/finance_providers.dart';
 import '../../finance/presentation/transaction_form_screen.dart' show parseVndInput;
 import '../../orchard/presentation/orchard_card.dart';
 import '../../shared_providers.dart';
+import '../../../core/widgets/controller_scope.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// Chi tiết phiếu bán: dòng hàng, các lần thu hoạch, thanh toán và số còn phải thu (WF-23).
 class SaleDetailScreen extends ConsumerWidget {
@@ -26,8 +28,9 @@ class SaleDetailScreen extends ConsumerWidget {
     var date = DateTime.now();
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => ControllerScope(controllers: [amount], child: StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
+          scrollable: true,
           title: const Text('Ghi thanh toán'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -62,10 +65,9 @@ class SaleDetailScreen extends ConsumerWidget {
             FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('Lưu')),
           ],
         ),
-      ),
+      )),
     );
     final v = parseVndInput(amount.text);
-    amount.dispose();
     if (ok != true || v == null) return;
     if (remaining > 0 && v > remaining && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Số tiền lớn hơn số còn phải thu')));
@@ -137,7 +139,7 @@ class SaleDetailScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Phiếu bán')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: pagePadding(context, top: 8, bottom: 32),
         children: [
           Text(rec.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
           Text([formatDate(rec.occurredOn), if (rec.subtitle.isNotEmpty) rec.subtitle].join(' · ')),
@@ -211,7 +213,7 @@ class SaleDetailScreen extends ConsumerWidget {
               const Expanded(child: Text('Còn phải thu', style: TextStyle(fontWeight: FontWeight.w700))),
               Text(
                 formatVnd(remaining),
-                style: TextStyle(fontWeight: FontWeight.w800, color: remaining > 0 ? AppColors.warning : AppColors.primary),
+                style: TextStyle(fontWeight: FontWeight.w800, color: remaining > 0 ? AppColors.warningText : AppColors.primary),
               ),
             ],
           ),

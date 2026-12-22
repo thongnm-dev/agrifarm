@@ -205,7 +205,7 @@ void main() {
       await tester.pumpWidget(app(Cached(IotOverview.fromJson(overviewJson(online: false)), DateTime.now(), stale: true)));
       await tester.pumpAndSettle();
       expect(find.textContaining('Đang mất mạng'), findsOneWidget);
-      await tester.scrollUntilVisible(find.text('THIẾT BỊ MẤT KẾT NỐI'), 200);
+      await tester.scrollUntilVisible(find.text('Thiết bị mất kết nối'), 200);
       await tester.scrollUntilVisible(find.textContaining('không dùng để tưới'), 200);
       expect(find.textContaining('không dùng để tưới'), findsOneWidget);
     });
@@ -213,7 +213,8 @@ void main() {
     testWidgets('chưa từng tải được và đang mất mạng', (tester) async {
       await tester.pumpWidget(app(null));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Cần kết nối mạng'), findsOneWidget);
+      expect(find.text('Chưa tải được dữ liệu cảm biến'), findsOneWidget);
+      expect(find.text('Thử lại'), findsOneWidget);
     });
   });
 }

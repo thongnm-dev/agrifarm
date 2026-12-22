@@ -16,6 +16,8 @@ import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../orchard/presentation/orchard_chip_picker.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 void _snack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
@@ -29,7 +31,8 @@ Future<bool> _confirm(BuildContext context, String title, String body, String ac
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Hủy')),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
+            // Hộp này chỉ dùng cho thao tác xóa.
+            style: FilledButton.styleFrom(backgroundColor: AppColors.error, minimumSize: const Size(96, 44)),
             onPressed: () => Navigator.pop(c, true),
             child: Text(action),
           ),
@@ -68,14 +71,14 @@ class ZoneDetailScreen extends ConsumerWidget {
       ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(irrigationError(e))),
+        error: (e, _) => LoadError(what: 'vùng tưới', error: e, onRetry: () => ref.refresh(zoneDetailProvider(zoneId).future)),
         data: (c) {
-          if (c == null) return const Center(child: Text('Cần kết nối mạng để xem vùng tưới.'));
+          if (c == null) return LoadError(what: 'vùng tưới', error: null, onRetry: () => ref.refresh(zoneDetailProvider(zoneId).future));
           final d = c.value;
           final z = d.zone;
           return RefreshIndicator(
             onRefresh: () => ref.refresh(zoneDetailProvider(zoneId).future),
-            child: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+            child: ListView(padding: pagePadding(context, top: 8, bottom: 32), children: [
               if (c.stale)
                 Card(
                   color: AppColors.warning.withValues(alpha: 0.12),
@@ -104,7 +107,7 @@ class ZoneDetailScreen extends ConsumerWidget {
                     _Row('Tối đa mỗi lần', [formatDuration(z.maxRunSec), if (z.maxLiters != null) '${formatSensorNumber(z.maxLiters!)} L'].join(' · ')),
                     if (!z.canStart && !z.isRunning && z.blockedReason != null) ...[
                       const SizedBox(height: 8),
-                      Text(z.blockedReason!, style: const TextStyle(color: AppColors.warning)),
+                      Text(z.blockedReason!, style: const TextStyle(color: AppColors.warningText)),
                     ],
                     if (canControl && !c.stale) ...[
                       const SizedBox(height: 16),
@@ -183,8 +186,8 @@ class PumpsScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Máy bơm và vùng tưới')),
       body: pumps.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(irrigationError(e))),
-        data: (items) => ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
+        error: (e, _) => LoadError(what: 'máy bơm và vùng tưới', error: e, onRetry: () => ref.refresh(pumpsProvider.future)),
+        data: (items) => ListView(padding: pagePadding(context, top: 8, bottom: 96), children: [
           const Padding(
             padding: EdgeInsets.fromLTRB(4, 8, 4, 8),
             child: Text('Máy bơm', style: TextStyle(fontWeight: FontWeight.w700)),
@@ -336,12 +339,12 @@ class _PumpFormScreenState extends ConsumerState<PumpFormScreen> {
           if (widget.pumpId != null) IconButton(tooltip: 'Xóa', onPressed: _delete, icon: const Icon(Icons.delete_outline)),
         ],
       ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: pagePadding(context), children: [
         TextField(controller: _name, decoration: const InputDecoration(labelText: 'Tên máy bơm', hintText: 'Bơm giếng')),
         const SizedBox(height: 12),
         if (devices.isEmpty)
           const Text('Chưa có bộ điều khiển nào báo đầu ra bơm. Bật bộ điều khiển và chờ nó kết nối.',
-              style: TextStyle(color: AppColors.warning))
+              style: TextStyle(color: AppColors.warningText))
         else ...[
           DropdownButtonFormField<String>(
                   isExpanded: true,
@@ -492,7 +495,8 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
       if (z == null) return const Scaffold(body: Center(child: CircularProgressIndicator()));
       _load(z);
     }
-    final pumps = ref.watch(pumpsProvider).value ?? const <IrrigationPump>[];
+    final pumpsAsync = ref.watch(pumpsProvider);
+    final pumps = pumpsAsync.value ?? const <IrrigationPump>[];
     final overview = ref.watch(iotOverviewProvider).value?.value;
     final orchards = (ref.watch(orchardsProvider).value ?? const []).where((o) => o.status != 'ARCHIVED').toList();
     final blocks = _orchardId == null ? const [] : ref.watch(blocksProvider(_orchardId!)).value ?? const [];
@@ -508,7 +512,7 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
           if (widget.zoneId != null) IconButton(tooltip: 'Xóa', onPressed: _delete, icon: const Icon(Icons.delete_outline)),
         ],
       ),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
+      body: ListView(padding: pagePadding(context), children: [
         TextField(controller: _name, decoration: const InputDecoration(labelText: 'Tên vùng', hintText: 'Vùng tưới 1')),
         const SizedBox(height: 12),
         OrchardChipPicker(
@@ -533,14 +537,23 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
           ]),
         ],
         const SizedBox(height: 12),
+        // Tải lỗi khác với chưa có: báo nhầm "chưa có máy bơm" làm người dùng đi thêm máy bơm trùng.
+        if (pumpsAsync.hasError && pumps.isEmpty)
+          LoadError(
+            what: 'danh sách máy bơm',
+            error: pumpsAsync.error,
+            onRetry: () => ref.refresh(pumpsProvider.future),
+            compact: true,
+          )
+        else
         DropdownButtonFormField<String>(
                   isExpanded: true,
           initialValue: pumps.any((p) => p.id == _pumpId) ? _pumpId : null,
           // Không có máy bơm thì ô bị khóa: nói rõ lý do và chỗ thêm, thay vì để ô xám không giải thích.
           decoration: InputDecoration(
             labelText: 'Máy bơm',
-            helperText: pumps.isEmpty ? 'Chưa có máy bơm. Thêm ở Tưới › Máy bơm và vùng tưới trước.' : null,
-            helperStyle: pumps.isEmpty ? const TextStyle(color: AppColors.warning) : null,
+            helperText: pumps.isEmpty && !pumpsAsync.isLoading ? 'Chưa có máy bơm. Thêm ở Tưới › Máy bơm và vùng tưới trước.' : null,
+            helperStyle: pumps.isEmpty ? const TextStyle(color: AppColors.warningText) : null,
           ),
           items: [for (final p in pumps) DropdownMenuItem(value: p.id, child: Text('${p.name} · ${p.deviceName}'))],
           onChanged: (v) => setState(() {

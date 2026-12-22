@@ -14,6 +14,8 @@ import '../task/presentation/task_widgets.dart';
 import '../weather/data/weather_repository.dart';
 import '../weather/domain/weather.dart';
 import '../../core/widgets/app_tile.dart';
+import '../../core/widgets/page_width.dart';
+import '../../core/widgets/empty_state.dart';
 
 /// Lô vật tư hết hạn trong 30 ngày (cần mạng; mất mạng thì bỏ qua).
 final expiringLotsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
@@ -59,8 +61,12 @@ class NotificationsScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Thông báo')),
       body: tasks.isEmpty && weather.isEmpty && lots.isEmpty && iot.alerts.isEmpty && iot.offline.isEmpty
-          ? const Center(child: Text('Chưa có thông báo'))
-          : ListView(padding: const EdgeInsets.all(16), children: [
+          ? const EmptyState(
+              icon: Icons.notifications_none,
+              title: 'Chưa có thông báo',
+              message: 'Việc tới hạn, cảnh báo cảm biến, thời tiết xấu và vật tư sắp hết hạn sẽ hiện ở đây.',
+            )
+          : ListView(padding: pagePadding(context), children: [
               if (tasks.isNotEmpty) ...[
                 Text('Việc tới hạn', style: header),
                 for (final t in tasks) TaskTile(task: t, dense: true),

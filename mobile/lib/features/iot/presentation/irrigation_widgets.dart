@@ -173,6 +173,7 @@ class _StartZoneDialogState extends State<StartZoneDialog> {
     final presets = {5, 10, 15, 20, 30, 45, 60}.where((m) => m <= _max).toList();
     if (!presets.contains(_max)) presets.add(_max);
     return AlertDialog(
+      scrollable: true,
       title: Text('Bật tưới ${z.name}'),
       content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text('Mở van ${z.name} rồi chạy ${z.pumpName}.'),
@@ -219,12 +220,12 @@ class ZoneStatusChip extends StatelessWidget {
 
 (String, Color) zoneStatus(IrrigationZone z, {required DateTime now}) {
   if (!z.deviceOnline) return ('Mất kết nối', AppColors.error);
-  if (z.pending != null) return (z.pending!.action == 'START' ? 'Đang gửi lệnh bật' : 'Đang gửi lệnh dừng', AppColors.warning);
+  if (z.pending != null) return (z.pending!.action == 'START' ? 'Đang gửi lệnh bật' : 'Đang gửi lệnh dừng', AppColors.warningText);
   if (z.isRunning) {
     final end = z.running?.plannedEnd;
-    if (end == null) return ('Đang tưới', AppColors.secondary);
+    if (end == null) return ('Đang tưới', AppColors.successText);
     final left = end.difference(now).inSeconds;
-    return (left > 0 ? 'Đang tưới · còn ${formatDuration(left)}' : 'Đang tưới', AppColors.secondary);
+    return (left > 0 ? 'Đang tưới · còn ${formatDuration(left)}' : 'Đang tưới', AppColors.successText);
   }
   if (z.estop == true) return ('Dừng khẩn cấp', AppColors.error);
   return ('Đang tắt', AppColors.textSecondary);
@@ -367,7 +368,7 @@ class IrrigationSection extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Text('Mất mạng: trạng thái lúc $updated, không bật/tắt được.',
-              style: const TextStyle(fontSize: 12, color: AppColors.warning)),
+              style: const TextStyle(fontSize: 12, color: AppColors.warningText)),
         ),
       PanelWarnings(devices: controllers),
       for (final z in zones.where((z) => z.rule?.paused ?? false))

@@ -31,6 +31,28 @@ abstract final class AppColors {
   /// (2026-12-17 đến 2026-12-21 là xanh nhạt #EEF6EC.)
   static const tappableTile = Colors.white;
   static const textTertiary = Color(0xFF8A918A);
+
+  /// Chữ và biểu tượng nhỏ mang màu trạng thái. [secondary], [warning], [chartCost] chỉ đạt 2,4–3,4:1
+  /// trên nền trắng hoặc nền nhạt cùng màu; các màu dưới đây đạt từ 4,5:1 (WCAG AA).
+  static const successText = primaryDark;
+  static const warningText = Color(0xFF8A5A00);
+  static const costText = Color(0xFFB4480C);
+  static const info = Color(0xFF1565C0);
+
+  /// Nền nhạt của ghi chú cần để ý (bản nháp, đang mất mạng).
+  static const warningSoft = Color(0xFFFFF6E0);
+
+  /// Nền ô chìm: thanh chọn dạng tab, ô tìm kiếm.
+  static const surfaceMuted = Color(0xFFF3F5F1);
+
+  /// Màu chữ đọc được ứng với một màu trạng thái; màu khác giữ nguyên.
+  static Color readable(Color c) => c == warning
+      ? warningText
+      : c == secondary
+      ? successText
+      : c == chartCost
+      ? costText
+      : c;
 }
 
 const _buttonPadding = EdgeInsets.symmetric(horizontal: 16);
@@ -56,6 +78,19 @@ ThemeData buildTheme() {
     secondary: AppColors.secondary,
     surface: AppColors.surface,
     error: AppColors.error,
+  ).copyWith(
+    // Màu Material 3 tự sinh từ xanh lá ám xanh rêu lên hộp thoại, bảng trượt, menu và thanh tiêu đề
+    // khi cuộn. App dùng nền trắng và phân lớp bằng bóng đổ.
+    surfaceTint: Colors.transparent,
+    surfaceContainerLowest: AppColors.surface,
+    surfaceContainerLow: AppColors.surface,
+    surfaceContainer: AppColors.surface,
+    surfaceContainerHigh: AppColors.surface,
+    surfaceContainerHighest: AppColors.surfaceMuted,
+    secondaryContainer: AppColors.greenSoft,
+    onSecondaryContainer: AppColors.primaryDark,
+    tertiaryContainer: AppColors.greenSoft,
+    onTertiaryContainer: AppColors.primaryDark,
   );
   final base = ThemeData(
     useMaterial3: true,
@@ -79,6 +114,14 @@ ThemeData buildTheme() {
       backgroundColor: AppColors.background,
       foregroundColor: AppColors.textPrimary,
       elevation: 0,
+      scrolledUnderElevation: 0,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: TextStyle(
+        fontFamily: appFontFamily,
+        fontSize: 19,
+        fontWeight: FontWeight.w700,
+        color: AppColors.textPrimary,
+      ),
       centerTitle: false,
     ),
     // Thẻ trắng không viền, đổ bóng mềm như mockup.
@@ -90,8 +133,25 @@ ThemeData buildTheme() {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
+    // "Đang chọn" ở mọi nơi (chip, nút phân đoạn, tab loại việc) là nền xanh chữ trắng, không dấu tích:
+    // dấu tích làm chip đổi bề ngang và đẩy các chip sau.
     chipTheme: ChipThemeData(
-      backgroundColor: AppColors.surface,
+      showCheckmark: false,
+      color: WidgetStateProperty.resolveWith(
+        (s) => s.contains(WidgetState.selected) ? AppColors.primary : AppColors.surface,
+      ),
+      labelStyle: TextStyle(
+        fontFamily: appFontFamily,
+        fontWeight: FontWeight.w500,
+        color: WidgetStateColor.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? Colors.white : AppColors.textPrimary,
+        ),
+      ),
+      secondaryLabelStyle: const TextStyle(
+        fontFamily: appFontFamily,
+        fontWeight: FontWeight.w600,
+        color: Colors.white,
+      ),
       side: const BorderSide(color: AppColors.outline),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
@@ -120,12 +180,16 @@ ThemeData buildTheme() {
     elevatedButtonTheme: const ElevatedButtonThemeData(
       style: ButtonStyle(foregroundBuilder: oneLineButtonLabel),
     ),
-    segmentedButtonTheme: const SegmentedButtonThemeData(
-      style: ButtonStyle(foregroundBuilder: oneLineButtonLabel),
+    segmentedButtonTheme: SegmentedButtonThemeData(
+      style: SegmentedButton.styleFrom(
+        selectedBackgroundColor: AppColors.primary,
+        selectedForegroundColor: Colors.white,
+        side: const BorderSide(color: AppColors.outline),
+      ).copyWith(foregroundBuilder: oneLineButtonLabel),
     ),
     inputDecorationTheme: InputDecorationTheme(
       // Dòng gợi ý/lỗi dưới ô nhập được xuống dòng: mặc định chỉ 1 dòng nên câu dài bị cắt "…".
-      helperMaxLines: 3,
+      helperMaxLines: 6,
       errorMaxLines: 3,
       filled: true,
       fillColor: AppColors.surface,

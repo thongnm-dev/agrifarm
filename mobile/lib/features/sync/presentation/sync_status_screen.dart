@@ -15,6 +15,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import 'outbox_describe.dart';
+import '../../../core/widgets/load_error.dart';
 
 final _outboxProvider = StreamProvider((ref) => ref.watch(databaseProvider).watchOpenOutbox());
 
@@ -38,7 +39,7 @@ class SyncStatusScreen extends ConsumerWidget {
       ),
       body: ops.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => LoadError(what: 'trạng thái đồng bộ', error: e, onRetry: () => ref.refresh(_outboxProvider.future)),
         data: (items) => items.isEmpty
             ? const EmptyState(
                 icon: Icons.cloud_done_outlined,
@@ -58,7 +59,7 @@ class SyncStatusScreen extends ConsumerWidget {
                     body: (payload['body'] as Map?) ?? const {},
                     orchardNames: orchardNames,
                   );
-                  final color = op.state == 'PENDING' ? AppColors.warning : AppColors.error;
+                  final color = op.state == 'PENDING' ? AppColors.warningText : AppColors.error;
                   final stateLabel = switch (op.state) {
                     'CONFLICT' => 'Xung đột',
                     'FAILED' => 'Lỗi',

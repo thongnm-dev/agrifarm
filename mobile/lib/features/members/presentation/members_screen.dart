@@ -6,11 +6,12 @@ import '../../../core/widgets/form_widgets.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
-import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
 import '../domain/member.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 final membersProvider = FutureProvider.autoDispose<MemberList>((ref) {
   final farm = ref.watch(currentFarmProvider);
@@ -41,18 +42,10 @@ class MembersScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(membersProvider.future),
         child: list.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => ListView(
-            children: [
-              const SizedBox(height: 80),
-              EmptyState(
-                icon: Icons.cloud_off,
-                title: 'Chưa tải được danh sách',
-                message: '${_err(e)}\nKéo xuống để thử lại.',
-              ),
-            ],
-          ),
+          error: (e, _) =>
+              LoadError(what: 'danh sách thành viên', error: e, onRetry: () => ref.refresh(membersProvider.future)),
           data: (l) => ListView(
-            padding: const EdgeInsets.only(bottom: 96),
+            padding: pagePadding(context, top: 0, bottom: 96) - const EdgeInsets.symmetric(horizontal: 16),
             children: [
               const _Header('Thành viên'),
               for (final m in l.members)

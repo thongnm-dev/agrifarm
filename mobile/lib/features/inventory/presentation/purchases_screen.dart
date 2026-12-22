@@ -12,7 +12,8 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
 import '../../guest/presentation/guest_providers.dart';
 import '../../shared_providers.dart';
-import 'warehouse_screens.dart' show apiErrorText;
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 final purchasesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final farm = ref.watch(currentFarmProvider);
@@ -53,7 +54,7 @@ class _PurchasesScreenState extends ConsumerState<PurchasesScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ChipScrollRow(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: pagePadding(context, top: 0, bottom: 0),
               children: [
                 ChoiceChip(label: const Text('Tất cả'), selected: !_drafts, onSelected: (_) => setState(() => _drafts = false)),
                 ChoiceChip(
@@ -67,9 +68,7 @@ class _PurchasesScreenState extends ConsumerState<PurchasesScreen> {
           Expanded(
             child: async.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(
-                child: Padding(padding: const EdgeInsets.all(24), child: Text(apiErrorText(e), textAlign: TextAlign.center)),
-              ),
+              error: (e, _) => LoadError(what: 'phiếu nhập kho', error: e, onRetry: () => ref.refresh(purchasesProvider.future)),
               data: (all) {
                 final rows = _drafts ? all.where((p) => p['status'] == 'DRAFT').toList() : all;
                 if (rows.isEmpty) {
@@ -84,7 +83,7 @@ class _PurchasesScreenState extends ConsumerState<PurchasesScreen> {
                 return RefreshIndicator(
                   onRefresh: () => ref.refresh(purchasesProvider.future),
                   child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                    padding: pagePadding(context, top: 8, bottom: 96),
                     children: [
                       for (final p in rows) _PurchaseTile(purchase: p),
                       if (!ref.watch(isGuestProvider))

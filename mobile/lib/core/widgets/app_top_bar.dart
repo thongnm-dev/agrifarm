@@ -24,7 +24,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
     // Máy hẹp hoặc chữ hệ thống phóng to: chip đồng bộ chỉ còn biểu tượng để logo không bị đè.
     final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
     final width = MediaQuery.sizeOf(context).width / scale;
-    final compactSync = width < 340;
+    final compactSync = width < 380;
     return AppBar(
       toolbarHeight: 60,
       titleSpacing: 16,
@@ -47,16 +47,19 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
           onPressed: () => context.push('/notifications'),
           icon: Badge(
             isLabelVisible: notifications > 0,
-            label: Text('$notifications'),
+            textStyle: const TextStyle(fontFamily: appFontFamily, fontSize: 12, fontWeight: FontWeight.w700),
+            label: Text(notifications > 99 ? '99+' : '$notifications'),
             child: const Icon(Icons.notifications_none),
           ),
         ),
         Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: () => context.go('/settings'),
-            child: CircleAvatar(
+          padding: const EdgeInsets.only(right: 6),
+          child: IconButton(
+            tooltip: 'Cài đặt và tài khoản',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+            onPressed: () => context.go('/settings'),
+            icon: CircleAvatar(
               radius: 18,
               backgroundColor: AppColors.primary,
               child: auth is SignedIn && auth.isGuest

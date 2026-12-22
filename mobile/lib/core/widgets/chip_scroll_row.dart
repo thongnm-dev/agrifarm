@@ -58,8 +58,13 @@ class _ChipScrollRowState extends State<ChipScrollRow> {
     if (i == null || i >= _keys.length) return;
     final ctx = _keys[i].currentContext;
     if (ctx == null) return;
-    Scrollable.ensureVisible(ctx, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
-    Scrollable.ensureVisible(ctx, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+    final box = ctx.findRenderObject();
+    if (box == null || !_controller.hasClients) return;
+    // Chỉ cuộn hàng chip. `Scrollable.ensureVisible` cuộn cả danh sách dọc bên ngoài, làm màn nhảy
+    // xuống khi mở báo cáo hoặc form.
+    final p = _controller.position;
+    p.ensureVisible(box, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+    p.ensureVisible(box, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
   }
 
   @override

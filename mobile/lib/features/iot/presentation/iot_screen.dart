@@ -17,6 +17,8 @@ import 'iot_widgets.dart';
 import 'irrigation_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// Tab IoT (WF-13 Giám sát cảm biến). Khi trang trại chưa có thiết bị: màn "Kết nối thiết bị".
 class IotScreen extends ConsumerStatefulWidget {
@@ -51,10 +53,10 @@ class _IotScreenState extends ConsumerState<IotScreen> {
     ref.watch(iotLiveProvider);
     return async.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => _Message(icon: Icons.error_outline, text: 'Không tải được dữ liệu cảm biến.\n$e'),
+      error: (e, _) => LoadError(what: 'dữ liệu cảm biến', error: e, onRetry: () => ref.refresh(iotOverviewProvider.future)),
       data: (c) {
         if (c == null) {
-          return const _Message(icon: Icons.cloud_off, text: 'Cần kết nối mạng để xem dữ liệu cảm biến lần đầu.');
+          return LoadError(what: 'dữ liệu cảm biến', error: null, onRetry: () => ref.refresh(iotOverviewProvider.future));
         }
         final ov = c.value;
         if (ov.devices.isEmpty) return ConnectDeviceView(canManage: canManageFarm(farm.role));
@@ -73,24 +75,6 @@ class _IotScreenState extends ConsumerState<IotScreen> {
       },
     );
   }
-}
-
-class _Message extends StatelessWidget {
-  const _Message({required this.icon, required this.text});
-  final IconData icon;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Padding(
-      padding: const EdgeInsets.all(32),
-      child: Column(mainAxisSize: MainAxisSize.min, children: [
-        Icon(icon, size: 48, color: AppColors.textSecondary),
-        const SizedBox(height: 12),
-        Text(text, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.textSecondary)),
-      ]),
-    ),
-  );
 }
 
 class _Monitor extends ConsumerWidget {
@@ -112,7 +96,7 @@ class _Monitor extends ConsumerWidget {
     final chartSensor = soil.isEmpty ? null : soil.firstWhere((s) => !s.stale, orElse: () => soil.first);
     final updated = DateFormat('HH:mm dd/MM/yyyy').format(cached.fetchedAt);
 
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+    return ListView(padding: pagePadding(context, top: 8, bottom: 32), children: [
       Row(children: [
         Expanded(
           child: Text('Giám sát cảm biến',
@@ -143,14 +127,18 @@ class _Monitor extends ConsumerWidget {
         ),
       SoftCard(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Row(children: [
-              Expanded(
-                child: Text(summary?.orchardName ?? 'Chưa gán vườn',
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
-              ),
+            SizedBox(
+              width: double.infinity,
+              child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                children: [
+              Text(summary?.orchardName ?? 'Chưa gán vườn',
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
               Text('${ov.devicesOnline} trực tuyến · ${ov.devicesOffline} mất kết nối',
                   style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-            ]),
+            ])),
             Text('Cập nhật: $updated', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 12),
             Center(
@@ -229,7 +217,7 @@ class _Monitor extends ConsumerWidget {
           ),
         ),
       const SizedBox(height: 8),
-      const _SectionTitle('CẢM BIẾN'),
+      const SectionHeader('Cảm biến'),
       Card(
         child: Column(children: [
           if (sensors.isEmpty)
@@ -238,7 +226,7 @@ class _Monitor extends ConsumerWidget {
         ]),
       ),
       if (unassigned.isNotEmpty && orchardId != null) ...[
-        const _SectionTitle('CHƯA GÁN VƯỜN'),
+        const SectionHeader('Chưa gán vườn'),
         Card(
           child: Column(children: [
             for (final s in unassigned) SensorTile(sensor: s, onTap: () => context.push('/iot/sensors/${s.id}')),
@@ -246,7 +234,7 @@ class _Monitor extends ConsumerWidget {
         ),
       ],
       if (offline.isNotEmpty) ...[
-        const _SectionTitle('THIẾT BỊ MẤT KẾT NỐI'),
+        const SectionHeader('Thiết bị mất kết nối'),
         Card(
           child: Column(children: [
             for (final d in offline)
@@ -269,18 +257,6 @@ String? _range(List<IotSensor> soil) {
   final s = soil.where((s) => s.thresholdLow != null && s.thresholdHigh != null).firstOrNull;
   if (s == null) return null;
   return '${formatSensorNumber(s.thresholdLow!)}–${formatSensorNumber(s.thresholdHigh!)}%';
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
-    child: Text(text,
-        style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary, letterSpacing: 0.5)),
-  );
 }
 
 class _MiniHistory extends ConsumerWidget {
@@ -317,7 +293,7 @@ class ConnectDeviceView extends StatelessWidget {
       'Thêm thiết bị vào trang trại bằng số serial và mã kích hoạt trên vỏ hộp.',
       'Gán thiết bị cho vườn hoặc khu vực cần theo dõi.',
     ];
-    return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 32), children: [
+    return ListView(padding: pagePadding(context, top: 8, bottom: 32), children: [
       const Icon(Icons.sensors, size: 64, color: AppColors.primary),
       const SizedBox(height: 12),
       Text('Kết nối thiết bị',

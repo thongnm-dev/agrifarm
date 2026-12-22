@@ -11,6 +11,7 @@ import '../features/guest/presentation/guest_providers.dart';
 import '../features/settings/data/simple_mode.dart';
 import 'router.dart';
 import 'theme.dart';
+import 'package:flutter/services.dart';
 
 class AgriFarmApp extends ConsumerStatefulWidget {
   const AgriFarmApp({super.key});
@@ -61,6 +62,18 @@ class _AgriFarmAppState extends ConsumerState<AgriFarmApp>
     }
   }
 
+  bool? _phone;
+
+  /// Điện thoại khóa dọc: cầm ngang ngoài vườn là vô ý, và màn ngang chỉ còn chỗ cho vài dòng. Máy tính bảng xoay tự do.
+  void _lockOrientation(BuildContext context) {
+    final shortest = MediaQuery.sizeOf(context).shortestSide;
+    if (shortest == 0) return; // Khung đầu tiên trên Android chưa có kích thước.
+    final phone = shortest < 600;
+    if (phone == _phone) return;
+    _phone = phone;
+    SystemChrome.setPreferredOrientations(phone ? const [DeviceOrientation.portraitUp] : const []);
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(authControllerProvider, (prev, next) {
@@ -78,6 +91,7 @@ class _AgriFarmAppState extends ConsumerState<AgriFarmApp>
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       // Chế độ đơn giản: chữ to thêm một bậc so với cỡ chữ người dùng đặt trong máy.
       builder: (context, child) {
+        _lockOrientation(context);
         if (!(ref.watch(simpleModeProvider).value ?? false)) return child!;
         final mq = MediaQuery.of(context);
         return MediaQuery(

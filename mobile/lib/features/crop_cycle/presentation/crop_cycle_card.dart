@@ -11,6 +11,7 @@ import '../../catalog/domain/catalog.dart';
 import '../../shared_providers.dart';
 import '../../../core/widgets/soft_widgets.dart';
 import '../domain/crop_cycle.dart';
+import '../../../core/widgets/controller_scope.dart';
 
 /// Thẻ "Giai đoạn hiện tại" trên chi tiết vườn (WF-05, WF-06).
 class CropCycleCard extends ConsumerWidget {
@@ -177,8 +178,9 @@ Future<void> showCreateCycleDialog(BuildContext context, WidgetRef ref, String o
   CatalogEntry? stage;
   final ok = await showDialog<bool>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
+    builder: (ctx) => ControllerScope(controllers: [name], child: StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
+        scrollable: true,
         title: const Text('Tạo mùa vụ'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -217,7 +219,7 @@ Future<void> showCreateCycleDialog(BuildContext context, WidgetRef ref, String o
           ),
         ],
       ),
-    ),
+    )),
   );
   if (ok != true) return;
   await ref
@@ -244,6 +246,7 @@ Future<void> showChangeStageDialog(BuildContext context, WidgetRef ref, CropCycl
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
+        scrollable: true,
         title: const Text('Chuyển giai đoạn'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -275,7 +278,8 @@ Future<void> showChangeStageDialog(BuildContext context, WidgetRef ref, CropCycl
               child: InputDecorator(
                 isEmpty: expectedEnd == null,
                 decoration: const InputDecoration(
-                  labelText: 'Dự kiến kết thúc (không bắt buộc)',
+                  labelText: 'Dự kiến kết thúc',
+                  helperText: 'Không bắt buộc',
                   suffixIcon: Icon(Icons.calendar_today),
                 ),
                 child: Text(expectedEnd == null ? '' : DateFormat('dd/MM/yyyy').format(expectedEnd!)),

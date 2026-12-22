@@ -16,6 +16,7 @@ import '../data/simple_mode.dart';
 import '../../../app/theme.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/soft_widgets.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// WF-17 Cài đặt (tab 5). Nhóm "Kho và danh mục" thêm cùng module kho.
 class SettingsScreen extends ConsumerWidget {
@@ -107,7 +108,8 @@ class SettingsScreen extends ConsumerWidget {
     final manage = canConfirm(farm.role);
     final simple = ref.watch(simpleModeProvider).value ?? false;
     return ListView(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      // Từng khối đã tự chừa 16 hai bên.
+      padding: pagePadding(context, top: 8, bottom: 8) - const EdgeInsets.symmetric(horizontal: 16),
       children: [
         const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: InvitationsCard()),
         if (guest)

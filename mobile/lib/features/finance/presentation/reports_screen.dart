@@ -15,6 +15,7 @@ import 'extended_report_screen.dart';
 import 'report_screen.dart';
 import 'season_analytics_screen.dart';
 import 'trends_screen.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// Các tab của màn Báo cáo, theo thứ tự hiển thị. Dùng trong đường dẫn `/reports?tab=...`.
 enum ReportTab {
@@ -110,7 +111,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> with SingleTicker
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            padding: pagePadding(context, top: 12, bottom: 0),
             // Vườn và kỳ trên cùng một hàng để phần báo cáo còn nhiều chỗ trên màn nhỏ;
             // chữ hệ thống lớn thì xếp dọc để "Mùa vụ" không bị cắt còn "Mùa".
             child: Builder(builder: (context) {

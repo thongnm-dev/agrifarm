@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../network/api_exception.dart';
 import 'form_widgets.dart';
+import 'controller_scope.dart';
 
 /// Bảng chi tiết một bản ghi đã lưu (hoạt động, thu hoạch, khoản thu/chi) với hai thao tác
 /// người quản lý cần: xác nhận bản nháp và hủy bản ghi ghi sai.
@@ -61,9 +62,13 @@ Future<void> showRecordSheet(
               ),
             if (isDraft) ...[
               const SizedBox(height: 4),
-              Text(
-                canManage ? draftNote : 'Bản nháp đang chờ chủ vườn hoặc quản lý xác nhận.',
-                style: const TextStyle(color: AppColors.warning),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(color: AppColors.warningSoft, borderRadius: BorderRadius.circular(12)),
+                child: Text(
+                  canManage ? draftNote : 'Bản nháp đang chờ chủ vườn hoặc quản lý xác nhận.',
+                  style: const TextStyle(color: AppColors.warningText),
+                ),
               ),
             ],
             if (isDraft && onEdit != null) ...[
@@ -130,26 +135,26 @@ Future<String?> askCancelReason(BuildContext context, {required bool needReason}
   final reason = TextEditingController();
   return showDialog<String>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
+    builder: (ctx) => ControllerScope(controllers: [reason], child: StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
+        scrollable: true,
         title: Text(needReason ? 'Hủy bản ghi đã xác nhận?' : 'Xóa bản nháp?'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              needReason
-                  ? 'Số liệu chi phí, tồn kho và báo cáo sẽ được tính lại như chưa ghi bản này.'
-                  : 'Bản nháp sẽ bị bỏ, không ảnh hưởng số liệu.',
-            ),
+            if (!needReason) const Text('Bản nháp sẽ bị bỏ, không ảnh hưởng số liệu.'),
+            // Ô lý do đứng trước lời giải thích để không bị bàn phím che trên máy nhỏ.
             if (needReason) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               TextField(
                 controller: reason,
                 autofocus: true,
                 decoration: const InputDecoration(labelText: 'Lý do hủy *', hintText: 'Ví dụ: ghi nhầm vườn'),
                 onChanged: (_) => setLocal(() {}),
               ),
+              const SizedBox(height: 12),
+              const Text('Số liệu chi phí, tồn kho và báo cáo sẽ được tính lại như chưa ghi bản này.'),
             ],
           ],
         ),
@@ -162,7 +167,7 @@ Future<String?> askCancelReason(BuildContext context, {required bool needReason}
           ),
         ],
       ),
-    ),
+    )),
   );
 }
 
@@ -174,8 +179,8 @@ class StatusBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (label, color) = switch (status) {
-      'DRAFT' => ('Nháp', AppColors.warning),
-      'CONFIRMED' => ('Đã xác nhận', AppColors.secondary),
+      'DRAFT' => ('Nháp', AppColors.warningText),
+      'CONFIRMED' => ('Đã xác nhận', AppColors.successText),
       'CANCELLED' => ('Đã hủy', AppColors.textSecondary),
       _ => (status, AppColors.textSecondary),
     };

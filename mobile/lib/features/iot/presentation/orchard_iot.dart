@@ -29,7 +29,7 @@ class OrchardMoistureLine extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = _summary(ref, orchardId);
     if (s == null) return const SizedBox.shrink();
-    final color = s.stale || s.soilMoisture == null ? AppColors.textSecondary : levelColor(s.level);
+    final color = s.stale || s.soilMoisture == null ? AppColors.textSecondary : AppColors.readable(levelColor(s.level));
     return Padding(
       padding: const EdgeInsets.only(top: 8),
       child: Row(children: [
@@ -39,7 +39,7 @@ class OrchardMoistureLine extends ConsumerWidget {
         if (s.openAlerts > 0) ...[
           const SizedBox(width: 8),
           const Icon(Icons.warning_amber, size: 16, color: AppColors.warning),
-          Text(' ${s.openAlerts} cảnh báo', style: const TextStyle(color: AppColors.warning, fontSize: 12)),
+          Text(' ${s.openAlerts} cảnh báo', style: const TextStyle(color: AppColors.warningText, fontSize: 12)),
         ],
       ]),
     );
@@ -68,13 +68,14 @@ class OrchardIotCard extends ConsumerWidget {
               const SizedBox(width: 16),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Row(children: [
-                    const Expanded(child: Text('Cảm biến', style: TextStyle(fontWeight: FontWeight.w700))),
+                  // Wrap: chữ lớn thì nhãn mức xuống dòng riêng thay vì bị ép dọc từng chữ.
+                  Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    const Text('Độ ẩm đất', style: TextStyle(fontWeight: FontWeight.w700)),
                     if (s.soilMoisture != null) LevelBadge(level: s.level, stale: s.stale, label: s.levelLabel),
                   ]),
                   const SizedBox(height: 4),
                   Text(
-                    'Nhiệt độ ${fmt(s.airTemp, '°C')} · Ẩm KK ${fmt(s.airHumidity, '%')} · Mưa ${fmt(s.rainToday, ' mm')}',
+                    'Nhiệt độ ${fmt(s.airTemp, '°C')} · Ẩm KK ${fmt(s.airHumidity, '%')} · Mưa ${fmt(s.rainToday, '\u00A0mm')}',
                     style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
                   ),
                   Text(
@@ -83,7 +84,7 @@ class OrchardIotCard extends ConsumerWidget {
                   ),
                   if (s.openAlerts > 0)
                     Text('${s.openAlerts} cảnh báo đang mở',
-                        style: const TextStyle(fontSize: 12, color: AppColors.warning, fontWeight: FontWeight.w600)),
+                        style: const TextStyle(fontSize: 12, color: AppColors.warningText, fontWeight: FontWeight.w600)),
                 ]),
               ),
               const Icon(Icons.chevron_right, color: AppColors.textSecondary),

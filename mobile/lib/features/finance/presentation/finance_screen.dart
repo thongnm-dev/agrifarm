@@ -16,6 +16,8 @@ import 'finance_providers.dart';
 import 'finance_widgets.dart';
 import 'ledger_sheet.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 enum _Tab { all, income, expense }
 
@@ -64,7 +66,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
       child: CustomScrollView(
         slivers: [
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+            padding: pagePadding(context, top: 8, bottom: 0),
             sliver: SliverList.list(
               children: [
                 Row(
@@ -88,14 +90,13 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                 const SizedBox(height: 8),
                 summary.when(
                   loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-                  error: (e, _) => Card(child: ListTile(leading: const Icon(Icons.error_outline), title: Text('$e'))),
+                  error: (e, _) => LoadError(what: 'số liệu thu chi', error: e, onRetry: () => ref.refresh(financeSummaryProvider(key).future), compact: true),
                   data: (c) => c == null
-                      ? const Card(
-                          child: ListTile(
-                            leading: Icon(Icons.cloud_off),
-                            title: Text('Chưa có số liệu'),
-                            subtitle: Text('Tổng thu chi do máy chủ tính. Hãy kết nối mạng để tải lần đầu.'),
-                          ),
+                      ? LoadError(
+                          what: 'số liệu thu chi',
+                          error: null,
+                          onRetry: () => ref.refresh(financeSummaryProvider(key).future),
+                          compact: true,
                         )
                       : SummaryCard(
                           data: c,
@@ -186,7 +187,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
             ),
           ),
           SliverPadding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+            padding: pagePadding(context, top: 0, bottom: 120),
             sliver: SliverList.builder(
               itemCount: rows.length,
               itemBuilder: (context, i) {

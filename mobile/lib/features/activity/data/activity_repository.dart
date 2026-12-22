@@ -29,6 +29,11 @@ class ActivityRepository {
     return q.watch().map((rows) => rows.map(_toEntry).toList());
   }
 
+  Future<ActivityEntry?> findById(String id) async {
+    final row = await (_db.select(_db.activities)..where((t) => t.id.equals(id))).getSingleOrNull();
+    return row == null ? null : _toEntry(row);
+  }
+
   /// Lưu hoạt động trên máy và đưa vào hàng đợi. confirm=true là "Lưu & xác nhận".
   Future<String> save(String farmId, ActivityDraft d, {required bool confirm}) async {
     final id = const Uuid().v4();
@@ -148,17 +153,19 @@ class ActivityRepository {
         );
       });
 
-  /// Bản gần nhất cùng loại để "Lặp lại lần trước".
+  /// Bản gần nhất cùng loại để "Lặp lại lần trước"; null nếu chưa ghi lần nào.
+  /// Bản về máy qua đồng bộ không kèm nội dung chi tiết nên phải hỏi server: lúc đó ném [ApiException]
+  /// khi không có mạng, để người dùng không bị báo nhầm là chưa từng ghi.
   Future<Map<String, dynamic>?> lastPayload(String farmId, String typeCode) async {
     final row =
         await (_db.select(_db.activities)
-              ..where((t) => t.farmId.equals(farmId) & t.typeCode.equals(typeCode))
-              ..orderBy([(t) => OrderingTerm.desc(t.localUpdatedAt)])
+              ..where((t) => t.farmId.equals(farmId) & t.typeCode.equals(typeCode) & t.status.equals('CANCELLED').not())
+              ..orderBy([(t) => OrderingTerm.desc(t.performedOn), (t) => OrderingTerm.desc(t.localUpdatedAt)])
               ..limit(1))
             .getSingleOrNull();
     if (row == null) return null;
-    final p = jsonDecode(row.payload) as Map<String, dynamic>;
-    return p.isEmpty ? null : p;
+    final local = jsonDecode(row.payload) as Map<String, dynamic>;
+    return local.isNotEmpty ? local : _api.get('/farms/$farmId/activities/${row.id}');
   }
 
   Future<void> pull(String farmId) async {

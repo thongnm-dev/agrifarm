@@ -20,6 +20,8 @@ import 'task_providers.dart';
 import 'task_widgets.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
+import '../../../core/widgets/page_width.dart';
+import '../../../core/widgets/empty_state.dart';
 
 /// Danh sách việc: "Cần làm" nhóm theo hạn, "Đã xong" gồm việc xong và việc đã hủy.
 class TaskListScreen extends ConsumerStatefulWidget {
@@ -58,7 +60,7 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
               label: const Text('Thêm việc'),
             )
           : null,
-      body: ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), children: [
+      body: ListView(padding: pagePadding(context, top: 8, bottom: 96), children: [
         SegmentedButton<bool>(
           showSelectedIcon: false,
           segments: [
@@ -71,9 +73,12 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
         const SizedBox(height: 8),
         if (!_closed) ...[
           if (open.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Text('Không có việc nào cần làm.', textAlign: TextAlign.center),
+            EmptyState(
+              icon: Icons.event_available_outlined,
+              title: 'Không có việc nào cần làm',
+              message: canConfirm(role)
+                  ? 'Bấm "Thêm việc" để đặt lịch phun, bón. App nhắc khi tới hạn.'
+                  : 'Khi được giao việc, việc sẽ hiện ở đây.',
             ),
           for (final e in groups.entries) ...[
             Padding(padding: const EdgeInsets.only(top: 12, bottom: 4), child: Text(e.key, style: header)),
@@ -81,7 +86,11 @@ class _TaskListScreenState extends ConsumerState<TaskListScreen> {
           ],
         ] else ...[
           if (closed.isEmpty)
-            const Padding(padding: EdgeInsets.all(24), child: Text('Chưa có việc đã xong.', textAlign: TextAlign.center)),
+            const EmptyState(
+              icon: Icons.task_alt,
+              title: 'Chưa có việc đã xong',
+              message: 'Việc đánh dấu xong hoặc đã hủy được giữ lại ở đây.',
+            ),
           for (final t in closed) TaskTile(task: t, dense: true),
         ],
       ]),
@@ -184,7 +193,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
       appBar: AppBar(title: Text(widget.taskId == null ? 'Thêm việc' : 'Sửa việc')),
       body: Form(
         key: _form,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: pagePadding(context), children: [
           const Text('Loại việc', style: TextStyle(fontWeight: FontWeight.w600)),
           const SizedBox(height: 4),
           ChipScrollRow(children: [

@@ -13,6 +13,7 @@ import '../../finance/presentation/finance_widgets.dart';
 import '../../finance/presentation/ledger_sheet.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// Tất cả các lần thu hoạch (chi tiết vườn chỉ hiện 3 lần gần nhất), để xem lại và xác nhận bản nháp cũ.
 class HarvestListScreen extends ConsumerStatefulWidget {
@@ -43,7 +44,7 @@ class _HarvestListScreenState extends ConsumerState<HarvestListScreen> {
         label: const Text('Ghi thu hoạch'),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        padding: pagePadding(context, top: 8, bottom: 96),
         children: [
           if (orchards.length > 1)
             ChipScrollRow(

@@ -9,6 +9,7 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/orchard.dart';
 import 'orchard_providers.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// WF-04 Thêm/Sửa vườn. Lưu ngay trên máy, đồng bộ sau.
 class OrchardFormScreen extends ConsumerStatefulWidget {
@@ -149,7 +150,7 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
       appBar: AppBar(title: Text(widget.orchardId == null ? 'Thêm vườn' : 'Sửa vườn')),
       body: Form(
         key: _form,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: pagePadding(context), children: [
           TextFormField(
             controller: _name,
             onChanged: (_) => setState(() {}),

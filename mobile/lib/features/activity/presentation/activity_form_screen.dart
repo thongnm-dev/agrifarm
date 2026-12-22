@@ -18,6 +18,10 @@ import '../../task/presentation/task_providers.dart';
 import '../domain/activity.dart';
 import 'product_picker.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
+import '../../../core/widgets/controller_scope.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/widgets/page_width.dart';
+import '../../orchard/presentation/orchard_chip_picker.dart';
 
 /// Ba loại hiển thị thành tab trên form (WF-07 v1.3); các loại còn lại ở "Khác".
 const _tabTypes = ['SPRAY', 'FERTILIZE', 'ROOT_TREATMENT'];
@@ -104,8 +108,13 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
   }
 
   Future<ActivityProductDraft?> _editLine(ProductInfo p) async {
-    final units = unitsForProduct(p, ref.read(unitsProvider).value ?? const []);
-    if (units.isEmpty) return null;
+    final allUnits = await loadUnits(ref);
+    if (!mounted) return null;
+    final units = unitsForProduct(p, allUnits);
+    if (units.isEmpty) {
+      _snack(unitsMissingText);
+      return null;
+    }
     var unit = units.firstWhere((u) => u.id == p.baseUnitId, orElse: () => units.first);
     final qty = TextEditingController();
     final water = TextEditingController();
@@ -114,12 +123,15 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     String? qtyError;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => ControllerScope(controllers: [qty, water, dosage], child: StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
           title: Text(p.name),
           content: SingleChildScrollView(
+            // Nhãn nổi của ô đầu tiên nhô lên trên viền, không chừa thì bị cắt khi bàn phím mở.
+            padding: const EdgeInsets.only(top: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
@@ -172,7 +184,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                 // Không đóng hộp thoại khi số lượng sai, tránh mất dòng sản phẩm mà không biết.
                 final q = parseDecimalInput(qty.text);
                 if (q == null || double.parse(q) <= 0) {
-                  setLocal(() => qtyError = 'Nhập số lượng lớn hơn 0');
+                  setLocal(() => qtyError = 'Cần nhập');
                   return;
                 }
                 Navigator.pop(ctx, true);
@@ -181,12 +193,12 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
     final q = parseDecimalInput(qty.text);
     if (ok != true || q == null || double.parse(q) <= 0) return null;
     final quantity = double.parse(q);
-    final factor = p.factorFor(unit.id, ref.read(unitsProvider).value ?? const [])!;
+    final factor = p.factorFor(unit.id, allUnits)!;
     final w = parseDecimalInput(water.text);
     return ActivityProductDraft(
       productId: p.id,
@@ -206,20 +218,31 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
 
   Future<void> _repeatLast() async {
     final farm = ref.read(currentFarmProvider);
-    final last = await ref.read(activityRepositoryProvider).lastPayload(farm.id, _typeCode);
-    if (last == null || !mounted) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chưa có lần ghi trước cùng loại')));
-      }
+    final Map<String, dynamic>? last;
+    try {
+      last = await ref.read(activityRepositoryProvider).lastPayload(farm.id, _typeCode);
+    } on ApiException catch (e) {
+      if (mounted) _snack(e.isNetwork ? 'Cần có mạng để lấy lần ghi trước' : e.message);
       return;
     }
-    setState(() => _fill(last));
+    final units = await loadUnits(ref);
+    final products = await loadList(ref, productsProvider);
+    if (!mounted) return;
+    if (last == null) {
+      _snack('Chưa có lần ghi trước cùng loại');
+      return;
+    }
+    final data = last;
+    setState(() => _fill(data, products: products, units: units));
   }
 
   /// Điền form từ body đã gửi server (hoặc bản server trả về, cùng tên trường).
-  void _fill(Map<String, dynamic> last, {bool full = false}) {
-    final products = ref.read(productsProvider).value ?? const <ProductInfo>[];
-    final units = ref.read(unitsProvider).value ?? const <UnitInfo>[];
+  void _fill(
+    Map<String, dynamic> last, {
+    required List<ProductInfo> products,
+    required List<UnitInfo> units,
+    bool full = false,
+  }) {
     _orchardIds
       ..clear()
       ..addAll((last['targets'] as List).map((t) => (t as Map)['orchard_id'] as String));
@@ -342,9 +365,11 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       if (pick != null) _orchardIds.add(pick);
     }
     final edit = _editData;
-    if (edit != null && ref.watch(productsProvider).hasValue && ref.watch(unitsProvider).hasValue) {
+    final editProducts = edit == null ? null : ref.watch(productsProvider).value;
+    final editUnits = edit == null ? null : ref.watch(unitsProvider).value;
+    if (edit != null && editProducts != null && editUnits != null) {
       _editData = null;
-      _fill(edit, full: true);
+      _fill(edit, products: editProducts, units: editUnits, full: true);
       _editLoading = false;
       _editSig = _sig();
     }
@@ -375,7 +400,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       body: _editLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: pagePadding(context, top: 8, bottom: 24),
         children: [
           // Thanh chọn loại việc dạng tab như mockup: ba việc hay làm nhất, việc khác trong nút "Khác".
           Row(children: [
@@ -455,6 +480,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           ),
           const SizedBox(height: 4),
           const _Label('Vườn'),
+          if (orchards.isEmpty) const NeedOrchardCard() else
           ChipScrollRow(
             children: [
               for (final o in orchards)
@@ -550,8 +576,11 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           TextField(
             controller: _notes,
             onChanged: (_) => setState(() {}),
-            maxLines: 3,
-            decoration: const InputDecoration(labelText: 'Ghi chú'),
+            minLines: 2,
+            maxLines: 5,
+            // Chừa chỗ cho thanh nút Lưu nằm trên bàn phím, để dòng đang gõ không bị che.
+            scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 160),
+            decoration: const InputDecoration(labelText: 'Ghi chú', alignLabelWithHint: true),
           ),
           // Chưa dùng thuốc phân, chưa thuê người: không hiện "0đ (tạm tính)" gây khó hiểu.
           if (draft.provisionalCost > 0) ...[
@@ -643,7 +672,7 @@ class _ProductLineTile extends StatelessWidget {
                     negative
                         ? 'Kho chỉ còn ${formatQty(l.stockQty)} ${unitLabel(l.baseUnitCode)}: tồn sẽ âm'
                         : 'Còn sau khi dùng: ${formatQty(l.stockAfter)} ${unitLabel(l.baseUnitCode)}',
-                    style: TextStyle(color: negative ? AppColors.warning : AppColors.textSecondary, fontSize: 12),
+                    style: TextStyle(color: negative ? AppColors.warningText : AppColors.textSecondary, fontSize: 12),
                   ),
                 ],
               ),

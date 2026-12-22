@@ -13,6 +13,9 @@ import '../../finance/domain/finance.dart';
 import '../../finance/presentation/transaction_form_screen.dart' show parseVndInput;
 import '../../shared_providers.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/controller_scope.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// Hai phía của sổ công nợ, trùng tên đường dẫn API.
 abstract final class LedgerSide {
@@ -31,26 +34,6 @@ final ledgerDetailProvider = FutureProvider.autoDispose.family<Map<String, dynam
   final farm = ref.watch(currentFarmProvider);
   return ref.watch(financeRepositoryProvider).ledgerDetail(farm.id, k.side, k.partyId);
 });
-
-String _errorText(Object e) => e is ApiException && e.isNetwork
-    ? 'Cần kết nối mạng để xem sổ công nợ.'
-    : e is ApiException
-    ? e.message
-    : 'Không tải được sổ công nợ.';
-
-Widget _error(Object e, VoidCallback retry) => Center(
-  child: Padding(
-    padding: const EdgeInsets.all(24),
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(_errorText(e), textAlign: TextAlign.center),
-        const SizedBox(height: 12),
-        OutlinedButton(onPressed: retry, child: const Text('Thử lại')),
-      ],
-    ),
-  ),
-);
 
 /// Sổ công nợ: phải thu từ người mua, phải trả nhà cung cấp.
 class LedgerScreen extends StatelessWidget {
@@ -93,14 +76,14 @@ class _SummaryTab extends ConsumerWidget {
     final receivable = _isReceivable(side);
     return async.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (e, _) => _error(e, () => ref.invalidate(ledgerSummaryProvider(side))),
+      error: (e, _) => LoadError(what: 'sổ công nợ', error: e, onRetry: () => ref.refresh(ledgerSummaryProvider(side).future)),
       data: (s) {
         final items = (s['items'] as List? ?? const []).cast<Map<String, dynamic>>();
         final overdue = money(s['overdue_vnd']);
         return RefreshIndicator(
           onRefresh: () => ref.refresh(ledgerSummaryProvider(side).future),
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: pagePadding(context),
             children: [
               Card(
                 child: Padding(
@@ -110,9 +93,12 @@ class _SummaryTab extends ConsumerWidget {
                     children: [
                       Text(receivable ? 'Tổng còn phải thu' : 'Tổng còn phải trả'),
                       const SizedBox(height: 4),
-                      Text(
-                        formatVnd(money(s['outstanding_vnd'])),
-                        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          formatVnd(money(s['outstanding_vnd'])),
+                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                        ),
                       ),
                       if (overdue > 0)
                         Text(
@@ -199,7 +185,7 @@ class PartyLedgerScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(receivable ? 'Phải thu' : 'Phải trả')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => _error(e, () => ref.invalidate(ledgerDetailProvider(key))),
+        error: (e, _) => LoadError(what: 'sổ công nợ', error: e, onRetry: () => ref.refresh(ledgerDetailProvider(key).future)),
         data: (d) {
           final party = (d['party'] as Map).cast<String, dynamic>();
           final docs = (d['documents'] as List? ?? const []).cast<Map<String, dynamic>>();
@@ -207,16 +193,23 @@ class PartyLedgerScreen extends ConsumerWidget {
           final outstanding = money(party['outstanding_vnd']);
           final title = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: pagePadding(context, top: 8, bottom: 32),
             children: [
               Text(party['party_name'] as String? ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
               if (party['phone'] != null) Text(party['phone'] as String),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(child: Text(receivable ? 'Còn phải thu' : 'Còn phải trả')),
-                  Text(formatVnd(outstanding), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                ],
+              // Wrap: chữ lớn thì số tiền xuống dòng dưới, không ép nhãn thành một cột chữ cái.
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  children: [
+                    Text(receivable ? 'Còn phải thu' : 'Còn phải trả'),
+                    Text(formatVnd(outstanding), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                  ],
+                ),
               ),
               if (money(party['overdue_vnd']) > 0)
                 Text(
@@ -240,7 +233,7 @@ class PartyLedgerScreen extends ConsumerWidget {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   dense: true,
-                  title: Text(formatDate(p['paid_on'] as String)),
+                  title: Text(formatListDate(p['paid_on'] as String)),
                   subtitle: p['notes'] == null ? null : Text(p['notes'] as String),
                   trailing: Text(formatVnd(money(p['amount_vnd']))),
                 ),
@@ -262,22 +255,26 @@ class _DocumentTile extends StatelessWidget {
     final outstanding = money(doc['outstanding_vnd']);
     final overdue = doc['overdue'] == true;
     return AppTile(
-      contentPadding: EdgeInsets.zero,
       title: Text(doc['title'] as String? ?? ''),
-      subtitle: Text(
-        [
-          formatDate(doc['date'] as String),
-          'tổng ${formatVnd(money(doc['total_vnd']))}',
-          if (doc['due_on'] != null) 'hạn ${formatDate(doc['due_on'] as String)}',
-        ].join(' · '),
-      ),
-      trailing: Text(
-        outstanding > 0 ? 'Còn ${formatVnd(outstanding)}' : 'Đã đủ',
-        style: TextStyle(
-          fontWeight: FontWeight.w700,
-          color: overdue ? AppColors.error : (outstanding > 0 ? null : AppColors.primary),
+      // Số còn nợ ở dòng riêng: đặt bên phải thì ép tên chứng từ xuống 3 dòng trên máy nhỏ.
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+          [
+            formatListDate(doc['date'] as String),
+            'tổng\u00A0${formatVnd(money(doc['total_vnd']))}',
+            if (doc['due_on'] != null) 'hạn\u00A0${formatListDate(doc['due_on'] as String)}',
+          ].join(' · '),
         ),
-      ),
+        const SizedBox(height: 2),
+        Text(
+          outstanding > 0 ? 'Còn ${formatVnd(outstanding)}${overdue ? ' · Quá hạn' : ''}' : 'Đã đủ',
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: overdue ? AppColors.error : (outstanding > 0 ? AppColors.textPrimary : AppColors.primary),
+          ),
+        ),
+      ]),
       onTap: _isReceivable(side) ? () => context.push('/sales/${doc['id']}') : null,
     );
   }
@@ -297,8 +294,9 @@ Future<void> recordPayment(
   var date = DateTime.now();
   final ok = await showDialog<bool>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
+    builder: (ctx) => ControllerScope(controllers: [amount, notes], child: StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
+        scrollable: true,
         title: Text(receivable ? 'Ghi nhận thu tiền' : 'Ghi nhận trả tiền'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -348,12 +346,10 @@ Future<void> recordPayment(
           ),
         ],
       ),
-    ),
+    )),
   );
   final value = parseVndInput(amount.text);
   final note = notes.text.trim();
-  amount.dispose();
-  notes.dispose();
   if (ok != true || !context.mounted) return;
   if (value == null || value <= 0 || value > outstanding) {
     ScaffoldMessenger.of(
@@ -368,7 +364,7 @@ Future<void> recordPayment(
         .recordLedgerPayment(farm.id, side, partyId, amount: value, paidOn: isoDate(date), notes: note.isEmpty ? null : note);
   } on ApiException catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_errorText(e))));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.isNetwork ? 'Cần có mạng để ghi thu, trả công nợ.' : e.message)));
     }
     return;
   }

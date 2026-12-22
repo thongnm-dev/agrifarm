@@ -211,7 +211,7 @@ class IotSensor {
 
   /// "28%", "31,5°C", "Thô 2.310" (chưa hiệu chuẩn) hoặc "—".
   String get valueLabel {
-    if (lastValue != null) return '${formatSensorNumber(lastValue!)}$unit';
+    if (lastValue != null) return '${formatSensorNumber(lastValue!)}${unit == 'mm' ? '\u00A0mm' : unit}';
     if (lastRaw != null) return 'Thô ${formatSensorNumber(lastRaw!)}';
     return '—';
   }

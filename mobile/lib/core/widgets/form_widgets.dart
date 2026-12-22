@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import 'page_width.dart';
 
 /// Thanh nút lưu cố định ở đáy form (đặt vào `Scaffold.bottomNavigationBar`):
 /// người dùng không phải cuộn hết form mới thấy nút Lưu. Bàn phím mở thì thanh đi lên theo.
@@ -25,7 +26,7 @@ class FormActionBar extends StatelessWidget {
         child: SafeArea(
           top: false,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            padding: pagePadding(context, top: 10, bottom: 10),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -45,6 +46,20 @@ class FormActionBar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Nội dung cuộn với thanh nút lưu ghim ở đáy, cho màn mà nút chỉ có sau khi tải xong dữ liệu
+/// (khi đó không đặt được [FormActionBar] vào `bottomNavigationBar`). [action] = null: không có quyền sửa.
+class ScrollWithActionBar extends StatelessWidget {
+  const ScrollWithActionBar({super.key, required this.child, required this.action});
+  final Widget child;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) => Column(children: [
+    Expanded(child: child),
+    if (action != null) FormActionBar(children: [action!]),
+  ]);
 }
 
 /// Hỏi trước khi rời form đang nhập dở (nút Quay lại, vuốt ngược của hệ thống).
