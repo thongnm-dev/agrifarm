@@ -168,9 +168,6 @@ class SettingsScreen extends ConsumerWidget {
           SwitchListTile(
               secondary: const Icon(Icons.accessibility_new),
               title: const Text('Chế độ đơn giản'),
-              subtitle: const Text('Chữ to hơn, chỉ giữ việc cần làm, nhật ký vườn, tưới và nút Ghi nhận. '
-                  'Ẩn thu chi, báo cáo và kho. Chỉ áp dụng trên máy này.'),
-              isThreeLine: true,
               value: simple,
               onChanged: (v) => setSimpleMode(ref, v),
             ),
