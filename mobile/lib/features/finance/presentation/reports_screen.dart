@@ -8,6 +8,8 @@ import '../../../core/export/file_export.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
+import '../../guest/presentation/account_required.dart';
+import '../../guest/presentation/guest_providers.dart';
 import '../domain/finance.dart';
 import 'extended_report_screen.dart';
 import 'report_screen.dart';
@@ -84,13 +86,14 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> with SingleTicker
 
   @override
   Widget build(BuildContext context) {
+    final guest = ref.watch(isGuestProvider);
     final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
     return Scaffold(
       appBar: AppBar(
         title: const Text('Báo cáo'),
         actions: [
-          if (_tab.usesPeriod) IconButton(tooltip: 'Xuất Excel/PDF', icon: const Icon(Icons.ios_share), onPressed: _export),
-          if (_tab == ReportTab.seasons)
+          if (_tab.usesPeriod && !guest) IconButton(tooltip: 'Xuất Excel/PDF', icon: const Icon(Icons.ios_share), onPressed: _export),
+          if (_tab == ReportTab.seasons && !guest)
             TextButton(
               onPressed: () => context.push(_orchardId == null ? '/seasons' : '/seasons?orchard=$_orchardId'),
               child: const Text('Từng vụ'),
@@ -152,9 +155,13 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> with SingleTicker
                   period: _period,
                   onOrchardSelected: (id) => setState(() => _orchardId = id),
                 ),
-                ExtendedReportBody(orchardId: _orchardId, period: _period),
-                SeasonAnalyticsBody(orchardId: _orchardId),
-                TrendsBody(orchardId: _orchardId),
+                if (guest)
+                  for (final t in ReportTab.values.skip(1)) AccountRequiredView(feature: 'Báo cáo ${t.label.toLowerCase()}')
+                else ...[
+                  ExtendedReportBody(orchardId: _orchardId, period: _period),
+                  SeasonAnalyticsBody(orchardId: _orchardId),
+                  TrendsBody(orchardId: _orchardId),
+                ],
               ],
             ),
           ),

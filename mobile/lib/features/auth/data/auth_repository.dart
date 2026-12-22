@@ -9,6 +9,13 @@ class AuthRepository {
 
   Future<StoredSession?> currentSession() => _storage.read();
 
+  /// Bắt đầu dùng app không đăng nhập.
+  Future<StoredSession> startGuest() async {
+    const s = StoredSession.guest();
+    await _storage.write(s);
+    return s;
+  }
+
   Future<StoredSession> login(String phone, String password) async {
     final res = await _api.post('/auth/login',
         auth: false, body: {'phone': phone, 'password': password});
@@ -32,7 +39,7 @@ class AuthRepository {
 
   Future<void> logout() async {
     final s = await _storage.read();
-    if (s != null) {
+    if (s != null && !s.isGuest) {
       try {
         await _api.post('/auth/logout',
             auth: false, body: {'refresh_token': s.refreshToken});

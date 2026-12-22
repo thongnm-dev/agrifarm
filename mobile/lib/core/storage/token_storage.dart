@@ -9,13 +9,26 @@ class StoredSession {
     required this.userId,
     required this.fullName,
     required this.phone,
+    this.isGuest = false,
   });
+
+  /// Dùng app không đăng nhập: không có token, dữ liệu chỉ nằm trên máy.
+  const StoredSession.guest()
+      : accessToken = '',
+        refreshToken = '',
+        userId = guestUserId,
+        fullName = '',
+        phone = '',
+        isGuest = true;
+
+  static const guestUserId = 'guest';
 
   final String accessToken;
   final String refreshToken;
   final String userId;
   final String fullName;
   final String phone;
+  final bool isGuest;
 
   StoredSession copyWith({String? accessToken, String? refreshToken}) =>
       StoredSession(
@@ -24,6 +37,7 @@ class StoredSession {
         userId: userId,
         fullName: fullName,
         phone: phone,
+        isGuest: isGuest,
       );
 
   Map<String, dynamic> toJson() => {
@@ -32,6 +46,7 @@ class StoredSession {
         'user_id': userId,
         'full_name': fullName,
         'phone': phone,
+        if (isGuest) 'guest': true,
       };
 
   factory StoredSession.fromJson(Map<String, dynamic> j) => StoredSession(
@@ -40,6 +55,7 @@ class StoredSession {
         userId: j['user_id'] as String,
         fullName: j['full_name'] as String,
         phone: j['phone'] as String,
+        isGuest: j['guest'] == true,
       );
 }
 

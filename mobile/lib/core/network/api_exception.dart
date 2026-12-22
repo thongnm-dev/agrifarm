@@ -10,6 +10,16 @@ class ApiException implements Exception {
   final Object? details;
 
   bool get isNetwork => code == 'NETWORK';
+
+  /// Đang dùng app không đăng nhập và tính năng này chỉ có trên máy chủ.
+  bool get isGuest => code == guestCode;
+
+  /// Không hỏi được máy chủ: dùng bản lưu trên máy nếu có.
+  bool get useLocal => isNetwork || isGuest;
+
+  static const guestCode = 'GUEST';
+  static const accountRequired =
+      ApiException(guestCode, 'Tính năng này cần tài khoản. Vào Cài đặt để đăng ký hoặc đăng nhập.');
   bool get isConflict => statusCode == 409;
 
   factory ApiException.fromDio(DioException e) {

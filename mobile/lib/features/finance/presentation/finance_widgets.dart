@@ -1,3 +1,4 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -5,6 +6,7 @@ import '../../../app/theme.dart';
 import '../../../core/database/app_database.dart' as db;
 import '../../../core/sync/sync_state.dart';
 import '../../../core/util/formatters.dart';
+import '../../guest/presentation/guest_providers.dart';
 import '../../orchard/presentation/orchard_card.dart';
 import '../domain/finance.dart';
 import '../../../core/widgets/app_tile.dart';
@@ -16,16 +18,18 @@ const expenseColor = Color(0xFFE8833A);
 const revenueColor = AppColors.primary;
 
 /// Ghi chú khi đang xem bản lưu trên máy (mất mạng).
-class StaleNote extends StatelessWidget {
+class StaleNote extends ConsumerWidget {
   const StaleNote({super.key, required this.fetchedAt, required this.stale});
   final DateTime fetchedAt;
   final bool stale;
 
   @override
-  Widget build(BuildContext context) => Text(
+  Widget build(BuildContext context, WidgetRef ref) => Text(
     stale
         ? 'Đang offline · số liệu cập nhật lúc ${DateFormat('HH:mm dd/MM').format(fetchedAt)}'
-        : 'Chỉ gồm bản ghi đã xác nhận và đã đồng bộ',
+        : ref.watch(isGuestProvider)
+            ? 'Chỉ gồm bản ghi đã xác nhận trên máy này'
+            : 'Chỉ gồm bản ghi đã xác nhận và đã đồng bộ',
     style: TextStyle(color: stale ? AppColors.warning : AppColors.textSecondary, fontSize: 12),
   );
 }

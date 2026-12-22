@@ -10,6 +10,7 @@ import '../../activity/presentation/product_picker.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../finance/domain/finance.dart';
+import '../../guest/presentation/guest_providers.dart';
 import '../../shared_providers.dart';
 import '../data/inventory_repository.dart';
 import 'warehouse_screens.dart';
@@ -35,6 +36,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
   @override
   Widget build(BuildContext context) {
     final role = ref.watch(currentFarmProvider).role;
+    final guest = ref.watch(isGuestProvider);
     final whs = (ref.watch(warehousesProvider).value ?? const []).where((w) => w['archived'] != true).toList();
     final products = ref.watch(productsProvider).value ?? const <ProductInfo>[];
     final sorted = [...products.where((p) => p.stockQty < 0), ...products.where((p) => p.stockQty >= 0)];
@@ -53,6 +55,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                 value: () => showNewProductDialog(context, ref),
                 child: const ListTile(leading: Icon(Icons.add_box_outlined), title: Text('Thêm sản phẩm')),
               ),
+              if (!guest)
               PopupMenuItem(
                 value: () => context.push('/stock/lots'),
                 child: const ListTile(leading: Icon(Icons.event_busy_outlined), title: Text('Lô và hạn dùng')),
@@ -67,7 +70,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                   value: () => context.push('/purchases'),
                   child: const ListTile(leading: Icon(Icons.inventory_outlined), title: Text('Phiếu nhập kho')),
                 ),
-              if (canSeeMoney(role))
+              if (canSeeMoney(role) && !guest)
                 PopupMenuItem(
                   value: () => context.push('/purchase-orders'),
                   child: const ListTile(leading: Icon(Icons.receipt_long_outlined), title: Text('Đơn đặt hàng')),
@@ -138,7 +141,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                             style: TextStyle(color: p.stockQty < 0 ? AppColors.error : AppColors.textPrimary),
                           ),
                           if (p.avgCost > 0) Text('Giá bình quân ${formatVnd(p.avgCost)}/${unitLabel(p.baseUnitCode)}'),
-                          if (p.pendingSync)
+                          if (p.pendingSync && !guest)
                             const Text('Chờ đồng bộ', style: TextStyle(color: AppColors.warning, fontSize: 12)),
                         ],
                       ),

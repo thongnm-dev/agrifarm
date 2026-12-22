@@ -59,10 +59,12 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
             child: CircleAvatar(
               radius: 18,
               backgroundColor: AppColors.primary,
-              child: Text(
-                nameInitial(name),
-                style: const TextStyle(color: Colors.white),
-              ),
+              child: auth is SignedIn && auth.isGuest
+                  ? const Icon(Icons.person_outline, color: Colors.white, size: 22)
+                  : Text(
+                      nameInitial(name),
+                      style: const TextStyle(color: Colors.white),
+                    ),
             ),
           ),
         ),

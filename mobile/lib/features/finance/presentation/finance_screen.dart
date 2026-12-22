@@ -7,6 +7,7 @@ import '../../../core/sync/sync_actions.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../guest/presentation/guest_providers.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../data/finance_repository.dart';
@@ -42,6 +43,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
         message: 'Vai trò công nhân không xem được số tiền. Hãy liên hệ chủ vườn.',
       );
     }
+    final guest = ref.watch(isGuestProvider);
     final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
     final key = (orchardId: _orchardId, period: _period.code);
     final summary = ref.watch(financeSummaryProvider(key));
@@ -106,10 +108,11 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                 AppTile(
                   leading: const Icon(Icons.bar_chart),
                   title: const Text('Báo cáo'),
-                  subtitle: const Text('Tổng hợp, chi tiết, so sánh mùa vụ, xu hướng'),
+                  subtitle: Text(guest ? 'Chi phí, doanh thu, lợi nhuận' : 'Tổng hợp, chi tiết, so sánh mùa vụ, xu hướng'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push(Uri(path: '/reports', queryParameters: {'orchard': ?_orchardId}).toString()),
                 ),
+                if (!guest)
                 AppTile(
                   leading: const Icon(Icons.account_balance_wallet_outlined),
                   title: const Text('Công nợ'),
@@ -117,6 +120,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/ledgers'),
                 ),
+                if (!guest)
                 AppTile(
                   leading: const Icon(Icons.auto_awesome_outlined),
                   title: const Text('Trợ lý rà soát dữ liệu'),

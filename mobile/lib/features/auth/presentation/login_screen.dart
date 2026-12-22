@@ -3,6 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/providers.dart';
+import '../../guest/data/local_farm.dart';
+import '../../guest/presentation/account_required.dart';
 import '../domain/auth_state.dart';
 import 'auth_controller.dart';
 
@@ -31,6 +34,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
+    final auth = ref.read(authControllerProvider).value;
+    final wasGuest = auth is SignedIn && auth.isGuest;
     setState(() {
       _busy = true;
       _error = null;
@@ -39,18 +44,51 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       await ref
           .read(authControllerProvider.notifier)
           .login(_phone.text, _password.text);
+      // Đăng nhập khi đang dùng không tài khoản: màn này được mở chồng lên app nên tự quay về Tổng quan.
+      if (mounted && wasGuest) context.go('/');
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
+  Future<void> _continueAsGuest() async {
+    // Phiên hết hạn: trên máy còn dữ liệu của tài khoản trước, có thể có bản chưa đồng bộ.
+    final leftover = await ref.read(databaseProvider).hasAccountData();
+    if (!mounted) return;
+    if (leftover) {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Xóa dữ liệu của tài khoản trước?'),
+          content: const Text(
+            'Trên máy còn dữ liệu của tài khoản đã đăng nhập trước đây, có thể có bản ghi chưa đồng bộ. '
+            'Đăng nhập lại tài khoản đó để giữ dữ liệu. Nếu dùng không đăng nhập, dữ liệu này sẽ bị xóa khỏi máy.',
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Quay lại')),
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Xóa và tiếp tục', style: TextStyle(color: AppColors.error)),
+            ),
+          ],
+        ),
+      );
+      if (ok != true) return;
+    }
+    await ref.read(authControllerProvider.notifier).continueAsGuest(discardAccountData: leftover);
+    // Router cho khách ở lại màn đăng nhập (để chuyển dữ liệu lên tài khoản) nên phải tự rời đi.
+    if (mounted) context.go('/');
+  }
+
   @override
   Widget build(BuildContext context) {
-    final signedOut = ref.watch(authControllerProvider).value;
-    final reason = signedOut is SignedOut ? signedOut.reason : null;
+    final auth = ref.watch(authControllerProvider).value;
+    final reason = auth is SignedOut ? auth.reason : null;
+    final guest = auth is SignedIn && auth.isGuest;
     return Scaffold(
+      appBar: guest ? AppBar() : null,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -72,6 +110,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: TextStyle(color: AppColors.textSecondary)),
                   const SizedBox(height: 32),
                   if (reason != null) _Banner(reason),
+                  if (guest && auth.farm != null) KeepLocalDataNote(farmName: auth.farm!.name),
                   TextFormField(
                     controller: _phone,
                     keyboardType: TextInputType.phone,
@@ -127,6 +166,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     onPressed: () => context.push('/register'),
                     child: const Text('Chưa có tài khoản? Đăng ký'),
                   ),
+                  if (!guest) ...[
+                    const Divider(height: 32),
+                    OutlinedButton(
+                      onPressed: _busy ? null : _continueAsGuest,
+                      child: const Text('Dùng không cần đăng nhập'),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'Không cần mạng. Dữ liệu chỉ lưu trên máy này, sau này đăng ký vẫn giữ được.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                    ),
+                  ],
                 ],
               ),
             ),

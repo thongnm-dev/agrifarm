@@ -10,6 +10,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/record_sheet.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
+import '../../guest/presentation/guest_providers.dart';
 import '../../shared_providers.dart';
 import 'warehouse_screens.dart' show apiErrorText;
 
@@ -86,6 +87,7 @@ class _PurchasesScreenState extends ConsumerState<PurchasesScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
                     children: [
                       for (final p in rows) _PurchaseTile(purchase: p),
+                      if (!ref.watch(isGuestProvider))
                       const Padding(
                         padding: EdgeInsets.only(top: 8),
                         child: Text(

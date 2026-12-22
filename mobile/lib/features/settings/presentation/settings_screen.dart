@@ -10,6 +10,7 @@ import '../../auth/domain/auth_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../farm/domain/farm.dart';
 import '../../finance/domain/finance.dart';
+import '../../guest/presentation/account_required.dart';
 import '../../members/presentation/invitations_card.dart';
 import '../data/simple_mode.dart';
 import '../../../app/theme.dart';
@@ -35,6 +36,28 @@ class SettingsScreen extends ConsumerWidget {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Đăng xuất')),
+        ],
+      ),
+    );
+    if (ok == true) await ref.read(authControllerProvider.notifier).logout();
+  }
+
+  /// Thoát chế độ không đăng nhập: dữ liệu không có ở đâu khác nên hỏi rõ trước khi xóa.
+  Future<void> _deleteGuestData(BuildContext context, WidgetRef ref) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xóa hết dữ liệu trên máy?'),
+        content: const Text(
+          'Vườn, nhật ký, thu chi, kho đã ghi chỉ có trên máy này. Xóa rồi không lấy lại được.\n\n'
+          'Muốn giữ dữ liệu, hãy đăng ký hoặc đăng nhập để chuyển vào tài khoản.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Giữ lại')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Xóa hết', style: TextStyle(color: AppColors.error)),
+          ),
         ],
       ),
     );
@@ -79,6 +102,7 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider).value;
     final user = auth is SignedIn ? auth : null;
+    final guest = user?.isGuest ?? false;
     final farm = ref.watch(currentFarmProvider);
     final manage = canConfirm(farm.role);
     final simple = ref.watch(simpleModeProvider).value ?? false;
@@ -86,6 +110,31 @@ class SettingsScreen extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
         const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: InvitationsCard()),
+        if (guest)
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 16),
+            child: SoftCard(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  IconBadge(Icons.phone_android),
+                  SizedBox(width: 14),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text('Đang dùng không đăng nhập', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      SizedBox(height: 2),
+                      Text(
+                        'Dữ liệu chỉ lưu trên máy này. Đăng ký để không mất khi đổi máy; mọi thứ đã ghi được giữ nguyên.',
+                        style: TextStyle(color: AppColors.textSecondary),
+                      ),
+                    ]),
+                  ),
+                ]),
+                SizedBox(height: 14),
+                AccountButtons(),
+              ]),
+            ),
+          )
+        else
         // Thẻ hồ sơ đầu màn (mockup): ảnh đại diện chữ cái đầu, họ tên, số điện thoại.
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -131,31 +180,33 @@ class SettingsScreen extends ConsumerWidget {
         _Row(
           leading: const Icon(Icons.home_work_outlined),
           title: Text(farm.name),
-          subtitle: Text('Vai trò của bạn: ${roleLabels[farm.role] ?? farm.role}'),
-          trailing: const Icon(Icons.swap_horiz),
-          onTap: () => _switchFarm(context, ref, farm),
+          subtitle: guest ? null : Text('Vai trò của bạn: ${roleLabels[farm.role] ?? farm.role}'),
+          trailing: guest ? null : const Icon(Icons.swap_horiz),
+          onTap: guest ? null : () => _switchFarm(context, ref, farm),
         ),
+        // Các mục dưới đây cần tài khoản: ẩn khi không đăng nhập để không dẫn người dùng vào ngõ cụt.
+        if (!guest)
         _Row(
           leading: const Icon(Icons.group_outlined),
           title: const Text('Thành viên và phân quyền'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/settings/members'),
         ),
-        if (!simple)
+        if (!simple && !guest)
         _Row(
           leading: const Icon(Icons.description_outlined),
           title: const Text('Xuất nhật ký canh tác'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/settings/diary-export'),
         ),
-        if (canSeeMoney(farm.role) && !simple)
+        if (canSeeMoney(farm.role) && !simple && !guest)
           _Row(
             leading: const Icon(Icons.pie_chart_outline),
             title: const Text('Cách phân bổ chi phí chung'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/settings/allocation'),
           ),
-        if (canManageFarm(farm.role) && !simple)
+        if (canManageFarm(farm.role) && !simple && !guest)
           _Row(
             leading: const Icon(Icons.merge_type),
             title: const Text('Gộp sản phẩm trùng'),
@@ -172,12 +223,14 @@ class SettingsScreen extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/stock'),
         ),
+        if (!guest)
         _Row(
           leading: const Icon(Icons.warehouse_outlined),
           title: const Text('Danh sách kho'),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/warehouses'),
         ),
+        if (!guest)
         _Row(
           leading: const Icon(Icons.event_busy_outlined),
           title: const Text('Lô và hạn dùng'),
@@ -191,7 +244,7 @@ class SettingsScreen extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/purchases'),
         ),
-        if (manage)
+        if (manage && !guest)
         _Row(
           leading: const Icon(Icons.receipt_long_outlined),
           title: const Text('Đơn đặt hàng'),
@@ -216,6 +269,13 @@ class SettingsScreen extends ConsumerWidget {
         ],
         const _Header('Ứng dụng'),
         _Group(children: [
+        if (guest)
+          _Row(
+            leading: const Icon(Icons.delete_outline),
+            title: const Text('Xóa dữ liệu trên máy và thoát'),
+            onTap: () => _deleteGuestData(context, ref),
+          )
+        else ...[
         _Row(
           leading: const Icon(Icons.sync),
           title: const Text('Trạng thái đồng bộ'),
@@ -223,6 +283,7 @@ class SettingsScreen extends ConsumerWidget {
           onTap: () => context.push('/sync'),
         ),
         _Row(leading: const Icon(Icons.logout), title: const Text('Đăng xuất'), onTap: () => _logout(context, ref)),
+        ],
         ]),
         const Padding(
           padding: EdgeInsets.all(16),
