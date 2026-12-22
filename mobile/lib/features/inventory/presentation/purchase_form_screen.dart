@@ -16,6 +16,8 @@ import '../../shared_providers.dart';
 import '../data/purchase_repository.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/one_line_label.dart';
+import '../../../core/widgets/controller_scope.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// WF-24 Nhập kho: mua mới hoặc tồn đầu kỳ. Tiền mua không tính vào Tổng chi (ADR-017).
 class PurchaseFormScreen extends ConsumerStatefulWidget {
@@ -39,9 +41,13 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
   Future<void> _addLine() async {
     final p = await pickProduct(context);
     if (p == null || !mounted) return;
-    final allUnits = ref.read(unitsProvider).value ?? const [];
+    final allUnits = await loadUnits(ref);
+    if (!mounted) return;
     final units = unitsForProduct(p, allUnits);
-    if (units.isEmpty) return;
+    if (units.isEmpty) {
+      showSnack(context, unitsMissingText);
+      return;
+    }
     var unit = units.firstWhere((u) => u.id == p.baseUnitId, orElse: () => units.first);
     final qty = TextEditingController();
     final price = TextEditingController();
@@ -51,8 +57,9 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
     String? priceError;
     final ok = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
+      builder: (ctx) => ControllerScope(controllers: [qty, price, lot], child: StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
+          scrollable: true,
           title: Text(p.name),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -89,8 +96,9 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
               const SizedBox(height: 12),
               TextField(
                 controller: lot,
-                decoration: const InputDecoration(labelText: 'Mã lô (không bắt buộc)'),
+                decoration: const InputDecoration(labelText: 'Mã lô (tùy chọn)'),
               ),
+              const SizedBox(height: 12),
               InkWell(
                 onTap: () async {
                   final d = await showDatePicker(
@@ -103,7 +111,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
                   if (d != null) setLocal(() => expires = d);
                 },
                 child: InputDecorator(
-                  decoration: const InputDecoration(labelText: 'Hạn dùng (không bắt buộc)', suffixIcon: Icon(Icons.event)),
+                  decoration: const InputDecoration(labelText: 'Hạn dùng (tùy chọn)', suffixIcon: Icon(Icons.event)),
                   child: Text(expires == null ? 'Không ghi' : DateFormat('dd/MM/yyyy').format(expires!)),
                 ),
               ),
@@ -118,7 +126,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
                 final q = parseDecimalInput(qty.text);
                 final pr = double.tryParse(price.text.replaceAll('.', '').replaceAll(',', '').trim());
                 setLocal(() {
-                  qtyError = q == null || double.parse(q) <= 0 ? 'Nhập số lượng lớn hơn 0' : null;
+                  qtyError = q == null || double.parse(q) <= 0 ? 'Cần nhập' : null;
                   priceError = pr == null ? 'Nhập đơn giá (nhập 0 nếu được tặng)' : null;
                 });
                 if (qtyError == null && priceError == null) Navigator.pop(ctx, true);
@@ -127,7 +135,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
     final q = parseDecimalInput(qty.text);
     final pr = double.tryParse(price.text.replaceAll('.', '').replaceAll(',', '').trim());
@@ -191,7 +199,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
       child: Scaffold(
       appBar: AppBar(title: const Text('Nhập kho vật tư')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context),
         children: [
           SegmentedButton<bool>(
             showSelectedIcon: false,

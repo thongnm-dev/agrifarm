@@ -14,6 +14,8 @@ import 'charts.dart' show axisLabel;
 import 'finance_widgets.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/one_line_label.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// "48.000.000" → "48 tr", "566.666" → "0,6 tr"; dưới 100 nghìn giữ nguyên.
 /// Từ 100 nghìn đã đổi sang "tr" để các dòng cạnh nhau (vd. lợi nhuận/ha các vườn) cùng một đơn vị.
@@ -47,8 +49,14 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
     // Dòng tiền do máy chủ tính (theo ngày thanh toán, công nợ).
     final cashLocked = _cash && ref.watch(isGuestProvider);
     final report = _cash ? ref.watch(cashFlowProvider(key)) : ref.watch(financeReportProvider(key));
+    Widget failed(Object? e) => LoadError(
+      what: 'báo cáo',
+      error: e,
+      onRetry: () => _cash ? ref.refresh(cashFlowProvider(key).future) : ref.refresh(financeReportProvider(key).future),
+      compact: true,
+    );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: pagePadding(context, top: 8, bottom: 32),
       children: [
         SegmentedButton<bool>(
           showSelectedIcon: false,
@@ -65,9 +73,9 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
         else
         ...report.when(
           loading: () => [const Center(child: CircularProgressIndicator())],
-          error: (e, _) => [Text('$e')],
+          error: (e, _) => [failed(e)],
           data: (c) => c == null
-              ? [const Text('Chưa có số liệu. Hãy kết nối mạng để tải báo cáo.')]
+              ? [failed(null)]
               : _cash
               ? _cashBody(context, c.value, c)
               : _body(context, c.value, c),
@@ -90,7 +98,7 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
           children: [
             _Tile('Doanh thu', s.revenue, revenueColor, Icons.savings_outlined, AppColors.greenSoft),
             const SizedBox(width: 8),
-            _Tile('Chi phí', s.expense, expenseColor, Icons.account_balance_wallet_outlined, AppColors.redSoft),
+            _Tile('Chi phí', s.expense, AppColors.costText, Icons.account_balance_wallet_outlined, AppColors.redSoft),
             const SizedBox(width: 8),
             _Tile('Lợi nhuận', s.profit, s.profit < 0 ? AppColors.error : AppColors.primaryDark, Icons.trending_up, AppColors.greenSoft),
           ],
@@ -179,7 +187,7 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
           contentPadding: EdgeInsets.zero,
           title: Text('Mua vật tư nhập kho ${formatVnd(s.stockPurchase!)}'),
           subtitle: const Text('Không tính vào chi phí. Chi phí vật tư ghi nhận khi xuất dùng.'),
-          trailing: const Text('Kho >', style: TextStyle(color: AppColors.primary)),
+          trailing: const ToStockLabel(),
           onTap: () => context.push('/stock'),
         ),
       ],
@@ -209,7 +217,7 @@ extension on _FinanceReportBodyState {
           children: [
             _Tile('Thực thu', money(r['in_vnd']), revenueColor, Icons.south_west, AppColors.greenSoft),
             const SizedBox(width: 8),
-            _Tile('Thực chi', money(r['out_vnd']), expenseColor, Icons.north_east, AppColors.redSoft),
+            _Tile('Thực chi', money(r['out_vnd']), AppColors.costText, Icons.north_east, AppColors.redSoft),
             const SizedBox(width: 8),
             _Tile('Chênh lệch', money(r['net_vnd']), AppColors.primaryDark, Icons.balance, AppColors.greenSoft),
           ],

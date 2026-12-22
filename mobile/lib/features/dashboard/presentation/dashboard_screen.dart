@@ -27,6 +27,9 @@ import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
 import '../../../core/widgets/soft_widgets.dart';
 import '../../auth/domain/auth_state.dart';
+import '../../../core/widgets/page_width.dart';
+import '../../finance/presentation/ledger_sheet.dart';
+import '../../../core/widgets/load_error.dart';
 
 /// Phạm vi đang xem trên Tổng quan: null = Tất cả vườn. Nhớ trong phiên làm việc.
 final dashboardScopeProvider = NotifierProvider<_Scope, String?>(_Scope.new);
@@ -107,7 +110,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         if (scope != null) ref.invalidate(orchardWeatherProvider(scope));
       },
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+        padding: pagePadding(context, top: 8, bottom: 96),
         children: [
           _Greeting(
             name: ref.watch(authControllerProvider).value is SignedIn
@@ -222,12 +225,11 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               onTap: () => context.push('/activities'),
             ),
           if (withMoney && data == null && !dash.isLoading)
-            const Card(
-              child: ListTile(
-                leading: Icon(Icons.cloud_off),
-                title: Text('Chưa có số liệu thu chi'),
-                subtitle: Text('Kết nối mạng để tải tổng thu chi mùa vụ.'),
-              ),
+            LoadError(
+              what: 'số liệu thu chi',
+              error: dash.error,
+              onRetry: () => ref.refresh(dashboardDataProvider((orchardId: scope, chart: _chart)).future),
+              compact: true,
             ),
           const SectionHeader('Giai đoạn hiện tại'),
           // Vườn chưa ghi giai đoạn gom thành một dòng nhắc: trước đây mỗi vườn một dòng
@@ -343,12 +345,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 }
 
 /// Dòng hoạt động gần đây từ server: hoạt động (chi phí đã ghi nhận), phiếu bán (+), khoản thu/chi.
-class _RecentTile extends StatelessWidget {
+class _RecentTile extends ConsumerWidget {
   const _RecentTile({required this.item});
   final Map<String, dynamic> item;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final type = item['type'] as String;
     final isIn = item['direction'] == 'IN';
     final amount = item['amount_vnd'] == null ? null : money(item['amount_vnd']);
@@ -357,6 +359,14 @@ class _RecentTile extends StatelessWidget {
       'sale' => Icons.storefront,
       _ => isIn ? Icons.south_west : Icons.north_east,
     };
+    final amountText = amount == null
+        ? null
+        : Text(
+            '${isIn ? '+' : '-'}${formatVnd(amount)}',
+            style: TextStyle(fontWeight: FontWeight.w700, color: isIn ? revenueColor : AppColors.textPrimary),
+          );
+    // Chữ lớn: số tiền xuống dòng dưới, để bên phải thì tên việc chỉ còn "Phu…".
+    final large = isLargeText(context);
     return AppTile(
       contentPadding: EdgeInsets.zero,
       leading: CircleAvatar(
@@ -364,19 +374,36 @@ class _RecentTile extends StatelessWidget {
         child: Icon(icon, color: AppColors.primary),
       ),
       title: Text(item['title'] as String, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        [if (item['orchards'] != null) item['orchards'] as String, formatDate(item['date'] as String)].join(' · '),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: amount == null
-          ? null
-          : Text(
-              '${isIn ? '+' : '-'}${formatVnd(amount)}',
-              style: TextStyle(fontWeight: FontWeight.w700, color: isIn ? revenueColor : AppColors.textPrimary),
-            ),
-      onTap: type == 'sale' ? () => context.push('/sales/${item['id']}') : null,
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(
+          // Ngày đứng trước để tên vườn dài bị cắt thì vẫn đọc được ngày.
+          [formatListDate(item['date'] as String), if (item['orchards'] != null) item['orchards'] as String].join(' · '),
+          maxLines: large ? 2 : 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        if (large) ?amountText,
+      ]),
+      trailing: large ? null : amountText,
+      onTap: () => _open(context, ref, type, item['id'] as String),
     );
+  }
+
+  /// Mở đúng bảng chi tiết như ở màn danh sách. Bản ghi do máy khác ghi và chưa kịp đồng bộ về thì
+  /// mở danh sách chứa nó.
+  Future<void> _open(BuildContext context, WidgetRef ref, String type, String id) async {
+    if (type == 'sale') {
+      context.push('/sales/$id');
+      return;
+    }
+    if (type == 'activity') {
+      final entry = await ref.read(activityRepositoryProvider).findById(id);
+      if (!context.mounted) return;
+      entry == null ? context.push('/activities') : showActivitySheet(context, ref, entry);
+      return;
+    }
+    final record = await ref.read(financeRepositoryProvider).watchOne(id).first;
+    if (!context.mounted) return;
+    record == null ? context.go('/finance') : openLedgerRecord(context, ref, record);
   }
 }
 

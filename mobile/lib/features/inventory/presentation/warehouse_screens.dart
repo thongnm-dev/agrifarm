@@ -15,6 +15,9 @@ import '../data/inventory_repository.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
+import '../../../core/widgets/controller_scope.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 String apiErrorText(Object e) => e is ApiException
     ? (e.isNetwork ? 'Cần kết nối mạng để thực hiện thao tác này.' : e.message)
@@ -42,9 +45,9 @@ class WarehousesScreen extends ConsumerWidget {
           : null,
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(apiErrorText(e))),
+        error: (e, _) => LoadError(what: 'danh sách kho', error: e, onRetry: () => ref.refresh(warehousesProvider.future)),
         data: (list) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+          padding: pagePadding(context, top: 8, bottom: 96),
           children: [
             const Text(
               'Vật tư dùng cho vườn có kho riêng được trừ ở kho của vườn, các vườn khác trừ ở kho chung.',
@@ -83,8 +86,9 @@ Future<void> editWarehouse(BuildContext context, WidgetRef ref, {Map<String, dyn
   final isDefault = warehouse?['is_default'] == true;
   final ok = await showDialog<bool>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
+    builder: (ctx) => ControllerScope(controllers: [name], child: StatefulBuilder(
       builder: (ctx, setLocal) => AlertDialog(
+        scrollable: true,
         title: Text(warehouse == null ? 'Thêm kho' : 'Sửa kho'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -126,10 +130,9 @@ Future<void> editWarehouse(BuildContext context, WidgetRef ref, {Map<String, dyn
           ),
         ],
       ),
-    ),
+    )),
   );
   final text = name.text;
-  name.dispose();
   if (ok != true || text.trim().isEmpty || !context.mounted) return;
   try {
     await ref
@@ -181,7 +184,7 @@ class _LotsScreenState extends ConsumerState<LotsScreen> {
           Padding(
             padding: const EdgeInsets.only(top: 8),
             child: ChipScrollRow(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: pagePadding(context, top: 0, bottom: 0),
               children: [
                 ChoiceChip(label: const Text('Tất cả lô'), selected: !_expiring, onSelected: (_) => setState(() => _expiring = false)),
                 ChoiceChip(
@@ -195,14 +198,14 @@ class _LotsScreenState extends ConsumerState<LotsScreen> {
           Expanded(
             child: async.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text(apiErrorText(e))),
+              error: (e, _) => LoadError(what: 'lô hàng', error: e, onRetry: () => ref.refresh(lotsProvider(key).future)),
               data: (lots) => lots.isEmpty
                   ? const EmptyState(
                       icon: Icons.event_available_outlined,
                       title: 'Chưa có lô nào còn hàng',
                       message: 'Khi nhập kho, ghi mã lô và hạn dùng để app nhắc vật tư sắp hết hạn.',
                     )
-                  : ListView(padding: const EdgeInsets.all(16), children: [for (final l in lots) LotTile(lot: l)]),
+                  : ListView(padding: pagePadding(context), children: [for (final l in lots) LotTile(lot: l)]),
             ),
           ),
         ],
@@ -245,7 +248,7 @@ class LotTile extends StatelessWidget {
             ),
             Text(
               expiryLabel(days),
-              style: TextStyle(fontSize: 12, color: expired ? AppColors.error : (soon ? AppColors.warning : AppColors.textSecondary)),
+              style: TextStyle(fontSize: 12, color: expired ? AppColors.error : (soon ? AppColors.warningText : AppColors.textSecondary)),
             ),
           ],
         ),
@@ -292,7 +295,7 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
   var loaded = false;
   final ok = await showDialog<bool>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
+    builder: (ctx) => ControllerScope(controllers: [qty, notes], child: StatefulBuilder(
       builder: (ctx, setLocal) {
         if (!loaded) {
           loaded = true;
@@ -301,6 +304,7 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
         return AlertDialog(
           title: Text('Chuyển kho: ${product.name}'),
           content: SingleChildScrollView(
+            padding: const EdgeInsets.only(top: 8),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -385,12 +389,10 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
           ],
         );
       },
-    ),
+    )),
   );
   final q = double.tryParse(parseDecimalInput(qty.text) ?? '');
   final note = notes.text.trim();
-  qty.dispose();
-  notes.dispose();
   if (ok != true || !context.mounted) return;
   if (q == null || q <= 0) {
     showSnack(context, 'Vui lòng nhập số lượng lớn hơn 0');

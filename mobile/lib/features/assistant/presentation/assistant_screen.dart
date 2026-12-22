@@ -9,6 +9,8 @@ import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import 'assistant_providers.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 const _muted = TextStyle(color: AppColors.textSecondary, fontSize: 12);
 
@@ -121,7 +123,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ref.invalidate(assistantHistoryProvider);
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: pagePadding(context, top: 8, bottom: 32),
           children: [
             DropdownButtonFormField<String?>(
                   isExpanded: true,
@@ -139,7 +141,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             const SizedBox(height: 4),
             ...checks.when(
               loading: () => [const LinearProgressIndicator()],
-              error: (e, _) => [Text('$e', style: const TextStyle(color: AppColors.error))],
+              error: (e, _) => [LoadError(what: 'kết quả kiểm tra', error: e, onRetry: () => ref.refresh(dataChecksProvider(_orchardId).future), compact: true)],
               data: (items) => items.isEmpty
                   ? [const Text('Không thấy vấn đề nào. Dữ liệu đầy đủ để phân tích.')]
                   : [for (final f in items) _FindingCard(finding: f)],
@@ -149,7 +151,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             const SizedBox(height: 4),
             ...status.when(
               loading: () => [const LinearProgressIndicator()],
-              error: (e, _) => [Text('$e', style: const TextStyle(color: AppColors.error))],
+              error: (e, _) => [LoadError(what: 'trạng thái trợ lý', error: e, onRetry: () => ref.refresh(assistantStatusProvider.future), compact: true)],
               data: (s) => _askSection(context, s, isOwner),
             ),
             if (_answer != null) ...[const SizedBox(height: 12), _AnswerCard(conv: _answer!)],

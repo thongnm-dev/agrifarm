@@ -17,6 +17,7 @@ import '../../shared_providers.dart';
 import '../domain/finance.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/one_line_label.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// Đọc số tiền người dùng gõ ("1.200.000", "1200000") về số nguyên VND.
 double? parseVndInput(String raw) {
@@ -151,7 +152,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       body: _editLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: pagePadding(context, top: 8, bottom: 24),
         children: [
           SegmentedButton<String>(
             segments: const [
@@ -190,7 +191,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               padding: EdgeInsets.only(top: 6),
               child: Text(
                 'Nếu đã có phiếu bán cho lần bán này, đừng ghi thêm ở đây để tránh tính doanh thu hai lần.',
-                style: TextStyle(color: AppColors.warning, fontSize: 12),
+                style: TextStyle(color: AppColors.warningText, fontSize: 12),
               ),
             ),
           const SizedBox(height: 12),
@@ -210,7 +211,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                   if (d != null) setState(() => _paid = d);
                 },
                 icon: const Icon(Icons.event_available),
-                label: const Text('Trả tiền vào ngày khác?'),
+                label: Text(_kind == 'EXPENSE' ? 'Trả tiền vào ngày khác?' : 'Nhận tiền vào ngày khác?'),
               ),
             )
           else ...[
@@ -222,9 +223,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               },
               child: InputDecorator(
                 decoration: InputDecoration(
-                  labelText: 'Ngày trả tiền',
+                  labelText: _kind == 'EXPENSE' ? 'Ngày trả tiền' : 'Ngày nhận tiền',
                   suffixIcon: IconButton(
-                    tooltip: 'Trả cùng ngày',
+                    tooltip: _kind == 'EXPENSE' ? 'Trả cùng ngày' : 'Nhận cùng ngày',
                     icon: const Icon(Icons.close),
                     onPressed: () => setState(() => _paid = null),
                   ),

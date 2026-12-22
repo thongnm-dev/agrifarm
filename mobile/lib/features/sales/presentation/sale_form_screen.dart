@@ -18,6 +18,8 @@ import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/one_line_label.dart';
+import '../../../core/widgets/controller_scope.dart';
+import '../../../core/widgets/page_width.dart';
 
 final buyersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
   final farm = ref.watch(currentFarmProvider);
@@ -92,7 +94,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (ctx) => Padding(
+      builder: (ctx) => ControllerScope(controllers: [nameCtrl], child: Padding(
         padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
         child: ListView(
           shrinkWrap: true,
@@ -128,9 +130,8 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
             ),
           ],
         ),
-      ),
+      )),
     );
-    nameCtrl.dispose();
     if (picked != null) setState(() => _buyer = picked);
   }
 
@@ -194,7 +195,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
       child: Scaffold(
       appBar: AppBar(title: const Text('Phiếu bán')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: pagePadding(context, top: 8, bottom: 24),
         children: [
           AppTile(
             contentPadding: EdgeInsets.zero,

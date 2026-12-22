@@ -9,6 +9,9 @@ import 'finance_providers.dart';
 import 'finance_widgets.dart';
 import 'report_screen.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/page_width.dart';
 
 String _dateRange(Map<String, dynamic> s) {
   final end = s['end_date'] as String?;
@@ -41,13 +44,21 @@ class SeasonListScreen extends ConsumerWidget {
       ),
       body: data.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => LoadError(what: 'báo cáo mùa vụ', error: e, onRetry: () => ref.refresh(seasonsProvider(orchardId).future)),
         data: (c) {
-          if (c == null) return const Center(child: Text('Chưa có số liệu. Hãy kết nối mạng để tải báo cáo.'));
+          if (c == null) {
+            return LoadError(what: 'báo cáo mùa vụ', error: null, onRetry: () => ref.refresh(seasonsProvider(orchardId).future));
+          }
           final items = (c.value['items'] as List? ?? []).cast<Map<String, dynamic>>();
-          if (items.isEmpty) return const Center(child: Text('Chưa có mùa vụ nào'));
+          if (items.isEmpty) {
+            return const EmptyState(
+              icon: Icons.assessment_outlined,
+              title: 'Chưa có mùa vụ nào',
+              message: 'Mở một vườn và bấm "Tạo mùa vụ" để theo dõi chi phí, sản lượng theo từng vụ.',
+            );
+          }
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+            padding: pagePadding(context, top: 8, bottom: 32),
             children: [
               StaleNote(fetchedAt: c.fetchedAt, stale: c.stale),
               const SizedBox(height: 8),
@@ -88,9 +99,9 @@ class SeasonReportScreen extends ConsumerWidget {
       appBar: AppBar(title: const Text('Báo cáo mùa vụ')),
       body: data.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => LoadError(what: 'báo cáo mùa vụ', error: e, onRetry: () => ref.refresh(seasonReportProvider(cycleId).future)),
         data: (c) => c == null
-            ? const Center(child: Text('Chưa có số liệu. Hãy kết nối mạng để tải báo cáo.'))
+            ? LoadError(what: 'báo cáo mùa vụ', error: null, onRetry: () => ref.refresh(seasonReportProvider(cycleId).future))
             : _body(context, c),
       ),
     );
@@ -106,7 +117,7 @@ class SeasonReportScreen extends ConsumerWidget {
     final title = Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
     final costKg = costPerKgLabel(s['cost_per_kg']);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+      padding: pagePadding(context, top: 8, bottom: 32),
       children: [
         Text('${s['crop_cycle_name']} · ${s['orchard_name']}', style: Theme.of(context).textTheme.titleLarge),
         Text(_dateRange(s), style: const TextStyle(color: AppColors.textSecondary)),
@@ -119,9 +130,12 @@ class SeasonReportScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(costKg == null ? 'Chi phí đến nay' : 'Giá thành', style: const TextStyle(color: AppColors.textSecondary)),
-                Text(
-                  costKg ?? formatVnd(sum.expense),
-                  style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    costKg ?? formatVnd(sum.expense),
+                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+                  ),
                 ),
                 if (costKg == null)
                   const Text('Giá thành/kg hiện khi mùa vụ có sản lượng thu hoạch đã xác nhận.')
@@ -179,21 +193,24 @@ class SeasonReportScreen extends ConsumerWidget {
 
   Widget _row(String label, String value, {bool bold = false, String? note}) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 4),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    // Wrap: số dài ("1,2 tỷ (vụ trước 900 tr) +12%") hoặc chữ lớn thì xuống dòng dưới thay vì tràn mép.
+    child: SizedBox(
+      width: double.infinity,
+      child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 12,
       children: [
-        Expanded(
-          child: Column(
+        Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label),
               if (note != null && note.isNotEmpty)
                 Text(note, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
             ],
-          ),
         ),
         Text(value, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w600)),
       ],
+      ),
     ),
   );
 

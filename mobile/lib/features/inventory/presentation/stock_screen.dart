@@ -15,6 +15,8 @@ import '../../shared_providers.dart';
 import '../data/inventory_repository.dart';
 import 'warehouse_screens.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 final warehouseStockProvider = FutureProvider.autoDispose.family<Map<String, dynamic>, String>((ref, warehouseId) {
   final farm = ref.watch(currentFarmProvider);
@@ -91,7 +93,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
               message: 'Bấm "Nhập kho" để ghi thuốc, phân đang có sẵn hoặc vừa mua. App sẽ tự trừ kho mỗi lần phun, bón.',
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              padding: pagePadding(context, top: 8, bottom: 96),
               children: [
                 if (whs.length > 1) ...[
                   ChipScrollRow(
@@ -142,7 +144,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                           ),
                           if (p.avgCost > 0) Text('Giá bình quân ${formatVnd(p.avgCost)}/${unitLabel(p.baseUnitCode)}'),
                           if (p.pendingSync && !guest)
-                            const Text('Chờ đồng bộ', style: TextStyle(color: AppColors.warning, fontSize: 12)),
+                            const Text('Chờ đồng bộ', style: TextStyle(color: AppColors.warningText, fontSize: 12)),
                         ],
                       ),
                   ),
@@ -161,7 +163,7 @@ class _WarehouseStock extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     return ref.watch(warehouseStockProvider(warehouseId)).when(
       loading: () => const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator())),
-      error: (e, _) => Padding(padding: const EdgeInsets.all(24), child: Text(apiErrorText(e))),
+      error: (e, _) => LoadError(what: 'hàng trong kho', error: e, onRetry: () => ref.refresh(warehouseStockProvider(warehouseId).future), compact: true),
       data: (st) {
         final items = (st['items'] as List? ?? const []).cast<Map<String, dynamic>>();
         return Column(

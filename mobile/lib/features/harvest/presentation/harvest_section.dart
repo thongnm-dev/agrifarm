@@ -67,7 +67,7 @@ class HarvestSection extends ConsumerWidget {
             padding: EdgeInsets.only(bottom: 6),
             child: Text('Các lần thu hoạch gần đây', style: TextStyle(fontWeight: FontWeight.w600)),
           ),
-        for (final h in harvests.take(3)) LedgerTile(record: h, showMoney: false, onTap: () => openLedgerRecord(context, ref, h)),
+        for (final h in harvests.take(3)) LedgerTile(record: h, showMoney: false, showOrchard: false, onTap: () => openLedgerRecord(context, ref, h)),
         if (harvests.length > 3)
           Align(
             alignment: Alignment.centerLeft,
@@ -82,7 +82,7 @@ class HarvestSection extends ConsumerWidget {
               padding: EdgeInsets.only(top: 8, bottom: 6),
               child: Text('Phiếu bán gần đây', style: TextStyle(fontWeight: FontWeight.w600)),
             ),
-          for (final s in sales.take(3)) LedgerTile(record: s, onTap: () => context.push('/sales/${s.id}')),
+          for (final s in sales.take(3)) LedgerTile(record: s, showOrchard: false, onTap: () => context.push('/sales/${s.id}')),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(

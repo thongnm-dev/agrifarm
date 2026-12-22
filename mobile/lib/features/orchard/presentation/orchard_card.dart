@@ -108,7 +108,7 @@ class PendingSyncLabel extends ConsumerWidget {
     final (icon, text, color) = switch (state) {
       SyncState.conflict => (Icons.error_outline, 'Xung đột đồng bộ', AppColors.error),
       SyncState.failed => (Icons.sync_problem, 'Đồng bộ lỗi', AppColors.error),
-      _ => (Icons.cloud_upload_outlined, 'Chờ đồng bộ', AppColors.warning),
+      _ => (Icons.cloud_upload_outlined, 'Chờ đồng bộ', AppColors.warningText),
     };
     return Row(children: [
       Icon(icon, size: 14, color: color),

@@ -19,6 +19,7 @@ import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_chip_picker.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// Cảnh báo cách ly: hỏi server, mất mạng thì tính từ nhật ký phun thuốc và PHI sản phẩm trên máy.
 final phiWarningsProvider = FutureProvider.autoDispose.family<List<PhiWarning>, ({String orchardId, String? blockId, String date})>((
@@ -150,7 +151,10 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
       return;
     }
     final items = _items;
-    if (items.isEmpty) return _snack('Nhập sản lượng ít nhất một loại');
+    if (items.isEmpty) {
+      setState(() => _itemsMissing = true);
+      return _snack('Nhập số kg ít nhất một loại');
+    }
     final farm = ref.read(currentFarmProvider);
     final orchards = ref.read(orchardsProvider).value ?? const <Orchard>[];
     setState(() => _saving = true);
@@ -188,6 +192,7 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
   void _snack(String m) => showSnack(context, m);
 
   String? _orchardError;
+  bool _itemsMissing = false;
 
   @override
   Widget build(BuildContext context) {
@@ -217,7 +222,7 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
       body: _editLoading
           ? const Center(child: CircularProgressIndicator())
           : ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        padding: pagePadding(context, top: 8, bottom: 24),
         children: [
           OrchardChipPicker(
             orchards: orchards,
@@ -251,7 +256,13 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
           if (warnings != null)
             ...warnings.when(
               loading: () => const [LinearProgressIndicator()],
-              error: (_, _) => const [],
+              error: (_, _) => const [
+                // Không kiểm tra được thì phải nói, im lặng dễ bị hiểu là đã an toàn.
+                Text(
+                  'Chưa kiểm tra được thời gian cách ly thuốc. Xem lại nhật ký phun trước khi hái.',
+                  style: TextStyle(color: AppColors.warningText),
+                ),
+              ],
               data: (ws) => [
                 for (final w in ws)
                   Card(
@@ -300,6 +311,8 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
             ),
           if (grades.isEmpty)
             const Text('Chưa tải được phân loại. Hãy đồng bộ khi có mạng.'),
+          if (_itemsMissing && total <= 0)
+            const Text('Nhập số kg ít nhất một loại', style: TextStyle(color: AppColors.error, fontSize: 13)),
           const Divider(),
           Row(
             children: [

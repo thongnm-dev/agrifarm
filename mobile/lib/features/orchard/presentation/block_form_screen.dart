@@ -7,6 +7,7 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/orchard.dart';
 import 'orchard_providers.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// WF-20 Thêm khu vực: tên, diện tích, năm trồng, số cây.
 class BlockFormScreen extends ConsumerStatefulWidget {
@@ -67,7 +68,7 @@ class _BlockFormScreenState extends ConsumerState<BlockFormScreen> {
       appBar: AppBar(title: const Text('Thêm khu vực')),
       body: Form(
         key: _form,
-        child: ListView(padding: const EdgeInsets.all(16), children: [
+        child: ListView(padding: pagePadding(context), children: [
           TextFormField(
             controller: _name,
             decoration: const InputDecoration(labelText: 'Tên khu vực *', hintText: 'Khu 1'),

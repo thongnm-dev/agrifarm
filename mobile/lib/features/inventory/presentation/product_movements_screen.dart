@@ -7,7 +7,8 @@ import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart' show money;
 import '../../shared_providers.dart';
-import 'warehouse_screens.dart' show apiErrorText;
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 final productMovementsProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, productId) {
   final farm = ref.watch(currentFarmProvider);
@@ -30,7 +31,7 @@ class ProductMovementsScreen extends ConsumerWidget {
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(productMovementsProvider(productId)),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: pagePadding(context, top: 8, bottom: 32),
           children: [
             if (product != null)
               Card(
@@ -48,7 +49,7 @@ class ProductMovementsScreen extends ConsumerWidget {
             const SizedBox(height: 4),
             ...data.when(
               loading: () => [const Padding(padding: EdgeInsets.all(24), child: Center(child: CircularProgressIndicator()))],
-              error: (e, _) => [Padding(padding: const EdgeInsets.all(16), child: Text(apiErrorText(e)))],
+              error: (e, _) => [LoadError(what: 'lần nhập, xuất', error: e, onRetry: () => ref.refresh(productMovementsProvider(productId).future), compact: true)],
               data: (items) => items.isEmpty
                   ? [
                       const EmptyState(
@@ -117,7 +118,7 @@ class _MovementRow extends StatelessWidget {
         ),
         Text(
           '${inflow ? '+' : '−'}${formatQty(qty.abs())} $unit',
-          style: TextStyle(fontWeight: FontWeight.w700, color: inflow ? AppColors.secondary : AppColors.textPrimary),
+          style: TextStyle(fontWeight: FontWeight.w700, color: inflow ? AppColors.successText : AppColors.textPrimary),
         ),
       ]),
     );

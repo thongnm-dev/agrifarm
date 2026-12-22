@@ -209,7 +209,7 @@ class _CompactWeatherRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text(i.orchardName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                 if (advisory != null)
-                  Text(advisory, style: const TextStyle(color: AppColors.warning, fontWeight: FontWeight.w600, fontSize: 13))
+                  Text(advisory, style: const TextStyle(color: AppColors.warningText, fontWeight: FontWeight.w600, fontSize: 13))
                 else if (i.unavailable || cur == null)
                   const Text('Chưa lấy được dự báo', style: _muted),
               ]),

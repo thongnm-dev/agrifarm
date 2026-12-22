@@ -12,6 +12,7 @@ import '../domain/finance.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
 import 'charts.dart' show BarAxisFrame, niceCeil;
+import '../../../core/widgets/page_width.dart';
 
 /// Màu theo layout: chi phí cam, doanh thu xanh (WF-02).
 const expenseColor = Color(0xFFE8833A);
@@ -30,7 +31,7 @@ class StaleNote extends ConsumerWidget {
         : ref.watch(isGuestProvider)
             ? 'Chỉ gồm bản ghi đã xác nhận trên máy này'
             : 'Chỉ gồm bản ghi đã xác nhận và đã đồng bộ',
-    style: TextStyle(color: stale ? AppColors.warning : AppColors.textSecondary, fontSize: 12),
+    style: TextStyle(color: stale ? AppColors.warningText : AppColors.textSecondary, fontSize: 12),
   );
 }
 
@@ -82,7 +83,7 @@ class SummaryCard extends StatelessWidget {
             ),
             const SizedBox(height: 6),
             _Row('Tổng thu', s.revenue, bold: true, color: revenueColor),
-            _Row('Tổng chi', s.expense, bold: true, color: expenseColor),
+            _Row('Tổng chi', s.expense, bold: true, color: AppColors.costText),
             if (detailed) ...[
               _Row('Vật tư đã dùng', s.material, indent: true),
               _Row('Nhân công', s.labor, indent: true),
@@ -103,7 +104,7 @@ class SummaryCard extends StatelessWidget {
                         style: const TextStyle(fontSize: 13),
                       ),
                     ),
-                    if (onStock != null) const Text('Kho >', style: TextStyle(color: AppColors.primary)),
+                    if (onStock != null) const ToStockLabel(),
                   ],
                 ),
               ),
@@ -150,6 +151,10 @@ class _MonthBarsState extends State<MonthBars> {
     double maxOf(double Function(MonthPoint) f) => pts.fold<double>(0, (m, p) => f(p) > m ? f(p) : m);
     final maxE = maxOf((p) => p.expense);
     final maxR = maxOf((p) => p.revenue);
+    // Không vẽ trục 0–1 rỗng: người dùng tưởng biểu đồ bị lỗi.
+    if (maxE <= 0 && maxR <= 0) {
+      return const Text('Chưa có thu chi trong thời gian này.', style: TextStyle(color: AppColors.textSecondary));
+    }
     // Doanh thu mùa thu hoạch gấp nhiều lần chi phí: chung một thang thì cột chi gần như không thấy,
     // nên tách hai biểu đồ, mỗi biểu đồ một thang riêng.
     final split = maxE > 0 && maxR > maxE * 4;
@@ -266,10 +271,13 @@ class _Legend extends StatelessWidget {
 
 /// Một dòng chứng từ: khoản thu/chi, phiếu bán, thu hoạch.
 class LedgerTile extends StatelessWidget {
-  const LedgerTile({super.key, required this.record, this.onTap, this.showMoney = true});
+  const LedgerTile({super.key, required this.record, this.onTap, this.showMoney = true, this.showOrchard = true});
   final db.LedgerRecord record;
   final VoidCallback? onTap;
   final bool showMoney;
+
+  /// false khi đang ở trong một vườn: tên vườn lặp lại trên mọi dòng là thừa.
+  final bool showOrchard;
 
   @override
   Widget build(BuildContext context) {
@@ -289,8 +297,13 @@ class LedgerTile extends StatelessWidget {
             style: TextStyle(fontWeight: FontWeight.w700, color: isIn ? revenueColor : null),
           )
         : (r.quantity != null
-            ? Text('${formatQty(money(r.quantity))} kg', style: const TextStyle(fontWeight: FontWeight.w700))
+            ? Text('${formatQty(money(r.quantity))}\u00A0kg', style: const TextStyle(fontWeight: FontWeight.w700))
             : null);
+    // Phiếu bán có tên dài ("Bán 1.200 kg cho Chú Tư (thương lái)"), và chữ lớn thì số tiền ép tên thành cột hẹp:
+    // đưa số tiền xuống dòng ngày. Các dòng khác giữ số tiền cạnh tên.
+    final below = trailing != null && (r.kind == 'sale' || isLargeText(context));
+    final place = showOrchard && !harvestByOrchard && r.subtitle.isNotEmpty ? r.subtitle : null;
+    final title = !harvestByOrchard ? r.title : showOrchard ? r.subtitle : 'Thu hoạch';
     return AppTile(
       margin: const EdgeInsets.only(bottom: 8),
       cardWhenStatic: true,
@@ -305,24 +318,33 @@ class LedgerTile extends StatelessWidget {
       // trước đây bị cột số tiền ép tên và "Chung trang trại" xuống 2–3 dòng).
       // Thu hoạch: số kg đã nằm bên phải, nên dòng chính là tên vườn thay vì "Thu hoạch 600 kg".
       title: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Expanded(child: Text(harvestByOrchard ? r.subtitle : r.title, maxLines: 2, overflow: TextOverflow.ellipsis)),
-        if (trailing != null) ...[const SizedBox(width: 8), trailing],
+        Expanded(child: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis)),
+        if (trailing != null && !below) ...[const SizedBox(width: 8), trailing],
       ]),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            [formatListDate(r.occurredOn), if (!harvestByOrchard && r.subtitle.isNotEmpty) r.subtitle].join(' · '),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
+          Text([formatListDate(r.occurredOn), ?place].join(' · '), maxLines: 2, overflow: TextOverflow.ellipsis),
+          if (below)
+            DefaultTextStyle.merge(style: const TextStyle(fontSize: 15, color: AppColors.textPrimary), child: trailing),
           if (r.status == 'DRAFT')
-            const Text('Nháp · chưa tính vào tổng', style: TextStyle(color: AppColors.warning, fontSize: 12)),
+            const Text('Nháp · chưa tính vào tổng', style: TextStyle(color: AppColors.warningText, fontSize: 12)),
           if (state != SyncState.synced) PendingSyncLabel(state: state),
         ],
       ),
     );
   }
+}
+
+/// Lối sang màn Kho ở cuối một dòng.
+class ToStockLabel extends StatelessWidget {
+  const ToStockLabel({super.key});
+
+  @override
+  Widget build(BuildContext context) => const Row(mainAxisSize: MainAxisSize.min, children: [
+    Text('Kho', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w600)),
+    Icon(Icons.chevron_right, size: 18, color: AppColors.primary),
+  ]);
 }
 
 /// Chọn kỳ: Mùa vụ / Tháng này / Quý này / Năm nay.

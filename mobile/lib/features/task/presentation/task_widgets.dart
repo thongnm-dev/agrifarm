@@ -17,8 +17,8 @@ Color dueColor(FarmTask t) {
   if (!t.isOpen) return AppColors.textSecondary;
   final d = t.daysUntil();
   if (d < 0) return AppColors.error;
-  if (d == 0) return AppColors.warning;
-  if (d == 1) return Colors.blue;
+  if (d == 0) return AppColors.warningText;
+  if (d == 1) return AppColors.info;
   return AppColors.textSecondary;
 }
 
@@ -261,7 +261,7 @@ class TodayRemindersCard extends ConsumerWidget {
     final due = (ref.watch(openTasksProvider(null)).value ?? const <FarmTask>[]).where((t) => t.isDue()).toList();
     if (due.isEmpty) return const SizedBox.shrink();
     return Card(
-      color: AppColors.secondary.withValues(alpha: 0.08),
+      color: AppColors.greenSoft,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

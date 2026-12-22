@@ -49,8 +49,10 @@ void main() {
   };
 
   testWidgets('xu hướng: bất thường, so cùng kỳ, biểu đồ', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(420, 2400));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    // Đặt kích thước cho cả view để MediaQuery khớp với bề ngang vẽ.
+    tester.view.physicalSize = const Size(420, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [

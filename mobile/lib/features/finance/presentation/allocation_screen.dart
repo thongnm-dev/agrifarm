@@ -8,6 +8,9 @@ import '../../../core/providers.dart';
 import '../../../core/util/formatters.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/finance.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
+import '../../../core/widgets/form_widgets.dart';
 
 final allocationProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref) {
   final farm = ref.watch(currentFarmProvider);
@@ -19,6 +22,23 @@ const allocationMethods = {
   'TREES': ('Theo số cây', 'Theo tổng số cây hiện tại của các khu vực.'),
   'MANUAL': ('Tỷ lệ nhập tay', 'Tự nhập % cho từng vườn, tổng bằng 100%.'),
 };
+
+/// Server lưu tỷ lệ tới 4 số lẻ; [formatNumber] chỉ hiện 3 nên mở ra lưu lại sẽ lệch.
+final _percent = NumberFormat('#,##0.####', 'vi');
+
+/// Làm tròn các tỷ lệ còn 1 số lẻ mà tổng vẫn đúng 100: phần lệch dồn vào vườn có tỷ lệ lớn nhất.
+List<double> roundShares(List<double> shares) {
+  if (shares.isEmpty) return const [];
+  final tenths = [for (final s in shares) (s * 10).round()];
+  final sum = tenths.fold(0, (a, b) => a + b);
+  if (sum == 0) return List.filled(shares.length, 0);
+  var largest = 0;
+  for (var i = 1; i < tenths.length; i++) {
+    if (tenths[i] > tenths[largest]) largest = i;
+  }
+  tenths[largest] += 1000 - sum;
+  return [for (final t in tenths) t / 10];
+}
 
 /// Cài đặt "Cách phân bổ chi phí chung" (Phase 1b, ADR-017 quy tắc 4). Cần mạng.
 class AllocationScreen extends ConsumerStatefulWidget {
@@ -46,15 +66,22 @@ class _AllocationScreenState extends ConsumerState<AllocationScreen> {
   void _init(Map<String, dynamic> st) {
     if (_method != null) return;
     _method = st['method'] as String;
-    for (final o in (st['orchards'] as List).cast<Map<String, dynamic>>()) {
-      _percents[o['orchard_id'] as String] = TextEditingController(
-        text: formatNumber(money(st['method'] == 'MANUAL' ? o['manual_percent'] : o['percent'])),
-      );
+    final orchards = (st['orchards'] as List).cast<Map<String, dynamic>>();
+    final manual = st['method'] == 'MANUAL';
+    final shares = [for (final o in orchards) money(manual ? o['manual_percent'] : o['percent'])];
+    // Tỷ lệ gợi ý theo diện tích hay số cây có nhiều số lẻ (33,333…), cộng lại thành 100,001% và
+    // nút Lưu bị khóa. Tỷ lệ người dùng đã tự nhập thì giữ nguyên.
+    final shown = manual ? shares : roundShares(shares);
+    for (final (i, o) in orchards.indexed) {
+      _percents[o['orchard_id'] as String] = TextEditingController(text: _percent.format(shown[i]));
     }
   }
 
-  double get _manualTotal =>
-      _percents.values.fold(0, (s, c) => s + (double.tryParse(parseDecimalInput(c.text) ?? '') ?? 0));
+  /// Làm tròn 4 số lẻ (đúng độ chính xác server lưu) để bỏ sai số cộng số thực.
+  double get _manualTotal {
+    final sum = _percents.values.fold<double>(0, (s, c) => s + (double.tryParse(parseDecimalInput(c.text) ?? '') ?? 0));
+    return (sum * 10000).round() / 10000;
+  }
 
   Future<void> _save() async {
     final farm = ref.read(currentFarmProvider);
@@ -73,11 +100,11 @@ class _AllocationScreenState extends ConsumerState<AllocationScreen> {
       );
       ref.invalidate(allocationProvider);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Đã lưu cách phân bổ')));
+        showSnack(context, 'Đã lưu cách phân bổ', success: true);
         Navigator.pop(context);
       }
     } on ApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      if (mounted) showSnack(context, e.message);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -92,13 +119,20 @@ class _AllocationScreenState extends ConsumerState<AllocationScreen> {
       appBar: AppBar(title: const Text('Phân bổ chi phí chung')),
       body: data.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(e is ApiException ? e.message : '$e')),
+        error: (e, _) => LoadError(what: 'cách phân bổ', error: e, onRetry: () => ref.refresh(allocationProvider.future)),
         data: (st) {
           _init(st);
           final orchards = (st['orchards'] as List).cast<Map<String, dynamic>>();
-          final manualOk = (_manualTotal - 100).abs() < 0.0001;
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          final manualOk = _manualTotal == 100;
+          return ScrollWithActionBar(
+            action: editable
+                ? FilledButton(
+                    onPressed: _saving || (_method == 'MANUAL' && !manualOk) ? null : _save,
+                    child: const Text('Lưu'),
+                  )
+                : null,
+            child: ListView(
+            padding: pagePadding(context, top: 8, bottom: 32),
             children: [
               const Text(
                 'Khoản chi không gắn vườn (điện, lương tháng, sửa máy...) được chia cho các vườn khi xem báo cáo từng vườn. '
@@ -135,7 +169,7 @@ class _AllocationScreenState extends ConsumerState<AllocationScreen> {
                   ),
                   trailing: _method == 'MANUAL'
                       ? SizedBox(
-                          width: 96,
+                          width: 120,
                           child: TextField(
                             controller: _percents[o['orchard_id']],
                             enabled: editable,
@@ -152,7 +186,13 @@ class _AllocationScreenState extends ConsumerState<AllocationScreen> {
                 ),
               if (_method == 'MANUAL')
                 Text(
-                  'Tổng: ${formatNumber(_manualTotal)}%',
+                  [
+                    'Tổng: ${_percent.format(_manualTotal)}%',
+                    if (!manualOk)
+                      _manualTotal < 100
+                          ? 'còn thiếu ${_percent.format(100 - _manualTotal)}%'
+                          : 'thừa ${_percent.format(_manualTotal - 100)}%',
+                  ].join(' · '),
                   textAlign: TextAlign.end,
                   style: TextStyle(color: manualOk ? AppColors.primary : AppColors.error, fontWeight: FontWeight.w700),
                 ),
@@ -189,18 +229,13 @@ class _AllocationScreenState extends ConsumerState<AllocationScreen> {
                       },
                     ),
                   ),
-                const SizedBox(height: 12),
-                FilledButton(
-                  onPressed: _saving || (_method == 'MANUAL' && !manualOk) ? null : _save,
-                  child: const Text('Lưu'),
-                ),
               ] else
                 const Padding(
                   padding: EdgeInsets.only(top: 12),
                   child: Text('Chỉ chủ trang trại đổi được cách phân bổ.'),
                 ),
             ],
-          );
+          ));
         },
       ),
     );

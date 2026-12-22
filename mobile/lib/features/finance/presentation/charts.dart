@@ -131,6 +131,9 @@ class _PairedBarsState extends State<PairedBars> {
     final pts = widget.points;
     if (pts.isEmpty) return const SizedBox.shrink();
     final maxV = pts.fold<double>(0, (m, p) => [m, p.expense, p.revenue].reduce((a, b) => a > b ? a : b));
+    if (maxV <= 0) {
+      return const Text('Chưa có thu chi trong thời gian này.', style: TextStyle(color: AppColors.textSecondary));
+    }
     final axisMax = niceCeil(maxV);
     const h = 120.0;
     double bar(double v) => (v / axisMax * h).clamp(v > 0 ? 2 : 0, h);

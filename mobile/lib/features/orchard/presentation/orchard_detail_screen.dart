@@ -29,6 +29,9 @@ import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/soft_widgets.dart';
 import 'orchard_card.dart';
 import 'orchard_providers.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/collapsing_fab.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// WF-05 Chi tiết vườn, bố cục theo mockup: ảnh vườn đầu trang (tên, diện tích, trạng thái, nút sửa),
 /// bốn tab Tổng quan / Canh tác / Tưới / Báo cáo.
@@ -45,9 +48,11 @@ class OrchardDetailScreen extends ConsumerWidget {
     final orchard = ref.watch(orchardProvider(orchardId));
     final role = ref.watch(currentFarmProvider).role;
     final withMoney = canSeeMoney(role) && !(ref.watch(simpleModeProvider).value ?? false);
-    return Scaffold(
+    return CollapsingFab(builder: (context, extended) => Scaffold(
       floatingActionButton: canWrite(role)
           ? FloatingActionButton.extended(
+              isExtended: extended,
+              tooltip: 'Ghi nhận',
               onPressed: () => showQuickActions(context, orchardId: orchardId, role: role, simple: ref.watch(simpleModeProvider).value ?? false),
               icon: const Icon(Icons.add),
               label: const Text('Ghi nhận'),
@@ -55,7 +60,7 @@ class OrchardDetailScreen extends ConsumerWidget {
           : null,
       body: orchard.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('$e')),
+        error: (e, _) => LoadError(what: 'thông tin vườn', error: e, onRetry: () => ref.refresh(orchardProvider(orchardId).future)),
         data: (o) {
           if (o == null) {
             return Scaffold(
@@ -92,7 +97,7 @@ class OrchardDetailScreen extends ConsumerWidget {
                         slivers: [
                           SliverOverlapInjector(handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context)),
                           SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                            padding: pagePadding(context, top: 12, bottom: 96),
                             sliver: SliverToBoxAdapter(child: views[i]),
                           ),
                         ],
@@ -104,7 +109,7 @@ class OrchardDetailScreen extends ConsumerWidget {
           );
         },
       ),
-    );
+    ));
   }
 }
 
@@ -125,9 +130,22 @@ class _CoverAppBar extends StatelessWidget {
         child: IconButton(tooltip: tip, icon: Icon(icon, color: Colors.white), onPressed: onTap),
       ),
     );
-    return SliverAppBar(
+    // Chữ lớn: khối tên, diện tích, trạng thái cao hơn nên ảnh cũng cao theo; tab trượt ngang thay vì cắt chữ.
+    final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
+    final largeText = scale > 1.15;
+    final expandedHeight = 230 + (scale - 1).clamp(0.0, 1.0) * 110;
+    return SliverLayoutBuilder(builder: (context, constraints) => SliverAppBar(
       pinned: true,
-      expandedHeight: 230,
+      expandedHeight: expandedHeight,
+      // Ảnh đã thu lại thì tên vườn lên thanh tiêu đề, để cuộn sâu vẫn biết đang ở vườn nào.
+      title: constraints.scrollOffset > expandedHeight - 130
+          ? Text(
+              o.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700),
+            )
+          : null,
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
       automaticallyImplyLeading: false,
@@ -139,34 +157,38 @@ class _CoverAppBar extends StatelessWidget {
         collapseMode: CollapseMode.pin,
         background: Stack(fit: StackFit.expand, children: [
           OrchardCover(seed: o.name.hashCode),
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [Color(0x00000000), Color(0x00000000), Color(0x99000000)],
-                stops: [0, 0.45, 1],
-              ),
-            ),
-          ),
+          // Lớp tối nằm ngay sau khối chữ nên luôn phủ hết chữ, dù tên dài hay chữ phóng to.
           Positioned(
-            left: 16,
-            right: 16,
-            bottom: 60,
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(o.name, style: const TextStyle(color: Colors.white, fontSize: 26, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 2),
-              Row(children: [
-                Flexible(
-                  child: Text(
-                    [if (o.areaHa != null) formatHectare(o.areaHa), '${formatNumber(o.treeCount)} cây'].join(' · '),
-                    style: const TextStyle(color: Colors.white, fontSize: 15),
-                  ),
+            left: 0,
+            right: 0,
+            bottom: 48,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 36, 16, 12),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0x00000000), Color(0x8C000000), Color(0xB3000000)],
+                  stops: [0, 0.4, 1],
                 ),
-                const SizedBox(width: 10),
+              ),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(
+                o.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white, fontSize: 26, height: 1.2, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 4),
+              Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                Text(
+                  [if (o.areaHa != null) formatHectare(o.areaHa), '${formatNumber(o.treeCount)} cây'].join(' · '),
+                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                ),
                 StatusPill(o.displayStatus.label, dot: true, onDark: true),
               ]),
             ]),
+            ),
           ),
         ]),
       ),
@@ -175,19 +197,20 @@ class _CoverAppBar extends StatelessWidget {
         child: Container(
           color: AppColors.surface,
           child: TabBar(
-            isScrollable: false,
+            isScrollable: largeText,
+            tabAlignment: largeText ? TabAlignment.start : TabAlignment.fill,
             labelColor: AppColors.primary,
             unselectedLabelColor: AppColors.textSecondary,
             indicatorColor: AppColors.primary,
             indicatorSize: TabBarIndicatorSize.label,
             labelStyle: const TextStyle(fontFamily: appFontFamily, fontWeight: FontWeight.w700, fontSize: 14),
             unselectedLabelStyle: const TextStyle(fontFamily: appFontFamily, fontWeight: FontWeight.w500, fontSize: 14),
-            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+            labelPadding: EdgeInsets.symmetric(horizontal: largeText ? 12 : 2),
             tabs: [for (final t in OrchardDetailScreen.tabs) Tab(text: t)],
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -313,7 +336,7 @@ class _OverviewTab extends ConsumerWidget {
       ),
       ...blocks.when(
         loading: () => [const LinearProgressIndicator()],
-        error: (e, _) => [Text('$e')],
+        error: (e, _) => [LoadError(what: 'khu vực', error: e, onRetry: () => ref.refresh(blocksProvider(o.id).future), compact: true)],
         data: (items) => items.isEmpty
             ? [
                 const SoftCard(

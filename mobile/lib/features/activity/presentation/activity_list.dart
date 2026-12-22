@@ -15,6 +15,8 @@ import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
 import '../domain/activity.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 IconData activityIcon(String code) => switch (code) {
   'SPRAY' => Icons.water_drop_outlined,
@@ -78,7 +80,7 @@ class ActivityTimelineRow extends ConsumerWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Expanded(child: Text(e.typeName, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-                  if (e.isDraft) const _Badge('Nháp', AppColors.warning),
+                  if (e.isDraft) const _Badge('Nháp', AppColors.warningText),
                   if (e.syncState != SyncState.synced && !ref.watch(isGuestProvider))
                     _Badge(
                       e.syncState == SyncState.pending ? 'Chờ đồng bộ' : 'Lỗi đồng bộ',
@@ -133,7 +135,7 @@ class ActivityTile extends ConsumerWidget {
           Expanded(
             child: Text(e.typeName, style: const TextStyle(fontWeight: FontWeight.w700)),
           ),
-          if (e.isDraft) const _Badge('Nháp', AppColors.warning),
+          if (e.isDraft) const _Badge('Nháp', AppColors.warningText),
           if (e.syncState != SyncState.synced && !ref.watch(isGuestProvider))
             _Badge(
               e.syncState == SyncState.pending ? 'Chờ đồng bộ' : 'Lỗi đồng bộ',
@@ -223,7 +225,8 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final items = ref.watch(activitiesProvider((orchardId: widget.orchardId, typeCode: _type, limit: _limit)));
+    final query = (orchardId: widget.orchardId, typeCode: _type, limit: _limit);
+    final items = ref.watch(activitiesProvider(query));
     final types = ref.watch(catalogKindProvider('activity_type')).value ?? const [];
     if (items.hasValue) _shown = items.value;
     final list = _shown;
@@ -242,7 +245,7 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
             child: ChipScrollRow(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: pagePadding(context, top: 0, bottom: 0),
               children: [
                 ChoiceChip(label: const Text('Tất cả'), selected: _type == null, onSelected: (_) => _setType(null)),
                 for (final t in types)
@@ -255,21 +258,35 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
               builder: (context) {
                 if (list == null) {
                   return items.hasError
-                      ? Center(child: Text('${items.error}'))
+                      ? LoadError(what: 'nhật ký', error: items.error, onRetry: () => ref.refresh(activitiesProvider(query).future))
                       : const Center(child: CircularProgressIndicator());
                 }
                 if (list.isEmpty) {
-                  return const EmptyState(
-                    icon: Icons.event_note_outlined,
-                    title: 'Chưa có hoạt động',
-                    message: 'Bấm "+ Ghi nhận" để ghi lần phun thuốc, bón phân đầu tiên.',
+                  final typeName = types.where((t) => t.code == _type).firstOrNull?.name;
+                  final query = {'type': ?_type, 'orchard': ?widget.orchardId};
+                  return SingleChildScrollView(
+                    child: EmptyState(
+                      icon: Icons.event_note_outlined,
+                      title: typeName == null ? 'Chưa có hoạt động' : 'Chưa ghi lần ${typeName.toLowerCase()} nào',
+                      message: 'Ghi lại mỗi lần phun thuốc, bón phân để tính chi phí và thời gian cách ly.',
+                      action: canWrite(ref.watch(currentFarmProvider).role)
+                          ? FilledButton.icon(
+                              style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
+                              onPressed: () => context.push(
+                                Uri(path: '/activities/new', queryParameters: query.isEmpty ? null : query).toString(),
+                              ),
+                              icon: const Icon(Icons.add),
+                              label: const Text('Ghi hoạt động'),
+                            )
+                          : null,
+                    ),
                   );
                 }
                 // Đủ một trang thì có thể còn bản cũ hơn: thêm nút tải tiếp ở cuối.
                 final hasMore = list.length >= _limit;
                 // Dựng dần khi cuộn (builder) thay vì dựng sẵn cả trăm thẻ.
                 return ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  padding: pagePadding(context, top: 8, bottom: 96),
                   itemCount: list.length + (hasMore ? 1 : 0),
                   itemBuilder: (context, i) => i < list.length
                       ? ActivityTimelineRow(

@@ -11,6 +11,7 @@ import '../../orchard/domain/orchard.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
 import '../../../core/widgets/one_line_label.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// Xuất nhật ký canh tác (Phase 1b) phục vụ truy xuất nguồn gốc, mã số vùng trồng.
 class DiaryExportScreen extends ConsumerStatefulWidget {
@@ -58,7 +59,7 @@ class _DiaryExportScreenState extends ConsumerState<DiaryExportScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('Xuất nhật ký canh tác')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: pagePadding(context),
         children: [
           const Text(
             'Nhật ký gồm ngày, khu vực, công việc, sản phẩm, hoạt chất, liều lượng, số lượng, thời gian cách ly, '

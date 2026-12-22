@@ -36,20 +36,29 @@ final catalogKindProvider = StreamProvider.family<List<CatalogEntry>, String>((r
 /// Danh mục giai đoạn sinh trưởng, chờ đọc xong từ máy. Dùng trong hộp thoại/lúc lưu thay cho
 /// `ref.read(...).value`: provider chưa ai theo dõi thì `.value` còn null và danh sách rỗng
 /// (lỗi cũ: hộp "Chuyển giai đoạn" không có lựa chọn, hoạt động lưu thiếu giai đoạn).
+Future<List<CatalogEntry>> growthStages(WidgetRef ref) => loadList(ref, catalogKindProvider('growth_stage'));
+
+/// Đọc một danh sách lưu trên máy khi bấm nút, chờ tối đa 3 giây cho lần đọc đầu.
 /// Phải giữ một listener trong lúc chờ: Riverpod 3 tạm dừng provider không ai nghe nên `.future` không xong.
-Future<List<CatalogEntry>> growthStages(WidgetRef ref) async {
-  final provider = catalogKindProvider('growth_stage');
+Future<List<T>> loadList<T>(WidgetRef ref, StreamProvider<List<T>> provider) async {
   final sub = ref.listenManual(provider, (_, _) {});
   try {
     return await ref.read(provider.future).timeout(const Duration(seconds: 3));
   } catch (_) {
-    return ref.read(provider).value ?? const <CatalogEntry>[];
+    return ref.read(provider).value ?? <T>[];
   } finally {
     sub.close();
   }
 }
 
 final unitsProvider = StreamProvider<List<UnitInfo>>((ref) => ref.watch(catalogRepositoryProvider).watchUnits());
+
+/// Đơn vị tính cho hộp thoại thêm sản phẩm. Không màn nào hiện danh sách này nên không ai theo dõi
+/// [unitsProvider]; đọc `.value` trực tiếp luôn được null và chọn sản phẩm xong không thêm được dòng nào.
+Future<List<UnitInfo>> loadUnits(WidgetRef ref) => loadList(ref, unitsProvider);
+
+/// Báo khi sản phẩm không có đơn vị tính nào để nhập số lượng (chưa đồng bộ lần đầu).
+const unitsMissingText = 'Chưa tải được đơn vị tính. Kiểm tra mạng rồi thử lại.';
 
 final productsProvider = StreamProvider<List<ProductInfo>>((ref) {
   final farm = ref.watch(currentFarmProvider);

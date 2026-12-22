@@ -21,6 +21,19 @@ const _accountOnly = {
   '/settings/duplicates': 'Gộp sản phẩm trùng',
 };
 
+/// Vì sao từng tính năng cần tài khoản, nói theo việc người dùng định làm.
+String _reason(String feature) => switch (feature) {
+  'Dự báo thời tiết' => 'Dự báo theo vị trí từng vườn được máy chủ tải về và gợi ý dời lịch phun khi sắp mưa, gió to.',
+  'Cảm biến và máy bơm' => 'Bộ điều khiển ở vườn gửi số đo lên máy chủ. Có tài khoản mới xem được độ ẩm đất và bật tắt máy bơm từ xa.',
+  'Trợ lý rà soát dữ liệu' => 'Trợ lý chạy trên máy chủ, đọc dữ liệu đã lưu để tìm chỗ ghi thiếu hoặc bất thường.',
+  'Sổ công nợ' => 'Sổ công nợ gom phiếu bán, phiếu nhập và các lần trả tiền từ mọi máy của trang trại.',
+  'Thành viên và phân quyền' => 'Người nhà và công nhân dùng chung trang trại trên máy của họ, mỗi người một vai trò.',
+  'Xuất nhật ký canh tác' => 'File PDF, Excel được tạo trên máy chủ từ nhật ký đã xác nhận.',
+  'Dòng tiền' => 'Dòng tiền tính theo ngày thu, trả thật, gồm cả công nợ, nên cần dữ liệu trên máy chủ.',
+  _ when feature.startsWith('Báo cáo') => 'Báo cáo này được tính trên máy chủ từ toàn bộ dữ liệu các mùa vụ.',
+  _ => 'Tính năng này chạy trên máy chủ nên cần có tài khoản.',
+};
+
 /// Đường dẫn thay thế khi người dùng không đăng nhập mở một màn cần tài khoản; null = mở bình thường.
 String? guestRedirect(String location) {
   for (final e in _accountOnly.entries) {
@@ -37,7 +50,7 @@ class AccountScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(feature ?? 'Đang dùng không đăng nhập')),
+    appBar: AppBar(title: Text(feature ?? 'Dữ liệu trên máy')),
     body: AccountRequiredView(feature: feature),
   );
 }
@@ -62,11 +75,13 @@ class AccountRequiredView extends StatelessWidget {
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
-        const Text(
-          'Mất máy hoặc gỡ app là mất dữ liệu. Có tài khoản thì dữ liệu được lưu lên máy chủ, dùng được trên máy khác '
-          'và có thêm thời tiết, cảm biến tưới, công nợ, thành viên.',
+        Text(
+          feature == null
+              ? 'Mất máy hoặc gỡ app là mất dữ liệu. Có tài khoản thì dữ liệu được lưu lên máy chủ, dùng được trên máy khác '
+                    'và có thêm thời tiết, cảm biến tưới, công nợ, thành viên.'
+              : _reason(feature!),
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.textSecondary),
+          style: const TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 8),
         const Text(

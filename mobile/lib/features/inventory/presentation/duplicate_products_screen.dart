@@ -9,6 +9,8 @@ import '../../../core/providers.dart';
 import '../../../core/sync/sync_actions.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
 
 /// Một sản phẩm trong nhóm trùng tên, theo dữ liệu server.
 class DuplicateProduct {
@@ -61,15 +63,10 @@ class DuplicateProductsScreen extends ConsumerWidget {
         onRefresh: () => ref.refresh(duplicateGroupsProvider.future),
         child: groups.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => ListView(
-            children: [
-              const SizedBox(height: 80),
-              EmptyState(
-                icon: Icons.cloud_off,
-                title: 'Chưa tải được',
-                message: '${e is ApiException ? e.message : e}\nKéo xuống để thử lại.',
-              ),
-            ],
+          error: (e, _) => LoadError(
+            what: 'danh sách sản phẩm',
+            error: e,
+            onRetry: () => ref.refresh(duplicateGroupsProvider.future),
           ),
           data: (items) => items.isEmpty
               ? ListView(
@@ -83,7 +80,7 @@ class DuplicateProductsScreen extends ConsumerWidget {
                   ],
                 )
               : ListView(
-                  padding: const EdgeInsets.all(16),
+                  padding: pagePadding(context),
                   children: [
                     const Text(
                       'Chọn sản phẩm giữ lại. Phiếu nhập, hoạt động và tồn kho của các sản phẩm còn lại '

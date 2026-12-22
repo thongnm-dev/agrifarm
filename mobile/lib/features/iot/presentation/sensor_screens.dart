@@ -13,6 +13,9 @@ import '../domain/iot.dart';
 import 'device_screens.dart';
 import 'iot_widgets.dart';
 import '../../../core/widgets/one_line_label.dart';
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
+import '../../../core/widgets/form_widgets.dart';
 
 String _err(Object e) => e is ApiException ? e.message : '$e';
 
@@ -33,7 +36,8 @@ class _SensorHistoryScreenState extends ConsumerState<SensorHistoryScreen> {
   @override
   Widget build(BuildContext context) {
     final manage = canManageFarm(ref.watch(currentFarmProvider).role);
-    final async = ref.watch(sensorHistoryProvider((sensorId: widget.sensorId, period: _period)));
+    final history = sensorHistoryProvider((sensorId: widget.sensorId, period: _period));
+    final async = ref.watch(history);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Lịch sử cảm biến'),
@@ -48,26 +52,24 @@ class _SensorHistoryScreenState extends ConsumerState<SensorHistoryScreen> {
       ),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(_err(e))),
+        error: (e, _) => LoadError(what: 'lịch sử cảm biến', error: e, onRetry: () => ref.refresh(history.future)),
         data: (c) {
-          if (c == null) return const Center(child: Text('Cần kết nối mạng để xem lịch sử cảm biến.'));
+          if (c == null) return LoadError(what: 'lịch sử cảm biến', error: null, onRetry: () => ref.refresh(history.future));
           final h = c.value;
           final s = h.sensor;
           final pts = h.points;
           final unit = h.usesRaw ? '' : s.unit;
           String fmt(double v) => '${formatSensorNumber(v)}$unit';
-          return ListView(padding: const EdgeInsets.all(16), children: [
+          return ListView(padding: pagePadding(context), children: [
             Text(s.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             Text(
               [s.deviceName, if (s.orchardName != null) s.orchardName!, s.channel].join(' · '),
               style: const TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 12),
-            Row(children: [
+            Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
               Text(s.valueLabel, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
-              const SizedBox(width: 12),
               if (s.isSoil) LevelBadge(level: s.level, stale: s.stale),
-              const Spacer(),
               Text(timeAgo(s.lastReadingAt), style: const TextStyle(color: AppColors.textSecondary)),
             ]),
             if (h.usesRaw)
@@ -75,14 +77,14 @@ class _SensorHistoryScreenState extends ConsumerState<SensorHistoryScreen> {
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
                   'Cảm biến chưa hiệu chuẩn: biểu đồ hiển thị giá trị thô, chưa phải độ ẩm thể tích (VWC %).',
-                  style: TextStyle(color: AppColors.warning),
+                  style: TextStyle(color: AppColors.warningText),
                 ),
               ),
             if (c.stale)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
                 child: Text('Đang mất mạng, dữ liệu tải lúc ${DateFormat('HH:mm dd/MM').format(c.fetchedAt)}.',
-                    style: const TextStyle(color: AppColors.warning)),
+                    style: const TextStyle(color: AppColors.warningText)),
               ),
             const SizedBox(height: 16),
             SegmentedButton<String>(
@@ -108,7 +110,7 @@ class _SensorHistoryScreenState extends ConsumerState<SensorHistoryScreen> {
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceAround, children: [
+                  child: Row(children: [
                     _Stat('Thấp nhất', fmt(pts.map((p) => p.min).reduce((a, b) => a < b ? a : b))),
                     _Stat('Trung bình', fmt(pts.map((p) => p.avg).reduce((a, b) => a + b) / pts.length)),
                     _Stat('Cao nhất', fmt(pts.map((p) => p.max).reduce((a, b) => a > b ? a : b))),
@@ -133,10 +135,12 @@ class _Stat extends StatelessWidget {
   final String value;
 
   @override
-  Widget build(BuildContext context) => Column(children: [
-    Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-    Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-  ]);
+  Widget build(BuildContext context) => Expanded(
+    child: Column(children: [
+      FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+      Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+    ]),
+  );
 }
 
 /// Cài đặt cảm biến: tên, vị trí riêng, ngưỡng cảnh báo, hiệu chuẩn 2 điểm (độ ẩm đất).
@@ -266,13 +270,15 @@ class _SensorSettingsScreenState extends ConsumerState<SensorSettingsScreen> {
       appBar: AppBar(title: const Text('Cài đặt cảm biến')),
       body: async.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(_err(e))),
+        error: (e, _) => LoadError(what: 'cảm biến', error: e, onRetry: () => ref.refresh(iotOverviewProvider.future)),
         data: (c) {
           final s = c?.value.sensors.where((x) => x.id == widget.sensorId).firstOrNull;
           if (s == null) return const Center(child: Text('Không tìm thấy cảm biến'));
           if (!_loaded) _load(s);
           final unit = s.unit;
-          return ListView(padding: const EdgeInsets.all(16), children: [
+          return ScrollWithActionBar(
+            action: FilledButton(onPressed: _busy ? null : _save, child: const Text('Lưu cài đặt')),
+            child: ListView(padding: pagePadding(context), children: [
             Text('${s.deviceName} · kênh ${s.channel}', style: const TextStyle(color: AppColors.textSecondary)),
             const SizedBox(height: 12),
             TextField(controller: _name, decoration: const InputDecoration(labelText: 'Tên cảm biến')),
@@ -326,8 +332,6 @@ class _SensorSettingsScreenState extends ConsumerState<SensorSettingsScreen> {
                   _blockId = b;
                 }),
               ),
-            const SizedBox(height: 16),
-            FilledButton(onPressed: _busy ? null : _save, child: const Text('Lưu cài đặt')),
             if (s.isSoil) ...[
               const Divider(height: 40),
               Text('Hiệu chuẩn độ ẩm đất${s.calibrationVersion > 0 ? ' · phiên bản ${s.calibrationVersion}' : ''}',
@@ -344,7 +348,7 @@ class _SensorSettingsScreenState extends ConsumerState<SensorSettingsScreen> {
               const SizedBox(height: 12),
               OutlinedButton(onPressed: _busy ? null : _calibrate, child: const Text('Lưu hiệu chuẩn')),
             ],
-          ]);
+          ]));
         },
       ),
     );

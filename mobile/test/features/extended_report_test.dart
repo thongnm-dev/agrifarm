@@ -105,8 +105,10 @@ void main() {
   );
 
   testWidgets('so sánh vườn, vật tư, nhân công, bán hàng', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(420, 1600));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    // Đặt kích thước cho cả view để MediaQuery khớp với bề ngang vẽ.
+    tester.view.physicalSize = const Size(420, 1600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     // Thẻ vườn + nhãn trên hai biểu đồ (lãi/ha, giá thành/kg). Vườn B chưa có giá thành nên không lên biểu đồ đó.

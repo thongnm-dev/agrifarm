@@ -34,7 +34,7 @@ class LevelBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final (icon, text, color) = stale
         ? (Icons.history, 'Số đo cũ', AppColors.textSecondary)
-        : (levelIcon(level), label ?? level.label, levelColor(level));
+        : (levelIcon(level), label ?? level.label, AppColors.readable(levelColor(level)));
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(20)),
@@ -53,7 +53,7 @@ class OnlineDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = online ? AppColors.secondary : AppColors.error;
+    final color = online ? AppColors.successText : AppColors.error;
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(online ? Icons.circle : Icons.cloud_off, size: 10, color: color),
       const SizedBox(width: 4),
@@ -95,7 +95,9 @@ class MoistureRing extends StatelessWidget {
                 color: stale ? AppColors.textSecondary : AppColors.textPrimary,
               ),
             ),
-            const Text('Độ ẩm đất', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            // Vòng nhỏ không đủ chỗ cho nhãn (chữ co còn ~6 điểm): nơi dùng tự ghi "Độ ẩm đất" bên cạnh.
+            if (size >= 120)
+              const Text('Độ ẩm đất', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
               ]),
             ),
           ),
@@ -154,7 +156,8 @@ class MoistureGauge extends StatelessWidget {
         painter: _GaugePainter(fraction: ((value ?? 0) / 100).clamp(0, 1).toDouble(), color: color, stale: stale),
         child: Align(
           alignment: const Alignment(0, 0.75),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          // Chữ phóng to thì co lại trong lòng cung thay vì tràn ra ngoài.
+          child: FractionallySizedBox(widthFactor: 0.72, heightFactor: 0.55, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.bottomCenter, child: Column(mainAxisSize: MainAxisSize.min, children: [
             Text(
               value == null ? '—' : '${formatSensorNumber(value!)}%',
               style: TextStyle(
@@ -166,7 +169,7 @@ class MoistureGauge extends StatelessWidget {
             ),
             Text(range == null ? 'Độ ẩm đất' : 'Độ ẩm đất ($range)',
                 style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
-          ]),
+          ]))),
         ),
       ),
     );
@@ -375,7 +378,7 @@ class _LinePainter extends CustomPainter {
     }
 
     drawText(label(points.first.t), Offset(left, size.height - bottom + 4));
-    text.text = TextSpan(text: label(points.last.t), style: const TextStyle(fontSize: 12, color: AppColors.textSecondary));
+    text.text = TextSpan(text: label(points.last.t), style: const TextStyle(fontFamily: appFontFamily, fontSize: 12, color: AppColors.textSecondary));
     text.layout();
     text.paint(canvas, Offset(size.width - text.width, size.height - bottom + 4));
   }
@@ -410,18 +413,18 @@ class SensorTile extends StatelessWidget {
       onTap: onTap,
       leading: Icon(sensorIcon(s.type), color: s.stale ? AppColors.textSecondary : AppColors.primary),
       title: Text(s.name),
-      subtitle: Text(sub),
-      trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
-        Text(
-          s.valueLabel,
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            fontSize: 16,
-            color: s.stale ? AppColors.textSecondary : AppColors.textPrimary,
-          ),
-        ),
-        if (s.isSoil) LevelBadge(level: s.level, stale: s.stale),
+      subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(sub),
+        if (s.isSoil) ...[const SizedBox(height: 4), LevelBadge(level: s.level, stale: s.stale)],
       ]),
+      trailing: Text(
+        s.valueLabel,
+        style: TextStyle(
+          fontWeight: FontWeight.w800,
+          fontSize: 16,
+          color: s.stale ? AppColors.textSecondary : AppColors.textPrimary,
+        ),
+      ),
     );
   }
 }

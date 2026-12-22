@@ -10,6 +10,9 @@ import 'charts.dart';
 import 'finance_providers.dart';
 import 'finance_widgets.dart';
 import 'report_screen.dart' show compactVnd;
+import '../../../core/widgets/load_error.dart';
+import '../../../core/widgets/page_width.dart';
+import '../../../core/widgets/empty_state.dart';
 
 List<Map<String, dynamic>> _list(Object? v) => (v as List? ?? const []).cast<Map<String, dynamic>>();
 
@@ -38,7 +41,7 @@ class _ExtendedReportBodyState extends State<ExtendedReportBody> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          padding: pagePadding(context, top: 8, bottom: 0),
           // Hàng chip trượt ngang như các bộ lọc khác: 4 ô chia đều bị thu nhỏ chữ không đều
           // ("Theo vườn" nhỏ hơn "Vật tư") khi chữ hệ thống lớn.
           child: ChipScrollRow(
@@ -76,12 +79,12 @@ class _ReportTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final r = ref.watch(extendedReportProvider((kind: kind, orchardId: orchardId, period: period.code)));
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+      padding: pagePadding(context, top: 12, bottom: 32),
       children: r.when(
         loading: () => [const Center(child: CircularProgressIndicator())],
-        error: (e, _) => [Text('$e')],
+        error: (e, _) => [LoadError(what: 'báo cáo', error: e, onRetry: () => ref.refresh(extendedReportProvider((kind: kind, orchardId: orchardId, period: period.code)).future), compact: true)],
         data: (c) => c == null
-            ? [const Text('Chưa có số liệu. Hãy kết nối mạng để tải báo cáo.')]
+            ? [LoadError(what: 'báo cáo', error: null, onRetry: () => ref.refresh(extendedReportProvider((kind: kind, orchardId: orchardId, period: period.code)).future), compact: true)]
             : [StaleNote(fetchedAt: c.fetchedAt, stale: c.stale), ...builder(context, c.value)],
       ),
     );
@@ -116,7 +119,15 @@ Widget _group(Map<String, dynamic> g, String Function(Map<String, dynamic>) subt
 List<Widget> _orchardsBody(BuildContext context, Map<String, dynamic> r) {
   final items = _list(r['items']);
   final total = r['total'] as Map<String, dynamic>?;
-  if (items.isEmpty) return [const Text('Chưa có vườn nào.', style: _muted)];
+  if (items.isEmpty) {
+    return const [
+      EmptyState(
+        icon: Icons.park_outlined,
+        title: 'Chưa có vườn nào',
+        message: 'Thêm vườn rồi ghi chi phí, thu hoạch để xem báo cáo theo từng vườn.',
+      ),
+    ];
+  }
   Widget card(Map<String, dynamic> o, {bool bold = false}) => Card(
     margin: const EdgeInsets.only(bottom: 8),
     child: Padding(

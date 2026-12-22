@@ -1,4 +1,3 @@
-import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,10 +8,11 @@ import '../features/activity/presentation/activity_list.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/finance/domain/finance.dart';
 import '../features/settings/data/simple_mode.dart';
+import '../core/widgets/collapsing_fab.dart';
 
 /// Khung các màn chính: thanh trên cùng và thanh điều hướng 5 mục (đã chốt 2026-12-14):
 /// Tổng quan / Vườn / Thu chi / IoT / Cài đặt.
-class AppShell extends ConsumerStatefulWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.shell});
 
   final StatefulNavigationShell shell;
@@ -35,27 +35,7 @@ class AppShell extends ConsumerStatefulWidget {
   ];
 
   @override
-  ConsumerState<AppShell> createState() => _AppShellState();
-}
-
-class _AppShellState extends ConsumerState<AppShell> {
-  /// Nút "+ Ghi nhận" thu về chỉ còn dấu "+" khi cuộn xuống để không che số liệu, mở lại khi cuộn lên.
-  bool _fabExtended = true;
-
-  bool _onScroll(UserScrollNotification n) {
-    if (n.metrics.axis != Axis.vertical) return false;
-    final extended = switch (n.direction) {
-      ScrollDirection.reverse => false,
-      ScrollDirection.forward => true,
-      ScrollDirection.idle => _fabExtended,
-    };
-    if (extended != _fabExtended) setState(() => _fabExtended = extended);
-    return false;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final shell = widget.shell;
+  Widget build(BuildContext context, WidgetRef ref) {
     final role = ref.watch(currentFarmProvider).role;
     final simple = ref.watch(simpleModeProvider).value ?? false;
     // Chế độ đơn giản bỏ tab Thu chi (nhánh 2); các nhánh còn lại giữ nguyên số thứ tự.
@@ -63,12 +43,12 @@ class _AppShellState extends ConsumerState<AppShell> {
     final selected = branches.indexOf(shell.currentIndex);
     // "+ Ghi nhận" ở Tổng quan, Vườn, Thu chi; ẩn ở IoT và Cài đặt (WF mục 2).
     final showFab = shell.currentIndex <= 2 && canWrite(role);
-    return Scaffold(
+    return CollapsingFab(builder: (context, extended) => Scaffold(
       appBar: const AppTopBar(),
-      body: NotificationListener<UserScrollNotification>(onNotification: _onScroll, child: shell),
+      body: shell,
       floatingActionButton: showFab
           ? FloatingActionButton.extended(
-              isExtended: _fabExtended,
+              isExtended: extended,
               tooltip: 'Ghi nhận',
               onPressed: () => showQuickActions(context, role: role, simple: simple),
               icon: const Icon(Icons.add),
@@ -86,7 +66,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               shell.goBranch(branches[i], initialLocation: branches[i] == shell.currentIndex),
         ),
       ),
-    );
+    ));
   }
 }
 
