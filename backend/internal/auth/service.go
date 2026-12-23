@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -53,6 +54,11 @@ type Service struct {
 	issuer     *TokenIssuer
 	refreshTTL time.Duration
 	now        func() time.Time
+
+	// Đặt lại mật khẩu bằng OTP; sender nil = chưa cấu hình kênh gửi mã.
+	sender    CodeSender
+	otpSecret []byte
+	log       *slog.Logger
 }
 
 func NewService(db *pgxpool.Pool, issuer *TokenIssuer, refreshTTL time.Duration) *Service {
@@ -118,13 +124,8 @@ func (s *Service) Login(ctx context.Context, in LoginInput) (*Session, error) {
 	if err != nil {
 		return nil, ErrInvalidCredentials
 	}
-	var failures int
-	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM login_attempts
-		WHERE phone=$1 AND NOT succeeded AND attempted_at > $2`, phone, s.now().Add(-failedLoginWindow)).Scan(&failures); err != nil {
+	if err := s.tooManyFailures(ctx, phone); err != nil {
 		return nil, err
-	}
-	if failures >= maxFailedLogins {
-		return nil, ErrTooManyAttempts
 	}
 
 	var u User

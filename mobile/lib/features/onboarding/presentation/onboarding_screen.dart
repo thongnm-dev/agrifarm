@@ -200,6 +200,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               child: const Text('Đã có tài khoản? Đăng nhập'),
             ),
           ),
+        ] else ...[
+          const SizedBox(height: 16),
+          // Chưa có trang trại thì chưa vào được Cài đặt, vẫn phải bỏ được tài khoản vừa tạo.
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => context.push('/settings/delete-account'),
+              child: const Text('Không dùng nữa? Xóa tài khoản'),
+            ),
+          ),
         ],
       ],
     ),

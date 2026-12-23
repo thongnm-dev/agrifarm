@@ -2,6 +2,7 @@ package farm
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 
@@ -40,6 +41,12 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in CreateInput) 
 	name := strings.TrimSpace(in.Name)
 	if name == "" {
 		return nil, httpx.Validation("Vui lòng nhập tên trang trại", map[string]string{"name": "required"})
+	}
+	// Access token còn hạn vài phút sau khi xóa tài khoản: không để tạo trang trại mồ côi.
+	if _, err := s.userPhone(ctx, userID); errors.Is(err, pgx.ErrNoRows) {
+		return nil, httpx.ErrUnauthorized
+	} else if err != nil {
+		return nil, err
 	}
 	id := uuid.New()
 	if in.ID != nil {

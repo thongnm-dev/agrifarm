@@ -10,6 +10,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/thongnm-dev/agrifarm/backend/internal/account"
 	"github.com/thongnm-dev/agrifarm/backend/internal/activity"
 	"github.com/thongnm-dev/agrifarm/backend/internal/assistant"
 	"github.com/thongnm-dev/agrifarm/backend/internal/auth"
@@ -42,6 +43,8 @@ type Options struct {
 	Now func() time.Time
 	// AIProviders thay các nhà cung cấp AI lấy từ cấu hình (dùng trong test).
 	AIProviders []assistant.Provider
+	// CodeSender thay kênh gửi mã OTP lấy từ cấu hình (dùng trong test).
+	CodeSender auth.CodeSender
 }
 
 func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options) *gin.Engine {
@@ -68,7 +71,14 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 	})
 
 	issuer := auth.NewTokenIssuer(cfg.JWTSecret, cfg.AccessTokenTTL)
-	authH := auth.NewHandler(auth.NewService(db, issuer, cfg.RefreshTokenTTL), issuer)
+	authSvc := auth.NewService(db, issuer, cfg.RefreshTokenTTL)
+	if o.CodeSender != nil {
+		authSvc.WithCodeSender(o.CodeSender, cfg.JWTSecret, log)
+	} else if cfg.OTPSender == "log" {
+		authSvc.WithCodeSender(auth.LogSender{Log: log}, cfg.JWTSecret, log)
+	}
+	authH := auth.NewHandler(authSvc, issuer)
+	accountH := account.NewHandler(account.NewService(db, authSvc))
 	farmH := farm.NewHandler(farm.NewService(db))
 	orchardH := orchard.NewHandler(orchard.NewService(db))
 	cycleH := cropcycle.NewHandler(cropcycle.NewService(db))
@@ -117,6 +127,7 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 
 	authed := v1.Group("", authH.Middleware())
 	authH.RegisterPrivate(authed)
+	accountH.Register(authed)
 	farmScoped := authed.Group("/farms/:farmId", farm.RequireMember(db))
 	farmH.Register(authed, farmScoped)
 	orchardH.Register(farmScoped)

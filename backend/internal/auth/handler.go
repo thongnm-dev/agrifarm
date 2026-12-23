@@ -27,10 +27,13 @@ func (h *Handler) RegisterPublic(r *gin.RouterGroup) {
 	g.POST("/login", h.login)
 	g.POST("/refresh", h.refresh)
 	g.POST("/logout", h.logout)
+	g.POST("/password/otp", h.requestReset)
+	g.POST("/password/reset", h.resetPassword)
 }
 
 func (h *Handler) RegisterPrivate(r *gin.RouterGroup) {
 	r.GET("/me", h.me)
+	r.POST("/me/password", h.changePassword)
 }
 
 func (h *Handler) register(c *gin.Context) {
@@ -52,6 +55,45 @@ func (h *Handler) login(c *gin.Context) {
 		return
 	}
 	sess, err := h.svc.Login(c, in)
+	if err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, sess)
+}
+
+func (h *Handler) requestReset(c *gin.Context) {
+	var in OTPInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	out, err := h.svc.RequestReset(c, in)
+	if err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	c.JSON(http.StatusAccepted, out)
+}
+
+func (h *Handler) resetPassword(c *gin.Context) {
+	var in ResetPasswordInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	sess, err := h.svc.ResetPassword(c, in)
+	if err != nil {
+		httpx.Abort(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, sess)
+}
+
+func (h *Handler) changePassword(c *gin.Context) {
+	var in ChangePasswordInput
+	if !httpx.Bind(c, &in) {
+		return
+	}
+	sess, err := h.svc.ChangePassword(c, UserID(c), in)
 	if err != nil {
 		httpx.Abort(c, err)
 		return

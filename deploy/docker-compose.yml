@@ -63,6 +63,8 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-agrifarm}:${POSTGRES_PASSWORD:-agrifarm}@postgres:5432/${POSTGRES_DB:-agrifarm}?sslmode=disable
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required (>= 32 chars), set it in deploy/.env}
       APP_ENV: ${APP_ENV:-development}
+      # Kênh gửi mã đặt lại mật khẩu: trống = tắt, log = ghi mã ra log (chỉ khi phát triển).
+      OTP_SENDER: ${OTP_SENDER:-}
       # IoT (Phase 1c): để trống MQTT_URL nếu không chạy profile iot.
       MQTT_URL: ${MQTT_URL:-}
       MQTT_USERNAME: ${MQTT_USERNAME:-agrifarm-backend}

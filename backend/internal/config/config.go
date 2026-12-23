@@ -42,6 +42,8 @@ type Config struct {
 	// GeminiFreeAPIKey: khóa Gemini API gói miễn phí (Google AI Studio). Chỉ thành nhà cung cấp mặc định
 	// khi không có khóa trả phí nào; Google được dùng dữ liệu gói miễn phí để cải thiện sản phẩm.
 	GeminiFreeAPIKey string
+	// OTPSender: kênh gửi mã đặt lại mật khẩu. Trống = tắt; log = ghi mã ra log máy chủ (chỉ khi phát triển).
+	OTPSender string
 	// Đổi mô hình mặc định của từng nhà cung cấp.
 	AIModelAnthropic  string
 	AIModelOpenAI     string
@@ -77,6 +79,7 @@ func Load() (Config, error) {
 		AIModelOpenAI:     os.Getenv("AI_MODEL_OPENAI"),
 		AIModelGemini:     os.Getenv("AI_MODEL_GEMINI"),
 		AIModelGeminiFree: getenv("AI_MODEL_GEMINI_FREE", "gemini-3.5-flash"),
+		OTPSender:         os.Getenv("OTP_SENDER"),
 		AIDailyLimit:      getInt("AI_DAILY_LIMIT", 20),
 	}
 	if cfg.DatabaseURL == "" {
@@ -84,6 +87,15 @@ func Load() (Config, error) {
 	}
 	if len(cfg.JWTSecret) < 32 {
 		return cfg, errors.New("JWT_SECRET must be at least 32 bytes")
+	}
+	switch cfg.OTPSender {
+	case "":
+	case "log":
+		if cfg.Env == "production" {
+			return cfg, errors.New("OTP_SENDER=log is not allowed in production")
+		}
+	default:
+		return cfg, errors.New("OTP_SENDER must be empty or log")
 	}
 	return cfg, nil
 }
