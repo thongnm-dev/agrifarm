@@ -3,7 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import '../../core/sync/sync_providers.dart';
+import '../../core/util/formatters.dart';
 import '../auth/presentation/auth_controller.dart';
+import '../catalog/domain/catalog.dart';
+import '../drafts/presentation/drafts_providers.dart';
+import '../finance/domain/finance.dart';
 import '../inventory/data/inventory_repository.dart';
 import '../iot/data/iot_repository.dart';
 import '../iot/domain/iot.dart';
@@ -35,6 +40,21 @@ final expiringLotsProvider = FutureProvider.autoDispose<List<Map<String, dynamic
 
 final _iotItemsProvider = Provider.autoDispose(_iotItems);
 
+/// Việc chờ chủ vườn, quản lý xử lý: bản nháp cần duyệt, mặt hàng đang âm kho; và bản ghi đồng bộ lỗi (mọi người dùng).
+typedef _Todo = ({Drafts drafts, List<ProductInfo> negative, int syncErrors});
+
+final _todoProvider = Provider.autoDispose<_Todo>((ref) {
+  final manage = canConfirm(ref.watch(currentFarmProvider).role);
+  final sync = ref.watch(syncSummaryProvider).value ?? const SyncSummary();
+  return (
+    drafts: manage ? ref.watch(draftsProvider(null)) : const Drafts(),
+    negative: manage
+        ? [for (final p in ref.watch(productsProvider).value ?? const <ProductInfo>[]) if (p.stockQty < 0) p]
+        : const [],
+    syncErrors: sync.failed + sync.conflicts,
+  );
+});
+
 /// Số mục cần chú ý trên chuông: việc tới hạn/quá hạn của tôi (hoặc chưa giao), gợi ý thời tiết, vật tư sắp hết hạn,
 /// cảnh báo cảm biến và thiết bị mất kết nối.
 final notificationCountProvider = Provider.autoDispose<int>((ref) {
@@ -44,7 +64,11 @@ final notificationCountProvider = Provider.autoDispose<int>((ref) {
   final weather = ref.watch(weatherOverviewProvider).value?.value.items ?? const [];
   final lots = ref.watch(expiringLotsProvider).value ?? const [];
   final iot = ref.watch(_iotItemsProvider);
-  return due + groupAdvisories(weather).length + lots.length + iot.alerts.length + iot.offline.length;
+  final todo = ref.watch(_todoProvider);
+  return (todo.drafts.count > 0 ? 1 : 0) +
+      todo.negative.length +
+      (todo.syncErrors > 0 ? 1 : 0) +
+      due + groupAdvisories(weather).length + lots.length + iot.alerts.length + iot.offline.length;
 });
 
 /// WF-16 Thông báo (Phase 2): việc tới hạn và quá hạn, cảnh báo cảm biến/thiết bị, gợi ý thời tiết theo vườn.
@@ -57,16 +81,54 @@ class NotificationsScreen extends ConsumerWidget {
     final weather = groupAdvisories(ref.watch(weatherOverviewProvider).value?.value.items ?? const []);
     final lots = ref.watch(expiringLotsProvider).value ?? const [];
     final iot = ref.watch(_iotItemsProvider);
+    final todo = ref.watch(_todoProvider);
+    final hasTodo = todo.drafts.count > 0 || todo.negative.isNotEmpty || todo.syncErrors > 0;
     final header = Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700);
     return Scaffold(
       appBar: AppBar(title: const Text('Thông báo')),
-      body: tasks.isEmpty && weather.isEmpty && lots.isEmpty && iot.alerts.isEmpty && iot.offline.isEmpty
+      body: !hasTodo && tasks.isEmpty && weather.isEmpty && lots.isEmpty && iot.alerts.isEmpty && iot.offline.isEmpty
           ? const EmptyState(
               icon: Icons.notifications_none,
               title: 'Chưa có thông báo',
-              message: 'Việc tới hạn, cảnh báo cảm biến, thời tiết xấu và vật tư sắp hết hạn sẽ hiện ở đây.',
+              message: 'Bản nháp cần duyệt, việc tới hạn, kho âm, cảnh báo cảm biến, thời tiết xấu và vật tư sắp hết hạn sẽ hiện ở đây.',
             )
           : ListView(padding: pagePadding(context), children: [
+              if (todo.syncErrors > 0) ...[
+                Text('Đồng bộ', style: header),
+                AppTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.sync_problem, color: AppColors.error),
+                  title: Text('${todo.syncErrors} bản ghi chưa lưu được lên máy chủ'),
+                  subtitle: const Text('Chạm để xem lý do và thử lại'),
+                  onTap: () => context.push('/sync'),
+                ),
+                const SizedBox(height: 16),
+              ],
+              if (todo.drafts.count > 0) ...[
+                Text('Cần duyệt', style: header),
+                AppTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.edit_note, color: AppColors.warning),
+                  title: Text('${todo.drafts.count} bản nháp chưa xác nhận'),
+                  subtitle: Text(todo.drafts.summary),
+                  onTap: () => context.push('/drafts'),
+                ),
+                const SizedBox(height: 16),
+              ],
+              if (todo.negative.isNotEmpty) ...[
+                Text('Kho đang âm', style: header),
+                for (final p in todo.negative)
+                  AppTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.inventory_2_outlined, color: AppColors.error),
+                    title: Text(p.name),
+                    subtitle: Text(
+                      'Còn ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)} trên sổ, có thể quên ghi phiếu nhập',
+                    ),
+                    onTap: () => context.push('/stock/products/${p.id}'),
+                  ),
+                const SizedBox(height: 16),
+              ],
               if (tasks.isNotEmpty) ...[
                 Text('Việc tới hạn', style: header),
                 for (final t in tasks) TaskTile(task: t, dense: true),

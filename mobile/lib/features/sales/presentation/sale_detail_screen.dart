@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/network/api_exception.dart';
@@ -237,6 +238,12 @@ class SaleDetailScreen extends ConsumerWidget {
               label: const Text('Ghi thanh toán'),
             ),
           if (confirmAllowed && rec.status == 'DRAFT') ...[
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: () => context.push('/sales/$saleId/edit'),
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Sửa phiếu nháp'),
+            ),
             const SizedBox(height: 8),
             FilledButton(
               onPressed: total <= 0

@@ -28,6 +28,7 @@ import '../../../core/widgets/chip_scroll_row.dart';
 import '../../../core/widgets/soft_widgets.dart';
 import '../../auth/domain/auth_state.dart';
 import '../data/dashboard_scope.dart';
+import '../../drafts/presentation/drafts_providers.dart';
 import '../../../core/widgets/page_width.dart';
 import '../../finance/presentation/ledger_sheet.dart';
 import '../../../core/widgets/load_error.dart';
@@ -90,7 +91,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         .map(MonthPoint.fromJson)
         .toList();
     final harvestKg = data?.value['harvest_kg'] == null ? null : money(data!.value['harvest_kg']);
-    final drafts = (data?.value['draft_count'] as num?)?.toInt() ?? localRecent.where((e) => e.isDraft).length;
+    final drafts = ref.watch(draftsProvider(scope));
     final firstLoad = orchards.isEmpty && !(ref.watch(initialSyncDoneProvider).value ?? true);
     final offline = ref.watch(offlineProvider);
 
@@ -208,13 +209,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             OrchardWeatherCard(orchardId: scope, hasLocation: selected?.hasLocation ?? false),
           if (scope == null) const FarmMoistureCard() else OrchardIotCard(orchardId: scope),
           // Tổng thu, lợi nhuận đã ở lưới số liệu phía trên; chi tiết thu chi ở tab Thu chi.
-          if (drafts > 0)
+          if (drafts.count > 0)
             AppTile(
               leading: const Icon(Icons.edit_note, color: AppColors.warning),
-              title: Text('$drafts bản nháp chưa xác nhận'),
-              subtitle: const Text('Bản nháp không được tính vào chi phí và tồn kho'),
+              title: Text('${drafts.count} bản nháp chưa xác nhận'),
+              subtitle: Text(drafts.summary),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/activities'),
+              onTap: () => context.push(scope == null ? '/drafts' : '/drafts?orchard=$scope'),
             ),
           if (withMoney && data == null && !dash.isLoading)
             LoadError(

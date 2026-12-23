@@ -103,6 +103,9 @@ class LocalBooks {
     return _d.blocks.where((b) => b.orchardId == orchardId).fold(0, (s, b) => s + (double.tryParse(b.areaHa ?? '') ?? 0));
   }
 
+  double _blockArea(String blockId) =>
+      double.tryParse(_d.blocks.where((b) => b.id == blockId).firstOrNull?.areaHa ?? '') ?? 0;
+
   void _build() {
     for (final p in _d.purchases) {
       if (p.body['confirm'] != true) continue;
@@ -124,23 +127,25 @@ class LocalBooks {
     }
     for (final a in _d.activities.where((a) => a.status == 'CONFIRMED')) {
       final p = jsonDecode(a.payload) as Map<String, dynamic>;
-      final targets = (jsonDecode(a.orchardIds) as List).cast<String>();
+      final targets = [
+        for (final t in _list(p['targets'])) (orchard: t['orchard_id'] as String, block: t['block_id'] as String?),
+      ];
       if (targets.isEmpty) continue;
       // Chia theo diện tích; có vườn chưa ghi diện tích thì chia đều. Làm tròn như server (tỷ lệ 6 số lẻ,
       // lượng dùng 3 số lẻ) để số tiền không đổi sau khi chuyển lên tài khoản.
-      final areas = [for (final t in targets) _area(t)];
+      final areas = [for (final t in targets) t.block == null ? _area(t.orchard) : _blockArea(t.block!)];
       final weights = _split(1, areas.every((v) => v > 0) ? areas : [for (final _ in targets) 1.0], 1e6);
       for (final l in _list(p['products'])) {
         final id = l['product_id'] as String;
         final parts = _split(_base(id, money(l['quantity']), l['unit_id'] as String?), weights, 1e3);
         for (final (i, t) in targets.indexed) {
-          moves.add(LocalMove('ISSUE', id, a.performedOn, -parts[i], orchardId: t, activityId: a.id));
+          moves.add(LocalMove('ISSUE', id, a.performedOn, -parts[i], orchardId: t.orchard, activityId: a.id));
         }
       }
       for (final l in _list(p['labors'])) {
         final parts = _split((money(l['workdays']) * money(l['rate_vnd'])).roundToDouble(), weights, 1);
         for (final (i, t) in targets.indexed) {
-          _raw.add(LocalEntry('EXPENSE', 'LABOR', parts[i], a.performedOn, orchardId: t, activityId: a.id));
+          _raw.add(LocalEntry('EXPENSE', 'LABOR', parts[i], a.performedOn, orchardId: t.orchard, activityId: a.id));
         }
       }
     }

@@ -18,7 +18,7 @@ class ActivityRepository {
   final ApiClient _api;
   final db.AppDatabase _db;
 
-  Stream<List<ActivityEntry>> watch(String farmId, {String? orchardId, String? typeCode, int limit = 100}) {
+  Stream<List<ActivityEntry>> watch(String farmId, {String? orchardId, String? typeCode, String? status, String? from, String? to, int limit = 100}) {
     final q = _db.select(_db.activities)
       ..where((t) => t.farmId.equals(farmId) & t.status.isNotValue('CANCELLED'))
       ..orderBy([(t) => OrderingTerm.desc(t.performedOn), (t) => OrderingTerm.desc(t.localUpdatedAt)])
@@ -27,6 +27,9 @@ class ActivityRepository {
       q.where((t) => t.orchardIds.like('%"$orchardId"%'));
     }
     if (typeCode != null) q.where((t) => t.typeCode.equals(typeCode));
+    if (status != null) q.where((t) => t.status.equals(status));
+    if (from != null) q.where((t) => t.performedOn.isBiggerOrEqualValue(from));
+    if (to != null) q.where((t) => t.performedOn.isSmallerOrEqualValue(to));
     return q.watch().map((rows) => rows.map(_toEntry).toList());
   }
 
@@ -51,7 +54,7 @@ class ActivityRepository {
               performedOn: d.performedOn,
               status: confirm ? 'CONFIRMED' : 'DRAFT',
               orchardIds: jsonEncode(d.orchardIds),
-              orchardNames: d.orchardNames.join(', '),
+              orchardNames: d.placeLabel,
               summary: Value(_summary(d)),
               provisionalCost: Value(d.provisionalCost.toStringAsFixed(0)),
               payload: Value(jsonEncode(body)),
@@ -84,7 +87,7 @@ class ActivityRepository {
         performedOn: Value(d.performedOn),
         status: Value(confirm ? 'CONFIRMED' : 'DRAFT'),
         orchardIds: Value(jsonEncode(d.orchardIds)),
-        orchardNames: Value(d.orchardNames.join(', ')),
+        orchardNames: Value(d.placeLabel),
         summary: Value(_summary(d)),
         provisionalCost: Value(d.provisionalCost.toStringAsFixed(0)),
         totalCost: const Value(null),
@@ -204,8 +207,11 @@ class ActivityRepository {
             typeName: a['activity_type_name'] as String,
             performedOn: a['performed_on'] as String,
             status: a['status'] as String,
-            orchardIds: jsonEncode(targets.map((t) => t['orchard_id']).toList()),
-            orchardNames: targets.map((t) => t['orchard_name']).join(', '),
+            orchardIds: jsonEncode(targets.map((t) => t['orchard_id']).toSet().toList()),
+            orchardNames: targetsLabel([
+              for (final t in targets)
+                (orchardId: '${t['orchard_id']}', orchard: '${t['orchard_name'] ?? ''}', block: t['block_name'] as String?),
+            ]),
             summary: Value(summary.isEmpty ? (a['notes'] as String? ?? '') : summary),
             totalCost: Value(a['total_cost_vnd'] as String?),
             payload: Value(local?.payload ?? '{}'),

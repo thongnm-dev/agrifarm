@@ -6,6 +6,7 @@ import '../../../app/theme.dart';
 import '../../../core/sync/sync_actions.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../drafts/presentation/drafts_providers.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../guest/presentation/guest_providers.dart';
 import '../../orchard/domain/orchard.dart';
@@ -87,7 +88,8 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                       : SummaryCard(
                           data: c,
                           onStock: () => context.push('/stock'),
-                          onDrafts: () => context.push('/activities'),
+                          draftCount: ref.watch(draftsProvider(_orchardId)).count,
+                          onDrafts: () => context.push(_orchardId == null ? '/drafts' : '/drafts?orchard=$_orchardId'),
                         ),
                 ),
                 const SizedBox(height: 12),

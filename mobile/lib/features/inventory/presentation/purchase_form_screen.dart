@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
@@ -11,9 +13,14 @@ import '../../../core/util/vnd_input_formatter.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../activity/presentation/product_picker.dart';
 import '../../auth/presentation/auth_controller.dart';
+import '../../catalog/domain/catalog.dart';
+import '../../finance/domain/finance.dart' show money;
+import '../../guest/presentation/guest_providers.dart';
 import '../../ledger/presentation/supplier_picker.dart';
 import '../../shared_providers.dart';
 import '../data/purchase_repository.dart';
+import 'purchases_screen.dart' show purchasesProvider;
+import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/controller_scope.dart';
@@ -21,8 +28,11 @@ import '../../../core/widgets/page_width.dart';
 
 /// WF-24 Nhập kho: mua mới hoặc tồn đầu kỳ. Tiền mua không tính vào Tổng chi (ADR-017).
 class PurchaseFormScreen extends ConsumerStatefulWidget {
-  const PurchaseFormScreen({super.key, this.openingBalance = false});
+  const PurchaseFormScreen({super.key, this.openingBalance = false, this.editId});
   final bool openingBalance;
+
+  /// Sửa phiếu nhập nháp.
+  final String? editId;
 
   @override
   ConsumerState<PurchaseFormScreen> createState() => _PurchaseFormScreenState();
@@ -38,21 +48,136 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
   DateTime? _due;
   bool _saving = false;
 
+  /// Phiếu nháp đang sửa, đúng như lúc mở (giữ version, ghi chú, ngày trả tiền).
+  Map<String, dynamic>? _edit;
+  String? _editSig;
+  bool get _loading => widget.editId != null && _edit == null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.editId != null) _loadEdit(widget.editId!);
+  }
+
+  Future<void> _loadEdit(String id) async {
+    final farm = ref.read(currentFarmProvider);
+    try {
+      final p = await ref.read(inventoryRepositoryProvider).purchase(farm.id, id);
+      if (!mounted) return;
+      final products = await loadList(ref, productsProvider);
+      final units = await loadUnits(ref);
+      if (!mounted) return;
+      setState(() {
+        _edit = p;
+        _opening = p['is_opening_balance'] == true;
+        _date = DateTime.tryParse(p['purchased_on'] as String? ?? '') ?? _date;
+        if (p['supplier_name'] != null) _supplier = {'id': p['supplier_id'], 'name': p['supplier_name']};
+        _warehouseId = p['warehouse_id'] as String?;
+        _credit = p['on_credit'] == true;
+        _due = DateTime.tryParse(p['due_on'] as String? ?? '');
+        for (final i in (p['items'] as List? ?? const []).cast<Map<String, dynamic>>()) {
+          final qty = money(i['quantity']);
+          final product = products.where((x) => x.id == i['product_id']).firstOrNull;
+          final base = i['base_quantity'] == null
+              ? qty * (product?.factorFor(i['unit_id'] as String, units) ?? 1)
+              : money(i['base_quantity']);
+          // unit_price của máy chủ là giá theo đơn vị gốc: tính lại giá theo đơn vị đã chọn từ thành tiền.
+          _lines.add(PurchaseLineDraft(
+            productId: i['product_id'] as String,
+            productName: i['product_name'] as String? ?? '',
+            quantity: qty,
+            unitId: i['unit_id'] as String,
+            unitCode: i['unit_code'] as String? ?? '',
+            unitPrice: qty > 0 ? (money(i['amount_vnd']) / qty).roundToDouble() : 0,
+            baseQuantity: base,
+            lotCode: i['lot_code'] as String?,
+            expiresOn: i['expires_on'] as String?,
+            orderItemId: i['order_item_id'] as String?,
+          ));
+        }
+        _editSig = _sig();
+      });
+    } catch (e) {
+      if (!mounted) return;
+      showSnack(context, 'Không mở được phiếu nháp này. Hãy thử lại khi có mạng.');
+      context.pop();
+    }
+  }
+
+  String _sig() => jsonEncode(_body(false));
+
+  Map<String, dynamic> _body(bool confirm) {
+    final credit = _credit && !_opening;
+    return purchaseBody(
+      id: widget.editId ?? '',
+      purchasedOn: isoDate(_date),
+      openingBalance: _opening,
+      lines: _lines,
+      supplierId: _opening ? null : _supplier?['id'] as String?,
+      warehouseId: _warehouseId,
+      supplierName: _opening ? null : _supplier?['name'] as String?,
+      onCredit: credit,
+      dueOn: credit && _due != null ? isoDate(_due!) : null,
+      confirm: confirm,
+    );
+  }
+
+  Future<void> _saveEdit(Map<String, dynamic> old, bool confirm) async {
+    final farm = ref.read(currentFarmProvider);
+    final body = {..._body(confirm), 'notes': old['notes'], 'version': ?old['version']};
+    // Ngày trả tiền ghi riêng (khác ngày nhập) thì giữ.
+    if (body['paid_on'] != null && old['paid_on'] != null && old['paid_on'] != old['purchased_on']) {
+      body['paid_on'] = old['paid_on'];
+    }
+    setState(() => _saving = true);
+    try {
+      if (ref.read(isGuestProvider)) {
+        await ref.read(purchaseRepositoryProvider).updateLocal(farm.id, widget.editId!, body);
+      } else {
+        await ref.read(inventoryRepositoryProvider).updatePurchase(farm.id, widget.editId!, body);
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      showSnack(context, e.isNetwork ? 'Không có mạng. Hãy thử lại khi có mạng.' : e.message);
+      return;
+    }
+    ref.invalidate(purchasesProvider);
+    ref.invalidate(productsProvider);
+    if (!mounted) return;
+    showSnack(context, confirm ? 'Đã nhập kho' : 'Đã lưu thay đổi', success: true);
+    context.pop();
+  }
+
   Future<void> _addLine() async {
     final p = await pickProduct(context);
     if (p == null || !mounted) return;
+    final line = await _editLine(p);
+    if (line != null && mounted) setState(() => _lines.add(line));
+  }
+
+  /// Chạm vào một dòng để sửa số lượng, giá, lô.
+  Future<void> _changeLine(int i) async {
+    final old = _lines[i];
+    final p = (await loadList(ref, productsProvider)).where((p) => p.id == old.productId).firstOrNull;
+    if (p == null || !mounted) return;
+    final line = await _editLine(p, old: old);
+    if (line != null && mounted) setState(() => _lines[i] = line);
+  }
+
+  Future<PurchaseLineDraft?> _editLine(ProductInfo p, {PurchaseLineDraft? old}) async {
     final allUnits = await loadUnits(ref);
-    if (!mounted) return;
+    if (!mounted) return null;
     final units = unitsForProduct(p, allUnits);
     if (units.isEmpty) {
       showSnack(context, unitsMissingText);
-      return;
+      return null;
     }
-    var unit = units.firstWhere((u) => u.id == p.baseUnitId, orElse: () => units.first);
-    final qty = TextEditingController();
-    final price = TextEditingController();
-    final lot = TextEditingController();
-    DateTime? expires;
+    var unit = units.firstWhere((u) => u.id == (old?.unitId ?? p.baseUnitId), orElse: () => units.first);
+    final qty = TextEditingController(text: old == null ? '' : formatDecimalInput('${old.quantity}'));
+    final price = TextEditingController(text: old == null ? '' : formatVndInput(old.unitPrice));
+    final lot = TextEditingController(text: old?.lotCode ?? '');
+    DateTime? expires = DateTime.tryParse(old?.expiresOn ?? '');
     String? qtyError;
     String? priceError;
     final ok = await showDialog<bool>(
@@ -131,7 +256,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
                 });
                 if (qtyError == null && priceError == null) Navigator.pop(ctx, true);
               },
-              child: const Text('Thêm'),
+              child: Text(old == null ? 'Thêm' : 'Xong'),
             ),
           ],
         ),
@@ -139,22 +264,19 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
     );
     final q = parseDecimalInput(qty.text);
     final pr = double.tryParse(price.text.replaceAll('.', '').replaceAll(',', '').trim());
-    if (ok != true || q == null || pr == null || double.parse(q) <= 0) return;
+    if (ok != true || q == null || pr == null || double.parse(q) <= 0) return null;
     final quantity = double.parse(q);
-    setState(
-      () => _lines.add(
-        PurchaseLineDraft(
-          productId: p.id,
-          productName: p.name,
-          quantity: quantity,
-          unitId: unit.id,
-          unitCode: unit.code,
-          unitPrice: pr,
-          baseQuantity: quantity * (p.factorFor(unit.id, allUnits) ?? 1),
-          lotCode: lot.text.trim().isEmpty ? null : lot.text.trim(),
-          expiresOn: expires == null ? null : isoDate(expires!),
-        ),
-      ),
+    return PurchaseLineDraft(
+      productId: p.id,
+      productName: p.name,
+      quantity: quantity,
+      unitId: unit.id,
+      unitCode: unit.code,
+      unitPrice: pr,
+      baseQuantity: quantity * (p.factorFor(unit.id, allUnits) ?? 1),
+      lotCode: lot.text.trim().isEmpty ? null : lot.text.trim(),
+      expiresOn: expires == null ? null : isoDate(expires!),
+      orderItemId: old?.orderItemId,
     );
   }
 
@@ -170,6 +292,8 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
       ).showSnackBar(const SnackBar(content: Text('Mua chịu cần chọn nhà cung cấp để theo dõi công nợ')));
       return;
     }
+    final edit = _edit;
+    if (edit != null) return _saveEdit(edit, confirm);
     setState(() => _saving = true);
     await ref
         .read(purchaseRepositoryProvider)
@@ -195,10 +319,12 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
     final total = _lines.fold<double>(0, (s, l) => s + l.amount);
     final whs = (ref.watch(warehousesProvider).value ?? const []).where((w) => w['archived'] != true).toList();
     return DiscardGuard(
-      dirty: _lines.isNotEmpty && !_saving,
+      dirty: !_saving && (widget.editId == null ? _lines.isNotEmpty : _edit != null && _sig() != _editSig),
       child: Scaffold(
-      appBar: AppBar(title: const Text('Nhập kho vật tư')),
-      body: ListView(
+      appBar: AppBar(title: Text(widget.editId == null ? 'Nhập kho vật tư' : 'Sửa phiếu nhập nháp')),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
         padding: pagePadding(context),
         children: [
           SegmentedButton<bool>(
@@ -222,6 +348,8 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
               items: [
                 for (final w in whs)
                   DropdownMenuItem(value: w['is_default'] == true ? null : w['id'] as String, child: Text(w['name'] as String)),
+                if (_warehouseId != null && whs.every((w) => w['id'] != _warehouseId || w['is_default'] == true))
+                  DropdownMenuItem(value: _warehouseId, child: const Text('Kho đang ghi trên phiếu')),
               ],
               onChanged: (v) => setState(() => _warehouseId = v),
             ),
@@ -231,6 +359,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
             Card(
               margin: const EdgeInsets.only(bottom: 8),
               child: ListTile(
+                onTap: () => _changeLine(i),
                 title: Text(_lines[i].productName, style: const TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: Text(
                   [
@@ -314,8 +443,8 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
       ),
       bottomNavigationBar: FormActionBar(
         children: [
-          OutlinedButton(onPressed: _saving ? null : () => _save(false), child: const Text('Lưu nháp')),
-          FilledButton(onPressed: _saving ? null : () => _save(true), child: const Text('Lưu')),
+          OutlinedButton(onPressed: _saving || _loading ? null : () => _save(false), child: const Text('Lưu nháp')),
+          FilledButton(onPressed: _saving || _loading ? null : () => _save(true), child: const Text('Lưu')),
         ],
       ),
       ),

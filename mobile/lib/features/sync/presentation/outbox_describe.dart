@@ -65,7 +65,7 @@ const outboxEntityLabels = {
       name = formatVnd(total);
       parts.addAll([orchard(body['orchard_id']), date(body['sold_on'])]);
     case 'activity':
-      final targets = ((body['targets'] as List?) ?? const []).map((t) => orchard((t as Map)['orchard_id'])).whereType<String>();
+      final targets = ((body['targets'] as List?) ?? const []).map((t) => orchard((t as Map)['orchard_id'])).whereType<String>().toSet();
       name = targets.join(', ');
       parts.add(date(body['performed_on']));
     case 'task':

@@ -69,6 +69,7 @@ class ActivityDraft {
     this.targetNote,
     this.notes,
     this.growthStageId,
+    this.blocks = const [],
   });
 
   final String activityTypeId;
@@ -83,6 +84,16 @@ class ActivityDraft {
   final String? notes;
   final String? growthStageId;
 
+  /// Khu vực đã làm; rỗng = cả vườn. Chỉ dùng khi chọn đúng một vườn.
+  final List<({String id, String name})> blocks;
+
+  /// Tên hiển thị trên nhật ký: "Vườn A (Lô 1, Lô 2)".
+  String get placeLabel => targetsLabel([
+    for (final (i, o) in orchardIds.indexed)
+      if (blocks.isEmpty) (orchardId: o, orchard: orchardNames[i], block: null) else
+        for (final b in blocks) (orchardId: o, orchard: orchardNames[i], block: b.name),
+  ]);
+
   double get provisionalCost =>
       products.fold<double>(0, (s, p) => s + p.provisionalCost) + labors.fold<double>(0, (s, l) => s + l.amount);
 
@@ -94,7 +105,8 @@ class ActivityDraft {
     'activity_type_id': activityTypeId,
     'performed_on': performedOn,
     'targets': [
-      for (final o in orchardIds) {'orchard_id': o},
+      for (final o in orchardIds)
+        if (blocks.isEmpty) {'orchard_id': o} else for (final b in blocks) {'orchard_id': o, 'block_id': b.id},
     ],
     'products': [for (final p in products) p.toJson()],
     'labors': [for (final l in labors) l.toJson()],
@@ -103,6 +115,18 @@ class ActivityDraft {
     'growth_stage_template_id': growthStageId,
     'confirm': confirm,
   };
+}
+
+/// Gộp các khu của cùng một vườn: "Vườn A (Lô 1, Lô 2), Vườn B".
+String targetsLabel(Iterable<({String orchardId, String orchard, String? block})> targets) {
+  final names = <String, String>{};
+  final blocks = <String, List<String>>{};
+  for (final t in targets) {
+    names[t.orchardId] = t.orchard;
+    final list = blocks.putIfAbsent(t.orchardId, () => []);
+    if (t.block != null) list.add(t.block!);
+  }
+  return [for (final e in names.entries) blocks[e.key]!.isEmpty ? e.value : '${e.value} (${blocks[e.key]!.join(', ')})'].join(', ');
 }
 
 class ActivityEntry {

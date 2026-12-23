@@ -46,17 +46,20 @@ extension OutboxWriter on AppDatabase {
     required Map<String, dynamic> body,
     int? baseVersion,
   }) async {
-    final pending = await (select(syncOutbox)
+    // Cùng bản ghi còn có thể chờ thao tác khác đi bằng POST (ghi thanh toán, xác nhận): chỉ ghép vào
+    // đúng thao tác tạo (/sales) hoặc sửa (/sales/:id) của bản ghi này.
+    final createPath = path.substring(0, path.lastIndexOf('/'));
+    final candidates = await (select(syncOutbox)
           ..where((o) =>
               o.entityType.equals(entityType) &
               o.entityId.equals(entityId) &
               o.state.equals('PENDING') &
               o.operation.isIn(const [OutboxOps.create, OutboxOps.update]))
-          ..orderBy([(o) => OrderingTerm.desc(o.seq)])
-          ..limit(1))
-        .getSingleOrNull();
-    if (pending != null) {
+          ..orderBy([(o) => OrderingTerm.desc(o.seq)]))
+        .get();
+    for (final pending in candidates) {
       final p = jsonDecode(pending.payload) as Map<String, dynamic>;
+      if (p['path'] != path && p['path'] != createPath) continue;
       p['body'] = {...(p['body'] as Map<String, dynamic>), ...body};
       await (update(syncOutbox)..where((o) => o.seq.equals(pending.seq)))
           .write(SyncOutboxCompanion(payload: Value(jsonEncode(p))));

@@ -47,6 +47,9 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
   late String _typeCode = widget.typeCode ?? 'SPRAY';
   late final Set<String> _orchardIds = {?widget.orchardId};
 
+  /// Khu vực đã làm trong vườn; rỗng = cả vườn. Chỉ hỏi khi chọn một vườn có từ hai khu.
+  final Set<String> _blockIds = {};
+
   /// Người dùng đã tự chọn hoặc bỏ chọn vườn: không tự chọn sẵn nữa.
   late bool _orchardTouched = widget.orchardId != null;
   DateTime _date = DateTime.now();
@@ -246,6 +249,9 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     _orchardIds
       ..clear()
       ..addAll((last['targets'] as List).map((t) => (t as Map)['orchard_id'] as String));
+    _blockIds
+      ..clear()
+      ..addAll((last['targets'] as List).map((t) => (t as Map)['block_id']).whereType<String>());
     _products.clear();
     for (final raw in (last['products'] as List).cast<Map>()) {
       final p = products.where((x) => x.id == raw['product_id']).firstOrNull;
@@ -304,6 +310,10 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     final stages = await growthStages(ref);
     final cycle = ref.read(openCyclesProvider).value?[_orchardIds.first];
     final stage = stages.where((s) => s.code == cycle?.currentStageCode).firstOrNull;
+    final blocks = _orchardIds.length == 1
+        ? (await loadList(ref, blocksProvider(_orchardIds.first))).where((b) => _blockIds.contains(b.id))
+        : const <OrchardBlock>[];
+    if (!mounted) return;
     setState(() => _saving = true);
     final farm = ref.read(currentFarmProvider);
     final repo = ref.read(activityRepositoryProvider);
@@ -319,6 +329,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
             targetNote: _targetNote.text.trim().isEmpty ? null : _targetNote.text.trim(),
             notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
             growthStageId: stage?.id,
+            blocks: [for (final b in blocks) (id: b.id, name: b.name)],
           );
     if (widget.editId != null) {
       await repo.update(farm.id, widget.editId!, d, confirm: confirm);
@@ -354,6 +365,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     _typeCode,
     isoDate(_date),
     (_orchardIds.toList()..sort()).join(','),
+    (_blockIds.toList()..sort()).join(','),
     for (final p in _products) '${p.productId}:${p.quantity}:${p.unitId}:${p.dosageNote}:${p.waterLiters}',
     for (final c in [_targetNote, _notes, _workdays, _rate]) c.text.trim(),
   ].join('|');
@@ -497,6 +509,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                     _orchardTouched = true;
                     _orchardMissing = false;
                     v ? _orchardIds.add(o.id) : _orchardIds.remove(o.id);
+                    _blockIds.clear();
                   }),
                 ),
             ],
@@ -513,6 +526,14 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                 'Số lượng và chi phí được chia theo diện tích các vườn.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
               ),
+            ),
+          if (_orchardIds.length == 1)
+            _BlockChips(
+              orchardId: _orchardIds.first,
+              selected: _blockIds,
+              onChanged: (ids) => setState(() => _blockIds
+                ..clear()
+                ..addAll(ids)),
             ),
           const SizedBox(height: 12),
           QuickDateField(label: 'Ngày làm', value: _date, onChanged: (d) => setState(() => _date = d)),
@@ -625,6 +646,33 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       ),
       ),
     );
+  }
+}
+
+/// Hàng chip "Cả vườn / Khu 1 / Khu 2": làm một khu thì chi phí và cảnh báo cách ly chỉ tính cho khu đó.
+class _BlockChips extends ConsumerWidget {
+  const _BlockChips({required this.orchardId, required this.selected, required this.onChanged});
+  final String orchardId;
+  final Set<String> selected;
+  final ValueChanged<Set<String>> onChanged;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final blocks = ref.watch(blocksProvider(orchardId)).value ?? const <OrchardBlock>[];
+    if (blocks.length < 2) return const SizedBox.shrink();
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      const SizedBox(height: 12),
+      const _Label('Khu vực'),
+      ChipScrollRow(children: [
+        FilterChip(label: const Text('Cả vườn'), selected: selected.isEmpty, onSelected: (_) => onChanged(const {})),
+        for (final b in blocks)
+          FilterChip(
+            label: Text(b.name),
+            selected: selected.contains(b.id),
+            onSelected: (v) => onChanged(v ? {...selected, b.id} : ({...selected}..remove(b.id))),
+          ),
+      ]),
+    ]);
   }
 }
 
