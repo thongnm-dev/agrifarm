@@ -1,17 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../core/util/formatters.dart';
+import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/form_widgets.dart';
+import '../../../core/widgets/load_error.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../domain/orchard.dart';
 import 'orchard_providers.dart';
+import 'tree_fields.dart';
 import '../../../core/widgets/page_width.dart';
 
-/// WF-04 Thêm/Sửa vườn. Lưu ngay trên máy, đồng bộ sau.
+/// WF-04 Thêm/Sửa vườn, gồm cả giống, năm trồng và số cây. Lưu ngay trên máy, đồng bộ sau.
 class OrchardFormScreen extends ConsumerStatefulWidget {
   const OrchardFormScreen({super.key, this.orchardId});
 
@@ -31,35 +33,35 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
   final _address = TextEditingController();
   final _notes = TextEditingController();
   final _location = TextEditingController();
-  DateTime? _plantedOn;
+  final _trees = TreeFieldsController();
   Orchard? _editing;
+  List<OrchardBlock> _blocks = const [];
+  int? _shownYear;
   bool _locating = false;
+  bool _dirty = false;
+  bool _saving = false;
 
-  @override
-  void initState() {
-    super.initState();
-    if (widget.orchardId != null) {
-      final o = ref.read(orchardProvider(widget.orchardId!)).value;
-      if (o != null) _fill(o);
-    }
-  }
-
-  void _fill(Orchard o) {
+  void _fill(Orchard o, List<OrchardBlock> blocks) {
     _editing = o;
+    _blocks = blocks;
     _name.text = o.name;
     _code.text = o.code ?? '';
     _areaCode.text = o.plantingAreaCode ?? '';
-    _area.text = formatDecimalInput(o.areaHa);
+    _area.text = formatDecimalInput(o.areaHa ?? (blocks.length == 1 ? blocks.single.areaHa : null));
     _address.text = o.address ?? '';
     _notes.text = o.notes ?? '';
     // Tọa độ giữ dấu chấm (dấu phẩy ngăn vĩ độ/kinh độ), chỉ bỏ số 0 thừa: "12.700000" → "12.7".
     String coord(Object? v) => num.tryParse('$v')?.toString() ?? '$v';
     _location.text = o.hasLocation ? '${coord(o.latitude)}, ${coord(o.longitude)}' : '';
-    _plantedOn = o.plantedOn == null ? null : DateTime.tryParse(o.plantedOn!);
+    if (blocks.length < 2) _trees.fill(blocks.firstOrNull, plantedYear: _yearOf(o.plantedOn));
+    _shownYear = _trees.value.plantedYear;
   }
+
+  static int? _yearOf(String? date) => date == null ? null : DateTime.tryParse(date)?.year;
 
   @override
   void dispose() {
+    _trees.dispose();
     for (final c in [_name, _code, _areaCode, _area, _address, _notes, _location]) {
       c.dispose();
     }
@@ -70,28 +72,35 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
       c.text.trim().isEmpty ? null : c.text.trim();
 
   Future<void> _save() async {
-    if (!_form.currentState!.validate()) return;
+    if (!validateAndReveal(_form)) return;
     final loc = parseLatLon(_location.text);
+    final split = _blocks.length > 1;
+    final trees = split ? null : _trees.value;
+    // Ngày trồng đã ghi trước đây được giữ, trừ khi người dùng đổi sang năm khác.
+    final oldDate = _editing?.plantedOn;
+    final plantedOn = split || trees?.plantedYear == _shownYear ? oldDate : null;
     final draft = OrchardDraft(
       name: _name.text.trim(),
       code: _opt(_code),
       plantingAreaCode: _opt(_areaCode),
       areaHa: parseDecimalInput(_area.text),
-      plantedOn: _plantedOn == null ? null : DateFormat('yyyy-MM-dd').format(_plantedOn!),
+      plantedOn: plantedOn,
       address: _opt(_address),
       latitude: loc?.lat,
       longitude: loc?.lon,
       notes: _opt(_notes),
     );
     final repo = ref.read(orchardRepositoryProvider);
-    if (_editing != null) {
-      await repo.updateOrchard(_editing!, draft);
-      if (mounted) context.pop();
-      return;
-    }
     final farm = ref.read(currentFarmProvider);
-    final id = await repo.createOrchard(farm.id, draft);
-    if (mounted) context.pushReplacement('/orchards/$id');
+    setState(() => _saving = true);
+    final id = await repo.saveOrchard(farm.id, draft, current: _editing, trees: trees);
+    if (!mounted) return;
+    if (_editing != null) {
+      showSnack(context, 'Đã lưu thay đổi', success: true);
+      context.pop();
+    } else {
+      context.pushReplacement('/orchards/$id');
+    }
   }
 
   /// Lấy tọa độ hiện tại của điện thoại. Người dùng nên đứng trong vườn khi bấm.
@@ -120,40 +129,45 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
     }
   }
 
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final d = await showDatePicker(
-      context: context,
-      initialDate: _plantedOn ?? DateTime(now.year - 5),
-      firstDate: DateTime(1970),
-      lastDate: now,
-      locale: const Locale('vi'),
-    );
-    if (d != null) setState(() => _plantedOn = d);
-  }
-
   @override
   Widget build(BuildContext context) {
     if (widget.orchardId != null && _editing == null) {
-      final o = ref.watch(orchardProvider(widget.orchardId!)).value;
-      if (o == null) {
+      // Chờ cả vườn lẫn số cây rồi mới điền, không thì ô số cây trống dù vườn đã có số.
+      final orchard = ref.watch(orchardProvider(widget.orchardId!));
+      final blocks = ref.watch(blocksProvider(widget.orchardId!));
+      final o = orchard.value;
+      final bs = blocks.value;
+      if (o == null || bs == null || (bs.isEmpty && o.blockCount > 0)) {
+        final error = orchard.error ?? blocks.error;
         return Scaffold(
           appBar: AppBar(title: const Text('Sửa vườn')),
-          body: const Center(child: CircularProgressIndicator()),
+          body: error != null
+              ? LoadError(
+                  what: 'thông tin vườn',
+                  error: error,
+                  onRetry: () {
+                    ref.invalidate(orchardProvider(widget.orchardId!));
+                    return ref.refresh(blocksProvider(widget.orchardId!).future);
+                  },
+                )
+              : const Center(child: CircularProgressIndicator()),
         );
       }
-      _fill(o);
+      _fill(o, bs);
     }
     return DiscardGuard(
-      dirty: widget.orchardId == null && _name.text.trim().isNotEmpty,
+      dirty: _dirty && !_saving,
       child: Scaffold(
       appBar: AppBar(title: Text(widget.orchardId == null ? 'Thêm vườn' : 'Sửa vườn')),
       body: Form(
         key: _form,
-        child: ListView(padding: pagePadding(context), children: [
+        onChanged: () => setState(() => _dirty = true),
+        // Không dùng ListView: ô cuộn khuất bị gỡ khỏi cây nên Form bỏ qua, lưu được cả giá trị sai.
+        child: SingleChildScrollView(
+          padding: pagePadding(context),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           TextFormField(
             controller: _name,
-            onChanged: (_) => setState(() {}),
             decoration: const InputDecoration(labelText: 'Tên vườn *'),
             validator: (v) =>
                 (v == null || v.trim().isEmpty) ? 'Vui lòng nhập tên vườn' : null,
@@ -169,15 +183,10 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
                     : null,
           ),
           const SizedBox(height: 12),
-          InkWell(
-            onTap: _pickDate,
-            // Chưa chọn: nhãn nằm trong ô như các ô trống khác, không hiện chữ "Chọn ngày" trông như đã có giá trị.
-            child: InputDecorator(
-              isEmpty: _plantedOn == null,
-              decoration: const InputDecoration(labelText: 'Ngày trồng', suffixIcon: Icon(Icons.calendar_today)),
-              child: Text(_plantedOn == null ? '' : DateFormat('dd/MM/yyyy').format(_plantedOn!)),
-            ),
-          ),
+          if (_blocks.length > 1)
+            _SplitTrees(orchardId: widget.orchardId!)
+          else
+            TreeFields(controller: _trees, usedVarieties: [for (final b in _blocks) ?b.varietyName]),
           const SizedBox(height: 12),
           TextFormField(
             controller: _address,
@@ -225,14 +234,38 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
             maxLines: 3,
             decoration: const InputDecoration(labelText: 'Ghi chú'),
           ),
-          const SizedBox(height: 8),
-          if (_editing == null) const Text('Giống và số cây nhập theo khu vực ở bước tiếp theo.'),
         ]),
+        ),
       ),
       bottomNavigationBar: FormActionBar(
-        children: [FilledButton(onPressed: _save, child: const Text('Lưu'))],
+        children: [FilledButton(onPressed: _saving ? null : _save, child: const Text('Lưu'))],
       ),
       ),
     );
+  }
+}
+
+/// Vườn cũ đã ghi số cây theo nhiều phần: số cây sửa ở từng phần, để không mất số riêng của mỗi phần.
+class _SplitTrees extends ConsumerWidget {
+  const _SplitTrees({required this.orchardId});
+  final String orchardId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final blocks = ref.watch(blocksProvider(orchardId)).value ?? const <OrchardBlock>[];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(
+        'Vườn này đang ghi số cây theo ${blocks.length} khu. Bấm vào khu để sửa giống và số cây.',
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      const SizedBox(height: 8),
+      for (final b in blocks)
+        AppTile(
+          title: Text(b.name),
+          subtitle: Text([?b.varietyName, '${formatNumber(b.treeCount)} cây'].join(' · ')),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/orchards/$orchardId/blocks/${b.id}'),
+        ),
+    ]);
   }
 }

@@ -243,8 +243,8 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
           ),
           const SizedBox(height: 12),
           QuickDateField(label: 'Ngày hái', value: _date, onChanged: (d) => setState(() => _date = d)),
-          // Chỉ hỏi khu vực khi vườn có chia khu; vườn không chia thì mặc định cả vườn, bớt một ô phải hiểu.
-          if (blocks.isNotEmpty) ...[
+          // Chỉ hỏi khu vực khi vườn cũ đang chia từ hai khu; còn lại thì mặc định cả vườn, bớt một ô phải hiểu.
+          if (blocks.length > 1) ...[
             const SizedBox(height: 12),
             DropdownButtonFormField<String?>(
               isExpanded: true,

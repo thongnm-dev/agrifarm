@@ -258,12 +258,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => SensorSettingsScreen(sensorId: s.pathParameters['id']!),
       ),
       GoRoute(
-        path: '/orchards/:id/blocks/new',
-        builder: (_, s) => BlockFormScreen(orchardId: s.pathParameters['id']!),
-      ),
-      GoRoute(
         path: '/orchards/:id/blocks/:blockId',
-        builder: (_, s) => BlockFormScreen(orchardId: s.pathParameters['id']!, blockId: s.pathParameters['blockId']),
+        builder: (_, s) => BlockFormScreen(orchardId: s.pathParameters['id']!, blockId: s.pathParameters['blockId']!),
       ),
       GoRoute(
         path: '/orchards/:id/close-season',

@@ -85,6 +85,9 @@ func TestExportDiaryAndReport(t *testing.T) {
 			t.Fatalf("diary missing %q:\n%s", want, all)
 		}
 	}
+	if strings.Contains(all, "Khu vực") || strings.Contains(all, "Cả vườn") {
+		t.Fatalf("orchard without blocks must not show a block column:\n%s", all)
+	}
 	if strings.Contains(all, "09/12/2026") {
 		t.Fatalf("draft activity must not be exported:\n%s", all)
 	}

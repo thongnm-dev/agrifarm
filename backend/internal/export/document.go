@@ -4,6 +4,7 @@ package export
 import (
 	"bytes"
 	_ "embed"
+	"slices"
 	"strings"
 
 	"github.com/go-pdf/fpdf"
@@ -25,6 +26,23 @@ type Table struct {
 	Rows    [][]string
 	// Numeric đánh dấu cột số (căn phải).
 	Numeric map[int]bool
+}
+
+// dropColumn bỏ cột thứ i khỏi bảng.
+func (t *Table) dropColumn(i int) {
+	t.Headers = slices.Delete(t.Headers, i, i+1)
+	t.Widths = slices.Delete(t.Widths, i, i+1)
+	for r := range t.Rows {
+		t.Rows[r] = slices.Delete(t.Rows[r], i, i+1)
+	}
+	numeric := map[int]bool{}
+	for c, v := range t.Numeric {
+		if c > i {
+			c--
+		}
+		numeric[c] = v
+	}
+	t.Numeric = numeric
 }
 
 //go:embed fonts/BeVietnamPro-Regular.ttf

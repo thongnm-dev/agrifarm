@@ -214,7 +214,7 @@ class _CoverAppBar extends StatelessWidget {
   }
 }
 
-/// Tab Tổng quan: số liệu vườn, thời tiết, chu kỳ canh tác, lần xử lý gần nhất, việc sắp tới, khu vực.
+/// Tab Tổng quan: số liệu vườn, thời tiết, chu kỳ canh tác, lần xử lý gần nhất, việc sắp tới, giống và số cây.
 class _OverviewTab extends ConsumerWidget {
   const _OverviewTab({required this.orchard});
   final Orchard orchard;
@@ -266,12 +266,11 @@ class _OverviewTab extends ConsumerWidget {
         else
           StatTile(icon: Icons.park, label: 'Số cây', value: '${formatNumber(o.treeCount)} cây'),
       ]),
-      if (o.bearingCount > 0 || o.plantingAreaCode != null)
+      if (o.plantingAreaCode != null || o.address != null)
         Padding(
           padding: const EdgeInsets.only(top: 8, left: 4),
           child: Text(
             [
-              if (o.bearingCount > 0) '${formatNumber(o.bearingCount)} cây đang cho trái',
               if (o.plantingAreaCode != null) 'Mã vùng trồng ${o.plantingAreaCode}',
               if (o.address != null) o.address!,
             ].join(' · '),
@@ -329,21 +328,13 @@ class _OverviewTab extends ConsumerWidget {
           ]),
         ),
       UpcomingTasksCard(orchardId: o.id),
-      SectionHeader(
-        'Khu vực',
-        action: canConfirm(role) ? 'Thêm khu vực' : null,
-        onAction: () => context.push('/orchards/${o.id}/blocks/new'),
-      ),
       ...blocks.when(
         loading: () => [const LinearProgressIndicator()],
-        error: (e, _) => [LoadError(what: 'khu vực', error: e, onRetry: () => ref.refresh(blocksProvider(o.id).future), compact: true)],
-        data: (items) => items.isEmpty
-            ? [
-                const SoftCard(
-                  child: Text('Chưa có khu vực. Thêm khu vực để ghi giống, số cây và năm trồng.'),
-                ),
-              ]
-            : [for (final b in items) _BlockTile(block: b, canEdit: canConfirm(role))],
+        error: (e, _) => [LoadError(what: 'số cây', error: e, onRetry: () => ref.refresh(blocksProvider(o.id).future), compact: true)],
+        data: (items) => items.length > 1
+            // Vườn cũ đã chia khu: vẫn hiện từng khu để không mất số liệu riêng.
+            ? [const SectionHeader('Khu vực'), for (final b in items) _BlockTile(block: b, canEdit: canConfirm(role))]
+            : [const SectionHeader('Cây trong vườn'), _TreesCard(orchard: o, block: items.firstOrNull, canEdit: canConfirm(role))],
       ),
     ]);
   }
@@ -441,6 +432,45 @@ class _ReportTab extends ConsumerWidget {
         ),
       ],
     ]);
+  }
+}
+
+/// Giống, số cây, năm trồng của vườn; bấm để sửa ngay ở form vườn.
+class _TreesCard extends StatelessWidget {
+  const _TreesCard({required this.orchard, required this.block, required this.canEdit});
+  final Orchard orchard;
+  final OrchardBlock? block;
+  final bool canEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = orchard;
+    final year = block?.plantedYear?.toString() ?? o.plantedOn?.split('-').first;
+    final details = [
+      ?block?.varietyName,
+      if (year != null) 'trồng năm $year',
+      if (o.bearingCount > 0) '${formatNumber(o.bearingCount)} cây đang cho trái',
+    ].join(' · ');
+    final pending = block != null && block!.syncState != SyncState.synced;
+    return SoftCard(
+      padding: EdgeInsets.zero,
+      onTap: canEdit ? () => context.push('/orchards/${o.id}/edit') : null,
+      child: ListTile(
+        minVerticalPadding: 12,
+        leading: const IconBadge(Icons.park_outlined),
+        trailing: canEdit ? const Icon(Icons.chevron_right) : null,
+        title: Text(
+          o.treeCount > 0 ? '${formatNumber(o.treeCount)} cây' : 'Chưa ghi số cây',
+          style: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+        subtitle: details.isEmpty && !pending
+            ? (canEdit ? const Text('Bấm để nhập số cây, giống và năm trồng') : null)
+            : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                if (details.isNotEmpty) Text(details),
+                if (pending) PendingSyncLabel(state: block!.syncState),
+              ]),
+      ),
+    );
   }
 }
 

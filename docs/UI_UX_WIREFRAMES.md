@@ -420,23 +420,28 @@ lượng.
 | Mã vườn        [______________]  |
 | Mã số vùng trồng [____________]  |
 | Diện tích      [______] [ha v]   |
-| Ngày trồng     [ Chọn ngày    ]  |
+| Tổng số cây    [______] cây      |
+| Số cây cho trái [_____] cây      |
+| Giống  (Ri6) (Dona) (Musang King)|
+| Năm trồng      [______]          |
 | Địa chỉ        [______________]  |
 | Tọa độ GPS     [Lấy vị trí      ]|
 | Ghi chú        [______________]  |
 | Ảnh đại diện   [Chụp] [Chọn ảnh] |
 |----------------------------------|
-| Giống và số cây nhập theo khu    |
-| vực ở bước tiếp theo (WF-20)     |
-|                                  |
 | [             LƯU              ] |
 +----------------------------------+
 ```
 
 **[SỬA]** Thêm "Mã số vùng trồng" (không bắt buộc) phục vụ truy xuất
-nguồn gốc. Giống và số cây chuyển xuống cấp khu vực (WF-20), vì một vườn
-thường trồng xen nhiều giống và số cây thay đổi do cây chết, trồng dặm.
-Tổng của vườn được cộng từ các khu vực.
+nguồn gốc.
+
+**[SỬA 2026-12-23, người dùng chốt]** Mỗi vườn chỉ có một khu vực, nên app
+không tách khu vực nữa: giống, năm trồng, số cây nhập ngay ở màn này. Đổi
+số cây thì lưu luôn, không hỏi lý do; lịch sử số cây vẫn được giữ.
+Phía sau, mỗi vườn có một `OrchardBlock` ngầm
+tên "Cả vườn". Vườn cũ đang có từ hai khu trở lên vẫn hiện từng khu để sửa,
+không gộp tự động.
 
 **[MỚI v1.2]** Thêm "Ảnh đại diện" (không bắt buộc) để hiển thị trên card
 WF-03 và thẻ vườn ở WF-02/WF-05. Ảnh được xóa EXIF và nén trước khi tải
@@ -1210,7 +1215,10 @@ lựa chọn "Giữ của tôi"; thay vào đó là hủy bản cũ và tạo b�
   có thể trùng với phiếu bán (WF-23).
 - Ngày phát sinh và ngày thanh toán tách riêng.
 
-### WF-20 -- Khu vực **[MỚI]**
+### WF-20 -- Khu vực **[BỎ 2026-12-23]**
+
+Không còn thêm khu vực trong app; xem WF-04. Màn sửa khu chỉ mở được từ vườn
+cũ đang có từ hai khu trở lên. Phần dưới giữ lại để tham khảo.
 
 ``` text
 +----------------------------------+

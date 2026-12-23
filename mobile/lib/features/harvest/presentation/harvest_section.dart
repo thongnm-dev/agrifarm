@@ -56,7 +56,7 @@ class HarvestSection extends ConsumerWidget {
           const Padding(
             padding: EdgeInsets.only(top: 4),
             child: Text(
-              'Khai báo số cây đang cho trái ở khu vực để tính năng suất kg/cây.',
+              'Ghi số cây đang cho trái ở màn Sửa vườn để tính năng suất kg/cây.',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
             ),
           ),
