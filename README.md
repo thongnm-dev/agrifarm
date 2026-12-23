@@ -36,6 +36,12 @@ Gói miễn phí của Open-Meteo chỉ cho dùng phi thương mại; khi phát 
 và `OPEN_METEO_API_KEY` của gói trả phí, hoặc thêm adapter nhà cung cấp khác (`backend/internal/weather`).
 `WEATHER_PROVIDER=none` tắt hẳn phần thời tiết.
 
+Quên mật khẩu gửi mã OTP bằng SMS. `OTP_SENDER=esms` gửi qua eSMS.vn (cần `ESMS_API_KEY`, `ESMS_SECRET_KEY`, `ESMS_BRANDNAME`;
+nội dung tin phải khớp mẫu đã đăng ký, đổi bằng `OTP_MESSAGE`). `OTP_SENDER=log` ghi mã ra log máy chủ, chỉ dùng khi phát triển.
+Để trống thì app báo chưa gửi được mã. Nhà cung cấp khác: viết thêm một `auth.CodeSender`.
+Thông tin liên hệ trong chính sách quyền riêng tư đặt lúc build app: `--dart-define=SUPPORT_CONTACT=...`.
+Thêm bảng có `farm_id` thì thêm vào `farmTables` (`backend/internal/account`) để xóa tài khoản xóa đủ dữ liệu.
+
 Trợ lý AI rà soát dữ liệu (Phase 5) hỗ trợ ba nhà cung cấp: Anthropic Claude (`ANTHROPIC_API_KEY`, mặc định
 `claude-opus-5-5`), OpenAI ChatGPT (`OPENAI_API_KEY`, `gpt-6.3-astra`, Responses API, không lưu hội thoại phía OpenAI)
 và Google Gemini (`GEMINI_API_KEY`, `gemini-4-argon`, Gemini API). Nhà cung cấp nào có khóa thì chủ trang trại chọn được

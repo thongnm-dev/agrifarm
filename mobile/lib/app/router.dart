@@ -17,7 +17,11 @@ import '../features/catalog/presentation/product_form_screen.dart';
 import '../features/crop_cycle/presentation/close_cycle_screen.dart';
 import '../features/inventory/presentation/warehouse_screens.dart';
 import '../features/auth/presentation/auth_controller.dart';
+import '../features/auth/presentation/change_password_screen.dart';
+import '../features/auth/presentation/delete_account_screen.dart';
+import '../features/auth/presentation/forgot_password_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
+import '../features/auth/presentation/privacy_policy_screen.dart';
 import '../features/auth/presentation/register_screen.dart';
 import '../features/dashboard/presentation/dashboard_screen.dart';
 import '../features/finance/presentation/allocation_screen.dart';
@@ -71,11 +75,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
       if (auth.isLoading && !auth.hasValue) return loc == '/splash' ? null : '/splash';
       final s = auth.value;
-      const publicRoutes = {'/login', '/register'};
+      const publicRoutes = {'/login', '/register', '/forgot-password'};
+      // Chính sách mở được từ màn đăng ký lẫn Cài đặt.
+      if (loc == '/privacy') return null;
       if (s is! SignedIn) return publicRoutes.contains(loc) ? null : '/login';
       // Đang dùng không đăng nhập vẫn mở được đăng nhập/đăng ký để chuyển dữ liệu lên tài khoản.
       if (s.isGuest && publicRoutes.contains(loc)) return null;
-      if (s.needsOnboarding) return loc == '/onboarding' ? null : '/onboarding';
+      if (s.needsOnboarding) return loc == '/onboarding' || loc == '/settings/delete-account' ? null : '/onboarding';
       if (publicRoutes.contains(loc) || loc == '/onboarding' || loc == '/splash') {
         return '/';
       }
@@ -86,6 +92,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/register', builder: (_, _) => const RegisterScreen()),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (_, s) => ForgotPasswordScreen(phone: s.uri.queryParameters['phone'] ?? ''),
+      ),
+      GoRoute(path: '/privacy', builder: (_, _) => const PrivacyPolicyScreen()),
+      GoRoute(path: '/settings/password', builder: (_, _) => const ChangePasswordScreen()),
+      GoRoute(path: '/settings/delete-account', builder: (_, _) => const DeleteAccountScreen()),
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: '/account', builder: (_, s) => AccountScreen(feature: s.uri.queryParameters['feature'])),
       GoRoute(path: '/sync', builder: (_, _) => const SyncStatusScreen()),

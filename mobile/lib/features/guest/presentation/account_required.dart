@@ -18,6 +18,8 @@ const _accountOnly = {
   '/settings/members': 'Thành viên và phân quyền',
   '/settings/allocation': 'Cách phân bổ chi phí chung',
   '/settings/diary-export': 'Xuất nhật ký canh tác',
+  '/settings/password': 'Đổi mật khẩu',
+  '/settings/delete-account': 'Xóa tài khoản',
   '/settings/duplicates': 'Gộp sản phẩm trùng',
 };
 

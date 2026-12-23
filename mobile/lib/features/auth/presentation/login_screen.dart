@@ -8,6 +8,7 @@ import '../../guest/data/local_farm.dart';
 import '../../guest/presentation/account_required.dart';
 import '../domain/auth_state.dart';
 import 'auth_controller.dart';
+import 'password_field.dart';
 
 /// WF-01 Đăng nhập: số điện thoại + mật khẩu.
 class LoginScreen extends ConsumerStatefulWidget {
@@ -22,7 +23,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _phone = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
-  bool _obscure = true;
   String? _error;
 
   @override
@@ -121,24 +121,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         : null,
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _password,
-                    obscureText: _obscure,
-                    autofillHints: const [AutofillHints.password],
-                    decoration: InputDecoration(
-                      labelText: 'Mật khẩu',
-                      suffixIcon: IconButton(
-                        tooltip: _obscure ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
-                        icon: Icon(
-                            _obscure ? Icons.visibility : Icons.visibility_off),
-                        onPressed: () => setState(() => _obscure = !_obscure),
-                      ),
-                    ),
-                    validator: (v) => (v == null || v.isEmpty)
-                        ? 'Vui lòng nhập mật khẩu'
-                        : null,
-                    onFieldSubmitted: (_) => _submit(),
-                  ),
+                  PasswordField(controller: _password, onSubmitted: _submit),
                   if (_error != null) ...[
                     const SizedBox(height: 12),
                     Text(_error!, style: const TextStyle(color: AppColors.error)),
@@ -154,11 +137,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 12),
                   TextButton(
-                    onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                          content: Text(
-                              'Đặt lại mật khẩu qua OTP sẽ có trong bản cập nhật tới. '
-                              'Vui lòng liên hệ hỗ trợ.')),
+                    onPressed: () => context.push(
+                      Uri(path: '/forgot-password', queryParameters: {'phone': _phone.text.trim()}).toString(),
                     ),
                     child: const Text('Quên mật khẩu?'),
                   ),

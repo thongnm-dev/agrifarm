@@ -16,5 +16,8 @@ abstract final class Env {
     return 'http://$host:$_apiPort/api/v1';
   }
 
+  /// Số điện thoại hoặc email hỗ trợ, hiện trong chính sách quyền riêng tư; trống = ẩn.
+  static const supportContact = String.fromEnvironment('SUPPORT_CONTACT');
+
   static const appVersion = '0.1.0';
 }

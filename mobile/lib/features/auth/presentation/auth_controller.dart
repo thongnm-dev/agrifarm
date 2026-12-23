@@ -49,6 +49,19 @@ class AuthController extends AsyncNotifier<AuthState> {
     state = AsyncData(_signedIn(s, await _farms.loadPrimaryFarm()));
   }
 
+  Future<void> resetPassword({required String phone, required String code, required String newPassword}) async {
+    final s = await _auth.resetPassword(phone: phone, code: code, newPassword: newPassword);
+    await _uploadLocalFarm();
+    state = AsyncData(_signedIn(s, await _farms.loadPrimaryFarm()));
+  }
+
+  /// Xóa tài khoản trên máy chủ rồi xóa sạch dữ liệu trên máy này.
+  Future<void> deleteAccount(String password) async {
+    await _auth.deleteAccount(password);
+    await ref.read(databaseProvider).clearAll();
+    state = const AsyncData(SignedOut(reason: 'Đã xóa tài khoản và dữ liệu của bạn.'));
+  }
+
   /// Dùng app không đăng nhập: dữ liệu chỉ nằm trên máy, chuyển lên tài khoản được khi đăng nhập sau này.
   /// [discardAccountData]: xóa dữ liệu còn lại trên máy của tài khoản trước (đã hỏi người dùng).
   Future<void> continueAsGuest({bool discardAccountData = false}) async {

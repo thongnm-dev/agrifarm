@@ -1,5 +1,6 @@
 import '../../../core/network/api_client.dart';
 import '../../../core/storage/token_storage.dart';
+import '../domain/deletion_preview.dart';
 
 class AuthRepository {
   AuthRepository(this._api, this._storage);
@@ -35,6 +36,31 @@ class AuthRepository {
       'privacy_consent': privacyConsent,
     });
     return _store(res);
+  }
+
+  /// Gửi mã OTP đặt lại mật khẩu. Trả về số giây phải đợi trước khi gửi lại.
+  Future<int> requestReset(String phone) async {
+    final res = await _api.post('/auth/password/otp', auth: false, body: {'phone': phone});
+    return (res['resend_after'] as num?)?.toInt() ?? 60;
+  }
+
+  /// Đặt mật khẩu mới bằng mã OTP, đăng nhập luôn.
+  Future<StoredSession> resetPassword({required String phone, required String code, required String newPassword}) async {
+    final res = await _api.post('/auth/password/reset',
+        auth: false, body: {'phone': phone, 'code': code, 'new_password': newPassword});
+    return _store(res);
+  }
+
+  /// Đổi mật khẩu khi đang đăng nhập. Server đăng xuất các máy khác và cấp phiên mới cho máy này.
+  Future<void> changePassword({required String current, required String newPassword}) async {
+    await _store(await _api.post('/me/password', body: {'current_password': current, 'new_password': newPassword}));
+  }
+
+  Future<DeletionPreview> deletionPreview() async => DeletionPreview.fromJson(await _api.get('/me/deletion'));
+
+  Future<void> deleteAccount(String password) async {
+    await _api.post('/me/deletion', body: {'password': password});
+    await _storage.clear();
   }
 
   Future<void> logout() async {

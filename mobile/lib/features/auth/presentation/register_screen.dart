@@ -6,6 +6,7 @@ import '../../../app/theme.dart';
 import '../../guest/presentation/account_required.dart';
 import '../domain/auth_state.dart';
 import 'auth_controller.dart';
+import 'password_field.dart';
 
 /// Đăng ký tài khoản chủ vườn. Có xin đồng ý chính sách quyền riêng tư (Luật 91/2025/QH15).
 class RegisterScreen extends ConsumerStatefulWidget {
@@ -22,7 +23,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   final _password = TextEditingController();
   bool _consent = false;
   bool _busy = false;
-  bool _obscure = true;
   String? _error;
 
   @override
@@ -88,22 +88,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   : null,
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _password,
-              obscureText: _obscure,
-              decoration: InputDecoration(
-                labelText: 'Mật khẩu',
-                helperText: 'Ít nhất 8 ký tự',
-                suffixIcon: IconButton(
-                  tooltip: _obscure ? 'Hiện mật khẩu' : 'Ẩn mật khẩu',
-                  icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
-                  onPressed: () => setState(() => _obscure = !_obscure),
-                ),
-              ),
-              validator: (v) => (v == null || v.length < 8)
-                  ? 'Mật khẩu cần ít nhất 8 ký tự'
-                  : null,
-            ),
+            PasswordField(controller: _password, isNew: true),
             const SizedBox(height: 16),
             CheckboxListTile(
               value: _consent,
@@ -113,6 +98,13 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               title: const Text(
                 'Tôi đồng ý để AgriFarm lưu tên, số điện thoại và dữ liệu vườn '
                 'của tôi theo chính sách quyền riêng tư.',
+              ),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => context.push('/privacy'),
+                child: const Text('Đọc chính sách quyền riêng tư'),
               ),
             ),
             if (_error != null)

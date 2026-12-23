@@ -281,9 +281,32 @@ class SettingsScreen extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.push('/sync'),
         ),
-        _Row(leading: const Icon(Icons.logout), title: const Text('Đăng xuất'), onTap: () => _logout(context, ref)),
         ],
+        _Row(
+          leading: const Icon(Icons.privacy_tip_outlined),
+          title: const Text('Chính sách quyền riêng tư'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/privacy'),
+        ),
         ]),
+        if (!guest) ...[
+        const _Header('Tài khoản'),
+        _Group(children: [
+        _Row(
+          leading: const Icon(Icons.lock_outline),
+          title: const Text('Đổi mật khẩu'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/settings/password'),
+        ),
+        _Row(leading: const Icon(Icons.logout), title: const Text('Đăng xuất'), onTap: () => _logout(context, ref)),
+        _Row(
+          leading: const Icon(Icons.person_remove_outlined),
+          title: const Text('Xóa tài khoản'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/settings/delete-account'),
+        ),
+        ]),
+        ],
         const Padding(
           padding: EdgeInsets.all(16),
           child: Text('AgriFarm ${Env.appVersion}', textAlign: TextAlign.center),
