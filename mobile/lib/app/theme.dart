@@ -22,17 +22,19 @@ abstract final class AppColors {
   static const warning = Color(0xFFD99A06);
   static const error = Color(0xFFC62828);
   /// Chi phí trên biểu đồ: cam, khác rõ màu hổ phách cảnh báo.
-  static const chartCost = Color(0xFFE0641B);
+  static const chartCost = Color(0xFFC85A12);
   static const chartRevenue = secondary;
   static const textPrimary = Color(0xFF1A1F1A);
   static const textSecondary = Color(0xFF5B635B);
   static const outline = Color(0xFFDAD7CC);
+  /// Viền ô nhập: 3,5:1 trên nền trắng (WCAG yêu cầu 3:1 cho ranh giới ô nhập); [outline] chỉ để trang trí.
+  static const inputOutline = Color(0xFF858C85);
   /// Nền của dòng bấm được (AppTile): trắng như mockup; dòng bấm được phân biệt bằng bóng đổ và mũi tên.
   /// (2026-12-17 đến 2026-12-21 là xanh nhạt #EEF6EC.)
   static const tappableTile = Colors.white;
   static const textTertiary = Color(0xFF8A918A);
 
-  /// Chữ và biểu tượng nhỏ mang màu trạng thái. [secondary], [warning], [chartCost] chỉ đạt 2,4–3,4:1
+  /// Chữ và biểu tượng nhỏ mang màu trạng thái. [secondary], [warning], [chartCost] chỉ đạt 2,4–4,3:1
   /// trên nền trắng hoặc nền nhạt cùng màu; các màu dưới đây đạt từ 4,5:1 (WCAG AA).
   static const successText = primaryDark;
   static const warningText = Color(0xFF8A5A00);
@@ -196,7 +198,7 @@ ThemeData buildTheme() {
       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppColors.outline),
+        borderSide: const BorderSide(color: AppColors.inputOutline),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     ),

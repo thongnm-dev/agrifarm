@@ -3,6 +3,9 @@ package server
 import (
 	"net/http"
 	"testing"
+	"time"
+
+	"github.com/thongnm-dev/agrifarm/backend/internal/platform/dbutil"
 )
 
 func expect(t *testing.T, what string, got any, want string) {
@@ -202,4 +205,38 @@ func TestHarvestSaleFinanceFlow(t *testing.T) {
 	c.do("POST", base+"/crop-cycles/"+cyID+"/close", map[string]any{"end_date": "2026-12-14"}, http.StatusOK)
 	c.do("POST", base+"/harvests", map[string]any{"orchard_id": aID, "harvested_on": "2026-12-14",
 		"items": []any{map[string]any{"grade_id": grade1, "weight_kg": "10"}}}, http.StatusConflict)
+}
+
+// Vụ chưa chốt so chi phí với vụ trước ở cùng số ngày kể từ đầu vụ; vụ đã chốt thì không có mốc này.
+func TestOpenSeasonComparesSameElapsedDays(t *testing.T) {
+	h := setup(t)
+	c, _ := register(t, h, "0912000117")
+	f := c.do("POST", "/api/v1/farms", map[string]any{"name": "Trang trại"}, http.StatusCreated)
+	base := "/api/v1/farms/" + f["id"].(string)
+	oID := c.do("POST", base+"/orchards", map[string]any{"name": "Vườn A", "area_ha": "1"}, http.StatusCreated)["id"].(string)
+	today := time.Now().In(dbutil.VNLocation)
+	ago := func(days int) string { return today.AddDate(0, 0, -days).Format(time.DateOnly) }
+	spend := func(day, amount string) {
+		c.do("POST", base+"/finance/transactions", map[string]any{"kind": "EXPENSE", "category": "FUEL", "orchard_id": oID,
+			"occurred_on": day, "amount_vnd": amount, "confirm": true}, http.StatusCreated)
+	}
+
+	old := c.do("POST", base+"/orchards/"+oID+"/crop-cycles", map[string]any{"name": "Vụ trước", "start_date": ago(100)}, http.StatusCreated)["id"].(string)
+	spend(ago(90), "1000000")
+	spend(ago(70), "200000") // đúng ngày thứ 30, vẫn tính
+	spend(ago(69), "5000000")
+	c.do("POST", base+"/crop-cycles/"+old+"/close", map[string]any{"end_date": ago(40)}, http.StatusOK)
+	cur := c.do("POST", base+"/orchards/"+oID+"/crop-cycles", map[string]any{"name": "Vụ này", "start_date": ago(30)}, http.StatusCreated)["id"].(string)
+	spend(ago(5), "2000000")
+
+	prev := c.do("GET", base+"/finance/seasons/"+cur, nil, http.StatusOK)["previous"].(map[string]any)
+	expect(t, "previous expense", prev["expense_vnd"], "6200000")
+	expect(t, "same time expense", prev["same_time_expense_vnd"], "1200000")
+	expect(t, "same time to", prev["same_time_to"], ago(70))
+
+	c.do("POST", base+"/crop-cycles/"+cur+"/close", map[string]any{"end_date": ago(0)}, http.StatusOK)
+	prev = c.do("GET", base+"/finance/seasons/"+cur, nil, http.StatusOK)["previous"].(map[string]any)
+	if prev["same_time_expense_vnd"] != nil {
+		t.Fatalf("closed season must compare whole seasons, got %v", prev)
+	}
 }

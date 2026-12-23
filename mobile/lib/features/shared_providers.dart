@@ -72,6 +72,13 @@ final productsProvider = StreamProvider<List<ProductInfo>>((ref) {
   return ref.watch(catalogRepositoryProvider).watchProducts(farm.id);
 });
 
+/// Mã sản phẩm theo lần dùng gần nhất trong nhật ký, mới nhất trước.
+final recentProductIdsProvider = StreamProvider.autoDispose<List<String>>((ref) {
+  final farm = ref.watch(currentFarmProvider);
+  final products = ref.watch(productsProvider).value ?? const <ProductInfo>[];
+  return ref.watch(activityRepositoryProvider).watchRecentSummaries(farm.id).map((s) => recentProductIds(s, products));
+});
+
 final cropCyclesProvider = StreamProvider.family<List<CropCycleInfo>, String>(
   (ref, orchardId) => ref.watch(cropCycleRepositoryProvider).watchForOrchard(orchardId),
 );

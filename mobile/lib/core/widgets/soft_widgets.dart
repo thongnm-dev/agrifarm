@@ -235,10 +235,11 @@ class HeroGradientCard extends StatelessWidget {
   final VoidCallback? onTap;
   final EdgeInsetsGeometry padding;
 
+  /// Đủ đậm để chữ trắng đạt trên 5:1 ở mọi điểm, đọc được ngoài nắng.
   static const gradient = LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
-    colors: [Color(0xFF2F8F35), Color(0xFF1B6E25)],
+    colors: [AppColors.primary, AppColors.primaryDark],
   );
 
   @override

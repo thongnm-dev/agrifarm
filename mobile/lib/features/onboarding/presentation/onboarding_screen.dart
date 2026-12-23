@@ -177,7 +177,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         const SizedBox(height: 8),
         const Text(
           'Giai đoạn sinh trưởng, loại công việc, đơn vị và phân loại thu hoạch '
-          'mặc định sẽ được tạo sẵn. Bạn có thể đổi trong Cài đặt.',
+          'mặc định sẽ được tạo sẵn.',
           style: TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 24),

@@ -8,6 +8,7 @@ import '../../../core/database/app_database.dart' as db;
 import '../../../core/network/api_client.dart';
 import '../../../core/sync/outbox.dart';
 import '../../../core/sync/sync_state.dart';
+import '../../catalog/domain/catalog.dart';
 import '../domain/activity.dart';
 
 /// Hoạt động canh tác offline-first (WF-07, WF-25).
@@ -153,6 +154,15 @@ class ActivityRepository {
         );
       });
 
+  /// Dòng tóm tắt vật tư của các hoạt động mới nhất, để biết sản phẩm nào vừa dùng.
+  Stream<List<String>> watchRecentSummaries(String farmId) =>
+      (_db.select(_db.activities)
+            ..where((t) => t.farmId.equals(farmId) & t.status.equals('CANCELLED').not() & t.summary.equals('').not())
+            ..orderBy([(t) => OrderingTerm.desc(t.performedOn), (t) => OrderingTerm.desc(t.localUpdatedAt)])
+            ..limit(30))
+          .watch()
+          .map((rows) => [for (final r in rows) r.summary]);
+
   /// Bản gần nhất cùng loại để "Lặp lại lần trước"; null nếu chưa ghi lần nào.
   /// Bản về máy qua đồng bộ không kèm nội dung chi tiết nên phải hỏi server: lúc đó ném [ApiException]
   /// khi không có mạng, để người dùng không bị báo nhầm là chưa từng ghi.
@@ -230,4 +240,19 @@ class ActivityRepository {
     totalCost: r.totalCost == null ? null : double.tryParse(r.totalCost!),
     provisionalCost: r.provisionalCost == null ? null : double.tryParse(r.provisionalCost!),
   );
+}
+
+/// Sản phẩm có trong các dòng tóm tắt ("Aliette 80WP 300 g · Kali đỏ 2 bao"), theo thứ tự xuất hiện.
+/// Đọc từ tóm tắt vì bản ghi về máy qua đồng bộ không kèm danh sách sản phẩm.
+List<String> recentProductIds(List<String> summaries, List<ProductInfo> products) {
+  // Tên dài trước: "Kali đỏ" không bị nhận nhầm là "Kali".
+  final byLength = [...products]..sort((a, b) => b.name.length.compareTo(a.name.length));
+  final out = <String>{};
+  for (final s in summaries) {
+    for (final part in s.split(' · ')) {
+      final p = byLength.where((p) => part.startsWith('${p.name} ')).firstOrNull;
+      if (p != null) out.add(p.id);
+    }
+  }
+  return out.toList();
 }

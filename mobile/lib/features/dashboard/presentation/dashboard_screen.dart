@@ -27,18 +27,10 @@ import '../../../core/widgets/one_line_label.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
 import '../../../core/widgets/soft_widgets.dart';
 import '../../auth/domain/auth_state.dart';
+import '../data/dashboard_scope.dart';
 import '../../../core/widgets/page_width.dart';
 import '../../finance/presentation/ledger_sheet.dart';
 import '../../../core/widgets/load_error.dart';
-
-/// Phạm vi đang xem trên Tổng quan: null = Tất cả vườn. Nhớ trong phiên làm việc.
-final dashboardScopeProvider = NotifierProvider<_Scope, String?>(_Scope.new);
-
-class _Scope extends Notifier<String?> {
-  @override
-  String? build() => null;
-  void set(String? v) => state = v;
-}
 
 /// WF-02 Tổng quan: thẻ phạm vi, việc sắp tới, lối tắt, thời tiết, thu chi mùa vụ, giai đoạn hiện tại,
 /// biểu đồ chi phí và doanh thu, hoạt động gần đây. Khối thời tiết (theo GPS vườn) và cảm biến ẩn khi chưa có dữ liệu.
@@ -485,7 +477,7 @@ class _MonthCostCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.2),
+                  color: Colors.black.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -510,7 +502,7 @@ class _MonthCostCard extends StatelessWidget {
           if (pct != null)
             Text(
               'So với tháng trước ${formatVnd(prev!)}',
-              style: TextStyle(color: Colors.white.withValues(alpha: 0.8), fontSize: 12),
+              style: const TextStyle(color: Colors.white, fontSize: 12),
             ),
           const SizedBox(height: 8),
           Sparkline(values: [for (final p in points) p.expense]),
@@ -539,7 +531,7 @@ class _AreaHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget stat(String label, String value) => Expanded(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
         Text(value, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
       ]),
     );
@@ -554,7 +546,7 @@ class _AreaHeroCard extends StatelessWidget {
             ),
             const Icon(Icons.expand_more, color: Colors.white),
           ]),
-          Text(subtitle, style: const TextStyle(color: Colors.white70)),
+          Text(subtitle, style: const TextStyle(color: Colors.white)),
           const SizedBox(height: 14),
           Row(children: [
             stat('Diện tích', area == 0 ? '—' : '${formatNumber(area)} ha'),

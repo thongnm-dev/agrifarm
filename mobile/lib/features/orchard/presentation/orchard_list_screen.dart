@@ -11,7 +11,7 @@ import '../../task/presentation/task_widgets.dart';
 import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/widgets/soft_widgets.dart';
-import '../../dashboard/presentation/dashboard_screen.dart';
+import '../../dashboard/data/dashboard_scope.dart';
 import '../../finance/presentation/finance_providers.dart';
 import '../../settings/data/simple_mode.dart';
 import 'orchard_card.dart';
