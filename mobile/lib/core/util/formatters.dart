@@ -90,6 +90,10 @@ String unitLabel(String? code) => switch (code) {
 const _accented = 'àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ';
 const _plain = 'aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd';
 
+/// Tìm theo tên, không phân biệt hoa thường và dấu: "phan" tìm thấy "Phân NPK".
+bool matchesSearch(String name, String query) =>
+    removeDiacritics(name.toLowerCase()).contains(removeDiacritics(query.trim().toLowerCase()));
+
 /// Bỏ dấu tiếng Việt (chữ thường) để tìm kiếm không phân biệt dấu: "vườn" → "vuon".
 String removeDiacritics(String s) {
   final b = StringBuffer();

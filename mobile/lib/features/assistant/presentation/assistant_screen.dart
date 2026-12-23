@@ -7,6 +7,7 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../app/theme.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
+import '../../orchard/presentation/orchard_filter_field.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import 'assistant_providers.dart';
 import '../../../core/widgets/load_error.dart';
@@ -125,16 +126,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
         child: ListView(
           padding: pagePadding(context, top: 8, bottom: 32),
           children: [
-            DropdownButtonFormField<String?>(
-                  isExpanded: true,
-              initialValue: _orchardId,
-              decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.park_outlined)),
-              items: [
-                const DropdownMenuItem(value: null, child: Text('Tất cả vườn')),
-                for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-              ],
-              onChanged: (v) => setState(() => _orchardId = v),
-            ),
+            OrchardFilterField(orchards: orchards, value: _orchardId, onChanged: (v) => setState(() => _orchardId = v)),
             const SizedBox(height: 16),
             Text('Kiểm tra dữ liệu', style: title),
             const Text('Kiểm tra tự động bằng luật cố định, không dùng AI.', style: _muted),

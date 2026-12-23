@@ -7,7 +7,7 @@ import '../../../core/util/formatters.dart';
 import '../../../core/util/vnd_input_formatter.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/quick_date_field.dart';
-import '../../dashboard/presentation/dashboard_screen.dart' show dashboardScopeProvider;
+import '../../dashboard/data/dashboard_scope.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
 import '../../catalog/domain/catalog.dart';
@@ -604,7 +604,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                 ),
                 Text(
                   formatVnd(draft.provisionalCost),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 20, color: AppColors.primary),
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 20),
                 ),
               ],
             ),

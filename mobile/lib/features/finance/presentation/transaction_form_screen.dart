@@ -13,6 +13,7 @@ import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/quick_date_field.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
+import '../../orchard/presentation/orchard_chip_picker.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../shared_providers.dart';
 import '../domain/finance.dart';
@@ -242,26 +243,25 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             ),
           ],
           const SizedBox(height: 16),
-          Text(_kind == 'EXPENSE' ? 'Chi cho vườn nào' : 'Thu từ vườn nào', style: const TextStyle(fontWeight: FontWeight.w700)),
-          RadioGroup<String?>(
-            groupValue: _orchardId,
+          OrchardChipPicker(
+            label: _kind == 'EXPENSE' ? 'Chi cho vườn nào' : 'Thu từ vườn nào',
+            orchards: orchards,
+            selectedId: _orchardId,
+            noneLabel: 'Chung cả trang trại',
             onChanged: (v) => setState(() => _orchardId = v),
-            child: Column(
-              children: [
-                RadioListTile<String?>(
-                  value: null,
-                  title: const Text('Chung cả trang trại'),
-                  // Gợi ý theo loại: ví dụ tiền điện, xăng xe chỉ đúng với khoản chi.
-                  subtitle: Text(
-                    _kind == 'EXPENSE'
-                        ? 'Ví dụ: tiền điện, xăng xe. App tự chia cho các vườn'
-                        : 'Khoản thu không riêng vườn nào, ví dụ tiền hỗ trợ, cho thuê máy',
-                  ),
-                ),
-                for (final o in orchards) RadioListTile<String?>(value: o.id, title: Text(o.name)),
-              ],
-            ),
           ),
+          if (_orchardId == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              // Gợi ý theo loại: ví dụ tiền điện, xăng xe chỉ đúng với khoản chi.
+              child: Text(
+                _kind == 'EXPENSE'
+                    ? 'Ví dụ: tiền điện, xăng xe. App tự chia cho các vườn.'
+                    : 'Khoản thu không riêng vườn nào, ví dụ tiền hỗ trợ, cho thuê máy.',
+                style: const TextStyle(color: AppColors.textSecondary),
+              ),
+            ),
+          const SizedBox(height: 12),
           if (_kind == 'EXPENSE')
             AppTile(
               contentPadding: EdgeInsets.zero,

@@ -99,7 +99,7 @@ class ActivityTimelineRow extends ConsumerWidget {
                     alignment: Alignment.centerRight,
                     child: Text(
                       '${formatVnd(cost)}${e.totalCost == null ? ' (tạm tính)' : ''}',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.primary),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                     ),
                   ),
               ]),

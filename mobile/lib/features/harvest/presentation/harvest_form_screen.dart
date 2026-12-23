@@ -11,7 +11,7 @@ import '../../../core/providers.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/quick_date_field.dart';
-import '../../dashboard/presentation/dashboard_screen.dart' show dashboardScopeProvider;
+import '../../dashboard/data/dashboard_scope.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
 import '../../finance/domain/finance.dart';

@@ -7,6 +7,7 @@ import '../../../core/widgets/chip_scroll_row.dart';
 import '../../../core/export/file_export.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../orchard/domain/orchard.dart';
+import '../../orchard/presentation/orchard_filter_field.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../../guest/presentation/account_required.dart';
 import '../../guest/presentation/guest_providers.dart';
@@ -115,17 +116,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> with SingleTicker
             // Vườn và kỳ trên cùng một hàng để phần báo cáo còn nhiều chỗ trên màn nhỏ;
             // chữ hệ thống lớn thì xếp dọc để "Mùa vụ" không bị cắt còn "Mùa".
             child: Builder(builder: (context) {
-              final orchardField = DropdownButtonFormField<String?>(
-                key: ValueKey('report-orchard-$_orchardId'),
-                isExpanded: true,
-                initialValue: _orchardId,
-                decoration: const InputDecoration(isDense: true, labelText: 'Vườn'),
-                items: [
-                  const DropdownMenuItem(value: null, child: Text('Tất cả vườn')),
-                  for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-                ],
-                onChanged: (v) => setState(() => _orchardId = v),
-              );
+              final orchardField = OrchardFilterField(orchards: orchards, value: _orchardId, onChanged: (v) => setState(() => _orchardId = v));
               // Kỳ báo cáo là hàng nút viên như mockup (Tháng này / Quý này / Năm nay), bấm một lần là đổi.
               final periodRow = ChipScrollRow(children: [
                 for (final p in FinancePeriod.values)

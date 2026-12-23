@@ -9,6 +9,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../guest/presentation/guest_providers.dart';
 import '../../orchard/domain/orchard.dart';
+import '../../orchard/presentation/orchard_filter_field.dart';
 import '../../orchard/presentation/orchard_providers.dart';
 import '../data/finance_repository.dart';
 import '../domain/finance.dart';
@@ -69,22 +70,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
             padding: pagePadding(context, top: 8, bottom: 0),
             sliver: SliverList.list(
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: DropdownButtonFormField<String?>(
-                        isExpanded: true,
-                        initialValue: _orchardId,
-                        decoration: const InputDecoration(isDense: true, prefixIcon: Icon(Icons.park_outlined)),
-                        items: [
-                          const DropdownMenuItem(value: null, child: Text('Tất cả vườn')),
-                          for (final o in orchards) DropdownMenuItem(value: o.id, child: Text(o.name)),
-                        ],
-                        onChanged: (v) => setState(() => _orchardId = v),
-                      ),
-                    ),
-                  ],
-                ),
+                OrchardFilterField(orchards: orchards, value: _orchardId, onChanged: (v) => setState(() => _orchardId = v)),
                 const SizedBox(height: 8),
                 PeriodChips(value: _period, onChanged: (p) => setState(() => _period = p)),
                 const SizedBox(height: 8),
@@ -128,32 +114,35 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/assistant'),
                 ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => context.push('/finance/new'),
-                        icon: const Icon(Icons.add),
-                        label: const Text('Ghi thu/chi'),
+                // Máy chủ chỉ cho chủ và quản lý ghi tiền, nhập kho: người xem không thấy nút.
+                if (canConfirm(farm.role)) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push('/finance/new'),
+                          icon: const Icon(Icons.add),
+                          label: const Text('Ghi thu/chi'),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => context.push('/purchases/new'),
-                        icon: const Icon(Icons.inventory_2_outlined),
-                        label: const Text('Nhập kho'),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => context.push('/purchases/new'),
+                          icon: const Icon(Icons.inventory_2_outlined),
+                          label: const Text('Nhập kho'),
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                OutlinedButton.icon(
-                  onPressed: () => context.push('/sales/new${_orchardId == null ? '' : '?orchard=$_orchardId'}'),
-                  icon: const Icon(Icons.storefront),
-                  label: const Text('Tạo phiếu bán'),
-                ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/sales/new${_orchardId == null ? '' : '?orchard=$_orchardId'}'),
+                    icon: const Icon(Icons.storefront),
+                    label: const Text('Tạo phiếu bán'),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 Text(
                   'Khoản thu chi và phiếu bán',

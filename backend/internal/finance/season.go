@@ -45,6 +45,10 @@ type SeasonBrief struct {
 	ProfitVND   decimal.Decimal  `json:"profit_vnd"`
 	YieldKg     decimal.Decimal  `json:"yield_kg"`
 	CostPerKg   *decimal.Decimal `json:"cost_per_kg"`
+	// Chỉ có ở SeasonReport.Previous khi vụ đang xem chưa chốt: chi phí vụ trước tính tới cùng số ngày
+	// kể từ đầu vụ. So vụ mới chạy vài tháng với cả vụ trước thì luôn ra "giảm" và không có nghĩa.
+	SameTimeTo         *string          `json:"same_time_to,omitempty"`
+	SameTimeExpenseVND *decimal.Decimal `json:"same_time_expense_vnd,omitempty"`
 }
 
 const kgPlaces = 0
@@ -146,10 +150,43 @@ func (s *Service) SeasonReport(ctx context.Context, farmID, cycleID uuid.UUID) (
 		if out.Previous, err = s.brief(ctx, farmID, pc); err != nil {
 			return nil, err
 		}
+		if c.end == nil {
+			if err := s.addSameTime(ctx, farmID, c, pc, out.Previous); err != nil {
+				return nil, err
+			}
+		}
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return nil, err
 	}
 	return out, nil
+}
+
+// addSameTime tính chi phí vụ trước tới cùng số ngày kể từ đầu vụ như vụ đang mở.
+func (s *Service) addSameTime(ctx context.Context, farmID uuid.UUID, cur, prev *cycleRow, out *SeasonBrief) error {
+	curScope, prevScope := s.cycleScope(cur), s.cycleScope(prev)
+	start, err := time.Parse(time.DateOnly, curScope.From)
+	if err != nil {
+		return err
+	}
+	today, err := time.Parse(time.DateOnly, curScope.To)
+	if err != nil {
+		return err
+	}
+	prevStart, err := time.Parse(time.DateOnly, prevScope.From)
+	if err != nil {
+		return err
+	}
+	to := prevStart.Add(today.Sub(start)).Format(time.DateOnly)
+	if to > prevScope.To {
+		to = prevScope.To
+	}
+	// Kỳ "custom" lọc theo ngày phát sinh, không lấy mọi khoản gắn vụ trước như kỳ "season".
+	sum, err := s.Summary(ctx, farmID, &Scope{OrchardID: prevScope.OrchardID, Period: "custom", From: prevScope.From, To: to})
+	if err != nil {
+		return err
+	}
+	out.SameTimeTo, out.SameTimeExpenseVND = &to, &sum.ExpenseVND
+	return nil
 }
 
 // Seasons liệt kê các mùa vụ (mới nhất trước) kèm số tóm tắt để so sánh giữa các vụ.

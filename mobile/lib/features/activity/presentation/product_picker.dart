@@ -42,11 +42,14 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
   Widget build(BuildContext context) {
     final products = ref.watch(productsProvider).value ?? const <ProductInfo>[];
     final categories = ref.watch(catalogKindProvider('product_category')).value ?? const [];
-    final q = _query.trim().toLowerCase();
     final shown = products.where((p) {
       if (_category != null && p.categoryCode != _category) return false;
-      return q.isEmpty || p.name.toLowerCase().contains(q);
+      return matchesSearch(p.name, _query);
     }).toList();
+    // Đang tìm thì danh sách đã ngắn, không cần nhóm "Gần đây".
+    final recentIds = _query.trim().isEmpty ? ref.watch(recentProductIdsProvider).value ?? const <String>[] : const <String>[];
+    final recent = [for (final id in recentIds) ...shown.where((p) => p.id == id)].take(5).toList();
+    final others = shown.where((p) => !recent.contains(p)).toList();
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.85,
@@ -83,7 +86,9 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
             child: ListView(
               controller: scroll,
               children: [
-                for (final p in shown)
+                if (recent.isNotEmpty) const _GroupLabel('Dùng gần đây'),
+                for (final p in [...recent, ...others]) ...[
+                  if (recent.isNotEmpty && p == others.firstOrNull) const _GroupLabel('Tất cả sản phẩm'),
                   AppTile(
                     margin: AppTile.inset,
                     title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
@@ -95,6 +100,7 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
                     trailing: const Icon(Icons.add_circle_outline, color: AppColors.primary),
                     onTap: () => Navigator.pop(context, p),
                   ),
+                ],
                 AppTile(
                   margin: AppTile.inset,
                   leading: const Icon(Icons.add, color: AppColors.primary),
@@ -116,6 +122,17 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
       ),
     );
   }
+}
+
+class _GroupLabel extends StatelessWidget {
+  const _GroupLabel(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+    child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+  );
 }
 
 /// Tạo nhanh sản phẩm (hoạt động cả khi offline). Đơn vị gốc gợi ý theo nhóm/dạng thuốc.

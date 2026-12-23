@@ -35,6 +35,7 @@ class StockScreen extends ConsumerStatefulWidget {
 
 class _StockScreenState extends ConsumerState<StockScreen> {
   String? _warehouseId;
+  String _query = '';
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +43,8 @@ class _StockScreenState extends ConsumerState<StockScreen> {
     final guest = ref.watch(isGuestProvider);
     final whs = (ref.watch(warehousesProvider).value ?? const []).where((w) => w['archived'] != true).toList();
     final products = ref.watch(productsProvider).value ?? const <ProductInfo>[];
-    final sorted = [...products.where((p) => p.stockQty < 0), ...products.where((p) => p.stockQty >= 0)];
+    final found = products.where((p) => matchesSearch(p.name, _query)).toList();
+    final sorted = [...found.where((p) => p.stockQty < 0), ...found.where((p) => p.stockQty >= 0)];
     final value = products.fold<double>(0, (s, p) => s + (p.stockQty > 0 ? p.stockQty * p.avgCost : 0));
     return Scaffold(
       appBar: AppBar(
@@ -54,6 +56,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
             tooltip: 'Thêm lựa chọn',
             onSelected: (f) => f(),
             itemBuilder: (_) => [
+              if (canWrite(role))
               PopupMenuItem(
                 value: () => showNewProductDialog(context, ref),
                 child: const ListTile(leading: Icon(Icons.add_box_outlined), title: Text('Thêm sản phẩm')),
@@ -87,16 +90,21 @@ class _StockScreenState extends ConsumerState<StockScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.push('/purchases/new'),
-        icon: const Icon(Icons.add),
-        label: const Text('Nhập kho'),
-      ),
+      // Máy chủ chỉ cho chủ và quản lý nhập kho: công nhân, người xem không thấy nút.
+      floatingActionButton: canConfirm(role)
+          ? FloatingActionButton.extended(
+              onPressed: () => context.push('/purchases/new'),
+              icon: const Icon(Icons.add),
+              label: const Text('Nhập kho'),
+            )
+          : null,
       body: products.isEmpty
-          ? const EmptyState(
+          ? EmptyState(
               icon: Icons.inventory_2_outlined,
               title: 'Kho chưa có vật tư',
-              message: 'Bấm "Nhập kho" để ghi thuốc, phân đang có sẵn hoặc vừa mua. App sẽ tự trừ kho mỗi lần phun, bón.',
+              message: canConfirm(role)
+                  ? 'Bấm "Nhập kho" để ghi thuốc, phân đang có sẵn hoặc vừa mua. App sẽ tự trừ kho mỗi lần phun, bón.'
+                  : 'Chủ vườn hoặc quản lý nhập kho xong thì thuốc, phân hiện ở đây.',
             )
           : ListView(
               padding: pagePadding(context, top: 8, bottom: 96),
@@ -122,6 +130,8 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                 if (_warehouseId != null)
                   _WarehouseStock(warehouseId: _warehouseId!)
                 else ...[
+                // Công nhân không được máy chủ gửi giá: không hiện "0đ" sai sự thật.
+                if (canSeeMoney(role)) ...[
                 // Số tiền đặt dưới nhãn (không ở cuối dòng) để chữ lớn không ép nhãn thành cột chữ dọc.
                 Card(
                   child: Padding(
@@ -133,6 +143,24 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                   ),
                 ),
                 const SizedBox(height: 12),
+                ],
+                // Ít mặt hàng thì nhìn là thấy, không cần ô tìm.
+                if (products.length > 5 || _query.isNotEmpty) ...[
+                  TextField(
+                    decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Tìm thuốc, phân'),
+                    onChanged: (v) => setState(() => _query = v),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                if (sorted.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'Không có mặt hàng nào tên "${_query.trim()}"',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                  ),
                 // Chạm để xem thẻ kho (nhập, dùng cho vườn nào). Cần mạng.
                 for (final p in sorted)
                   AppTile(

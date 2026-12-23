@@ -171,15 +171,13 @@ class SeasonReportScreen extends ConsumerWidget {
           const SizedBox(height: 16),
           Text('So với ${prev['crop_cycle_name']} (${_dateRange(prev)})', style: title),
           const SizedBox(height: 4),
+          if (s['status'] == 'OPEN') ..._openSeason(sum.expense, prev) else ...[
           _compare('Chi phí', sum.expense, money(prev['expense_vnd']), lowerIsBetter: true),
           _compare('Doanh thu', sum.revenue, money(prev['revenue_vnd'])),
           _compare('Sản lượng (kg)', kg, money(prev['yield_kg']), unit: ''),
           if (prev['cost_per_kg'] != null && s['cost_per_kg'] != null)
             _compare('Giá thành/kg', money(s['cost_per_kg']), money(prev['cost_per_kg']), lowerIsBetter: true),
-          const Text(
-            'Vụ này có thể chưa kết thúc: so sánh là số đến hôm nay với cả vụ trước.',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-          ),
+          ],
         ],
         if (cats.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -189,6 +187,28 @@ class SeasonReportScreen extends ConsumerWidget {
         ],
       ],
     );
+  }
+
+  /// Vụ chưa chốt: chỉ so chi phí tới cùng số ngày kể từ đầu vụ, màu trung tính. Doanh thu và sản lượng
+  /// chưa có không phải là "giảm 100%", nên chỉ nêu số của cả vụ trước để tham khảo.
+  List<Widget> _openSeason(double expense, Map<String, dynamic> prev) {
+    final to = prev['same_time_to'] as String?;
+    final before = money(prev['same_time_expense_vnd']);
+    final pct = before == 0 ? null : ((expense - before) / before * 1000).round() / 10;
+    return [
+      if (to != null) ...[
+        _row('Chi phí vụ này đến nay', formatVnd(expense)),
+        _row('Vụ trước, cùng thời điểm', formatVnd(before), note: 'Tính đến ${formatDate(to)}'),
+        if (pct != null) _row('Chênh lệch', '${pct > 0 ? '+' : ''}${formatNumber(pct)}%'),
+      ],
+      _row('Chi phí cả vụ trước', formatVnd(money(prev['expense_vnd']))),
+      _row('Doanh thu cả vụ trước', formatVnd(money(prev['revenue_vnd']))),
+      _row('Sản lượng cả vụ trước', '${formatNumber(money(prev['yield_kg']))} kg'),
+      const Text(
+        'Vụ này chưa chốt nên chưa so doanh thu và sản lượng.',
+        style: TextStyle(color: AppColors.textSecondary),
+      ),
+    ];
   }
 
   Widget _row(String label, String value, {bool bold = false, String? note}) => Padding(
