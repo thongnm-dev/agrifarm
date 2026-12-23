@@ -153,7 +153,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
           shrinkWrap: true,
           padding: const EdgeInsets.all(16),
           children: [
-            const Text('Người mua', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+            const Text('Người mua', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.title)),
             for (final b in list)
               AppTile(
                 leading: const Icon(Icons.person_outline),
@@ -351,8 +351,8 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
           const SizedBox(height: 8),
           Row(
             children: [
-              const Expanded(child: Text('Tổng giá trị', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-              Text(formatVnd(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              const Expanded(child: Text('Tổng giá trị', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.titleSmall))),
+              Text(formatVnd(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.title)),
             ],
           ),
           const SizedBox(height: 16),

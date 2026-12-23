@@ -35,7 +35,7 @@ extension OutboxWriter on AppDatabase {
     ));
   }
 
-  /// Sửa một bản ghi đã lưu. Nếu thao tác tạo/sửa của bản này còn chờ đẩy thì ghép vào body của thao tác đó
+  /// Sửa một bản ghi đã lưu. Nếu thao tác tạo/sửa của bản này chưa đẩy được thì ghép vào body của thao tác đó
   /// (bản chưa lên server không có version để PUT, và tránh gửi hai lần sửa cùng base_version);
   /// ngược lại thêm một PUT kèm base_version.
   Future<void> enqueueEdit({
@@ -53,7 +53,7 @@ extension OutboxWriter on AppDatabase {
           ..where((o) =>
               o.entityType.equals(entityType) &
               o.entityId.equals(entityId) &
-              o.state.equals('PENDING') &
+              o.state.isIn(const ['PENDING', 'FAILED', 'CONFLICT']) &
               o.operation.isIn(const [OutboxOps.create, OutboxOps.update]))
           ..orderBy([(o) => OrderingTerm.desc(o.seq)]))
         .get();
@@ -61,8 +61,15 @@ extension OutboxWriter on AppDatabase {
       final p = jsonDecode(pending.payload) as Map<String, dynamic>;
       if (p['path'] != path && p['path'] != createPath) continue;
       p['body'] = {...(p['body'] as Map<String, dynamic>), ...body};
-      await (update(syncOutbox)..where((o) => o.seq.equals(pending.seq)))
-          .write(SyncOutboxCompanion(payload: Value(jsonEncode(p))));
+      // Lần gửi trước bị từ chối: nội dung vừa sửa được gửi lại (op_id mới, vì máy chủ nhớ lỗi theo op_id).
+      // Đang xung đột: chỉ cập nhật bản trên máy, người dùng vẫn phải chọn giữ bản nào.
+      final resend = pending.state == 'FAILED';
+      await (update(syncOutbox)..where((o) => o.seq.equals(pending.seq))).write(SyncOutboxCompanion(
+        payload: Value(jsonEncode(p)),
+        state: resend ? const Value('PENDING') : const Value.absent(),
+        lastError: resend ? const Value(null) : const Value.absent(),
+        idempotencyKey: resend ? Value(const Uuid().v4()) : const Value.absent(),
+      ));
       return;
     }
     await enqueue(

@@ -11,7 +11,7 @@ import '../../orchard/presentation/orchard_card.dart';
 import '../domain/finance.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
-import 'charts.dart' show BarAxisFrame, niceCeil;
+import 'charts.dart' show BarGroupSemantics, BarAxisFrame, niceCeil;
 import '../../../core/widgets/page_width.dart';
 
 /// Màu theo layout: chi phí cam, doanh thu xanh (WF-02).
@@ -31,7 +31,7 @@ class StaleNote extends ConsumerWidget {
         : ref.watch(isGuestProvider)
             ? 'Chỉ gồm bản ghi đã xác nhận trên máy này'
             : 'Chỉ gồm bản ghi đã xác nhận và đã đồng bộ',
-    style: TextStyle(color: stale ? AppColors.warningText : AppColors.textSecondary, fontSize: 12),
+    style: TextStyle(color: stale ? AppColors.warningText : AppColors.textSecondary, fontSize: AppText.caption),
   );
 }
 
@@ -45,7 +45,7 @@ class _Row extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final style = TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500, fontSize: bold ? 17 : 14, color: color);
+    final style = TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w500, fontSize: bold ? AppText.titleSmall : AppText.body, color: color);
     return Padding(
       padding: EdgeInsets.only(left: indent ? 12 : 0, top: 3, bottom: 3),
       child: Row(
@@ -82,7 +82,7 @@ class SummaryCard extends StatelessWidget {
           children: [
             Text(
               'THU CHI · ${s.label.toUpperCase()}',
-              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textSecondary, fontSize: 12),
+              style: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.textSecondary, fontSize: AppText.caption),
             ),
             const SizedBox(height: 6),
             _Row('Tổng thu', s.revenue, bold: true, color: revenueColor),
@@ -104,7 +104,7 @@ class SummaryCard extends StatelessWidget {
                     Expanded(
                       child: Text(
                         'Mua vật tư nhập kho ${formatVnd(s.stockPurchase!)}\n(không tính vào Tổng chi)',
-                        style: const TextStyle(fontSize: 13),
+                        style: const TextStyle(fontSize: AppText.caption),
                       ),
                     ),
                     if (onStock != null) const ToStockLabel(),
@@ -162,7 +162,7 @@ class _MonthBarsState extends State<MonthBars> {
     // nên tách hai biểu đồ, mỗi biểu đồ một thang riêng.
     final split = maxE > 0 && maxR > maxE * 4;
     final sel = _selected == null ? null : pts[_selected!];
-    const subtitle = TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: AppColors.textSecondary);
+    const subtitle = TextStyle(fontSize: AppText.caption, fontWeight: FontWeight.w600, color: AppColors.textSecondary);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -183,7 +183,7 @@ class _MonthBarsState extends State<MonthBars> {
             style: const TextStyle(fontWeight: FontWeight.w600),
           )
         else if (split)
-          const Text('Chạm vào một tháng để xem số tiền.', style: TextStyle(fontSize: 12, color: AppColors.textSecondary))
+          const Text('Chạm vào một tháng để xem số tiền.', style: AppText.muted)
         else
           // Wrap: chữ lớn trên màn hẹp thì chú thích xuống dòng thay vì tràn.
           Wrap(
@@ -212,8 +212,10 @@ class _MonthBarsState extends State<MonthBars> {
         children: [
           for (var i = 0; i < pts.length; i++)
             Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
+              child: BarGroupSemantics(
+                label: 'Tháng ${int.parse(pts[i].month.split('-').last)}: '
+                    '${[for (final s in series) '${s.$2 == expenseColor ? widget.expenseLabel : widget.revenueLabel} ${formatVnd(s.$1(pts[i]))}'].join(', ')}',
+                selected: _selected == i,
                 onTap: () => setState(() => _selected = _selected == i ? null : i),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.end,
@@ -239,7 +241,7 @@ class _MonthBarsState extends State<MonthBars> {
                             pts[i].shortLabel,
                             maxLines: 1,
                             style: TextStyle(
-                              fontSize: 12,
+                              fontSize: AppText.chart,
                               fontWeight: _selected == i ? FontWeight.w800 : FontWeight.w400,
                             ),
                           ),
@@ -267,7 +269,7 @@ class _Legend extends StatelessWidget {
     children: [
       Container(width: 10, height: 10, color: color),
       const SizedBox(width: 4),
-      Text(label, style: const TextStyle(fontSize: 12)),
+      Text(label, style: const TextStyle(fontSize: AppText.chart)),
     ],
   );
 }
@@ -329,9 +331,9 @@ class LedgerTile extends StatelessWidget {
         children: [
           Text([formatListDate(r.occurredOn), ?place].join(' · '), maxLines: 2, overflow: TextOverflow.ellipsis),
           if (below)
-            DefaultTextStyle.merge(style: const TextStyle(fontSize: 15, color: AppColors.textPrimary), child: trailing),
+            DefaultTextStyle.merge(style: const TextStyle(fontSize: AppText.body, color: AppColors.textPrimary), child: trailing),
           if (r.status == 'DRAFT')
-            const Text('Nháp · chưa tính vào tổng', style: TextStyle(color: AppColors.warningText, fontSize: 12)),
+            const Text('Nháp · chưa tính vào tổng', style: TextStyle(color: AppColors.warningText, fontSize: AppText.caption)),
           if (state != SyncState.synced) PendingSyncLabel(state: state),
         ],
       ),

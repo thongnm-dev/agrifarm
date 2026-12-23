@@ -70,7 +70,7 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
           return ListView(
             padding: pagePadding(context, top: 8, bottom: 96, maxWidth: 1000),
             children: [
-              const Text('Quản lý vườn', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+              const Text('Quản lý vườn', style: TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w700)),
               const SizedBox(height: 10),
               Row(children: [
                 Expanded(
@@ -138,7 +138,7 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      const Text('Tổng quan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                      const Text('Tổng quan', style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.titleSmall)),
                       Text(
                         '${items.length} vườn${area > 0 ? ' · ${formatNumber(area)} ha' : ''}',
                         style: const TextStyle(color: AppColors.primaryDark),

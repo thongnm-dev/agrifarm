@@ -154,7 +154,7 @@ class SaleDetailScreen extends ConsumerWidget {
       body: ListView(
         padding: pagePadding(context, top: 8, bottom: 32),
         children: [
-          Text(rec.title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+          Text(rec.title, style: const TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w800)),
           Text([formatDate(rec.occurredOn), if (rec.subtitle.isNotEmpty) rec.subtitle].join(' · ')),
           const SizedBox(height: 4),
           Wrap(
@@ -188,7 +188,7 @@ class SaleDetailScreen extends ConsumerWidget {
           Row(
             children: [
               const Expanded(child: Text('Tổng giá trị', style: TextStyle(fontWeight: FontWeight.w800))),
-              Text(formatVnd(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              Text(formatVnd(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.title)),
             ],
           ),
           if (harvests.isNotEmpty) ...[
@@ -201,7 +201,7 @@ class SaleDetailScreen extends ConsumerWidget {
           Text('Thanh toán', style: title),
           if (confirmAllowed && payments.isNotEmpty && rec.status != 'CANCELLED')
             const Text('Chạm vào một lần thanh toán để xóa nếu ghi nhầm.',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                style: AppText.muted),
           if (payments.isEmpty) const Text('Chưa có thanh toán', style: TextStyle(color: AppColors.textSecondary)),
           for (final p in payments)
             InkWell(
@@ -258,7 +258,7 @@ class SaleDetailScreen extends ConsumerWidget {
               padding: EdgeInsets.only(top: 4),
               child: Text(
                 'Phiếu nháp chưa được tính vào doanh thu.',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                style: AppText.muted,
               ),
             ),
           ],

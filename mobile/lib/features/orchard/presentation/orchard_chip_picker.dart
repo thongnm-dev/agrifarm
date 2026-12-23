@@ -65,7 +65,7 @@ class OrchardChipPicker extends StatelessWidget {
         if (errorText != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Text(errorText!, style: const TextStyle(color: AppColors.error, fontSize: 13)),
+            child: Text(errorText!, style: const TextStyle(color: AppColors.error, fontSize: AppText.caption)),
           ),
       ],
     );

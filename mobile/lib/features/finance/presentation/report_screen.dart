@@ -112,7 +112,7 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
           child: Text(
             'Chi phí gồm ${formatVnd(money(r['allocated_vnd']))} chi phí chung được phân bổ '
             '(${((r['allocation_basis'] as List?) ?? const []).join(', ').toLowerCase()}).',
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            style: AppText.muted,
           ),
         ),
       const SizedBox(height: 16),
@@ -135,7 +135,7 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
             Expanded(
               child: Column(children: [
                 for (var i = 0; i < cats.length; i++)
-                  Padding(
+                  MergeSemantics(child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Padding(
@@ -149,14 +149,14 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                          Text(cats[i]['name'] as String, style: const TextStyle(fontSize: 14)),
+                          Text(cats[i]['name'] as String, style: const TextStyle(fontSize: AppText.body)),
                           Text(formatVnd(money(cats[i]['amount_vnd'])),
-                              style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                              style: AppText.muted),
                         ]),
                       ),
                       Text('${formatNumber(money(cats[i]['percent']))}%', style: const TextStyle(fontWeight: FontWeight.w700)),
                     ]),
-                  ),
+                  )),
               ]),
             ),
           ]),
@@ -178,7 +178,7 @@ class _FinanceReportBodyState extends ConsumerState<FinanceReportBody> {
         Text(
           'Chi phí của từng vườn đã gồm phần chi phí chung được phân bổ.'
           '${ref.watch(isGuestProvider) ? '' : ' Đổi cách chia ở Cài đặt.'}',
-          style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+          style: AppText.muted,
         ),
       ],
       if (s.stockPurchase != null) ...[
@@ -229,7 +229,7 @@ extension on _FinanceReportBodyState {
         padding: EdgeInsets.only(top: 4),
         child: Text(
           'Theo ngày thanh toán, gồm cả tiền mua vật tư nhập kho. Vật tư xuất dùng không tính vì tiền đã chi lúc mua.',
-          style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+          style: AppText.muted,
         ),
       ),
       const SizedBox(height: 16),
@@ -277,6 +277,7 @@ Widget _chart(List<MonthPoint> months) {
       LineSeries('Chi phí', [for (final m in months) m.expense], expenseColor),
     ],
     axisLabel: axisLabel,
+    describe: formatVnd,
   );
 }
 
@@ -299,12 +300,12 @@ class _Tile extends StatelessWidget {
         children: [
           Icon(icon, color: color, size: 22),
           const SizedBox(height: 6),
-          Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+          Text(label, style: AppText.muted),
           const SizedBox(height: 2),
           FittedBox(
             child: Text(
               compactVnd(value),
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 18, color: color),
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.title, color: color),
             ),
           ),
         ],

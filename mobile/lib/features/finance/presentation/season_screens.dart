@@ -134,7 +134,7 @@ class SeasonReportScreen extends ConsumerWidget {
                   fit: BoxFit.scaleDown,
                   child: Text(
                     costKg ?? formatVnd(sum.expense),
-                    style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800),
+                    style: const TextStyle(fontSize: AppText.display, fontWeight: FontWeight.w800),
                   ),
                 ),
                 if (costKg == null)
@@ -225,7 +225,7 @@ class SeasonReportScreen extends ConsumerWidget {
             children: [
               Text(label),
               if (note != null && note.isNotEmpty)
-                Text(note, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                Text(note, style: AppText.muted),
             ],
         ),
         Text(value, style: TextStyle(fontWeight: bold ? FontWeight.w800 : FontWeight.w600)),

@@ -57,7 +57,7 @@ class HarvestSection extends ConsumerWidget {
             padding: EdgeInsets.only(top: 4),
             child: Text(
               'Khai báo số cây đang cho trái ở khu vực để tính năng suất kg/cây.',
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: AppText.muted,
             ),
           ),
         const SizedBox(height: 8),
@@ -114,8 +114,8 @@ class _YieldTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-            FittedBox(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
+            Text(label, style: AppText.muted),
+            FittedBox(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.titleSmall))),
           ],
         ),
       ),

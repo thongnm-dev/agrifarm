@@ -73,6 +73,37 @@ Widget oneLineButtonLabel(BuildContext context, Set<WidgetState> states, Widget?
 /// Phông chữ của app (assets/fonts, giấy phép OFL), có đủ dấu tiếng Việt.
 const appFontFamily = 'BeVietnamPro';
 
+/// Thang cỡ chữ của app. Mọi `fontSize` lấy từ đây; đổi cỡ toàn app thì chỉ sửa ở lớp này.
+/// Tám vai trò thay cho 16 cỡ viết tay trước 2026-12-24.
+abstract final class AppText {
+  /// Số lớn trên thẻ nổi bật (tổng chi phí, nhiệt độ, độ ẩm).
+  static const display = 28.0;
+
+  /// Tiêu đề tab, lời chào, tên bản ghi ở đầu màn chi tiết.
+  static const headline = 22.0;
+
+  /// Tiêu đề màn, tổng tiền.
+  static const title = 18.0;
+
+  /// Tiêu đề khối, tên trong danh sách, chữ trên nút lớn.
+  static const titleSmall = 16.0;
+
+  /// Nội dung.
+  static const body = 15.0;
+
+  /// Chip, tab, liên kết.
+  static const label = 15.0;
+
+  /// Dòng phụ, chú thích, nhãn trạng thái. Câu cho người dùng đọc không nhỏ hơn cỡ này.
+  static const caption = 13.0;
+
+  /// Nhãn trục, chú giải biểu đồ, thanh điều hướng, số trên huy hiệu. Cỡ nhỏ nhất của app.
+  static const chart = 12.0;
+
+  /// Dòng phụ màu xám, kiểu dùng nhiều nhất.
+  static const muted = TextStyle(fontSize: caption, color: AppColors.textSecondary);
+}
+
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
     seedColor: AppColors.primary,
@@ -100,15 +131,24 @@ ThemeData buildTheme() {
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,
   );
-  // Chữ thân lớn hơn mặc định Material một bậc (14→15, 12→13): người dùng chính là nông dân lớn tuổi,
-  // đọc ngoài nắng; dòng phụ của danh sách và chữ mô tả dùng các cỡ này.
+  // Theo AppText. Chữ thân và dòng phụ lớn hơn mặc định Material một bậc (14→15, 12→13): người dùng
+  // chính là nông dân lớn tuổi, đọc ngoài nắng.
   final applied = base.textTheme.apply(
     bodyColor: AppColors.textPrimary,
     displayColor: AppColors.textPrimary,
   );
   final text = applied.copyWith(
-    bodyMedium: applied.bodyMedium?.copyWith(fontSize: 15),
-    bodySmall: applied.bodySmall?.copyWith(fontSize: 13),
+    headlineMedium: applied.headlineMedium?.copyWith(fontSize: AppText.display),
+    headlineSmall: applied.headlineSmall?.copyWith(fontSize: AppText.headline),
+    titleLarge: applied.titleLarge?.copyWith(fontSize: AppText.title),
+    titleMedium: applied.titleMedium?.copyWith(fontSize: AppText.titleSmall),
+    titleSmall: applied.titleSmall?.copyWith(fontSize: AppText.label),
+    bodyLarge: applied.bodyLarge?.copyWith(fontSize: AppText.titleSmall),
+    bodyMedium: applied.bodyMedium?.copyWith(fontSize: AppText.body),
+    bodySmall: applied.bodySmall?.copyWith(fontSize: AppText.caption),
+    labelLarge: applied.labelLarge?.copyWith(fontSize: AppText.label),
+    labelMedium: applied.labelMedium?.copyWith(fontSize: AppText.chart),
+    labelSmall: applied.labelSmall?.copyWith(fontSize: AppText.chart),
   );
   return base.copyWith(
     textTheme: text,
@@ -120,7 +160,7 @@ ThemeData buildTheme() {
       surfaceTintColor: Colors.transparent,
       titleTextStyle: TextStyle(
         fontFamily: appFontFamily,
-        fontSize: 19,
+        fontSize: AppText.title,
         fontWeight: FontWeight.w700,
         color: AppColors.textPrimary,
       ),
@@ -165,7 +205,7 @@ ThemeData buildTheme() {
       style: FilledButton.styleFrom(
         minimumSize: const Size.fromHeight(52),
         padding: _buttonPadding,
-        textStyle: const TextStyle(fontFamily: appFontFamily, fontSize: 16, fontWeight: FontWeight.w600),
+        textStyle: const TextStyle(fontFamily: appFontFamily, fontSize: AppText.titleSmall, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ).copyWith(foregroundBuilder: oneLineButtonLabel),
     ),
@@ -207,7 +247,7 @@ ThemeData buildTheme() {
     listTileTheme: const ListTileThemeData(
       leadingAndTrailingTextStyle: TextStyle(
         fontFamily: appFontFamily,
-        fontSize: 14,
+        fontSize: AppText.label,
         fontWeight: FontWeight.w700,
         color: AppColors.textPrimary,
       ),
@@ -215,7 +255,7 @@ ThemeData buildTheme() {
     floatingActionButtonTheme: const FloatingActionButtonThemeData(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
-      extendedTextStyle: TextStyle(fontFamily: appFontFamily, fontWeight: FontWeight.w600, fontSize: 15),
+      extendedTextStyle: TextStyle(fontFamily: appFontFamily, fontWeight: FontWeight.w600, fontSize: AppText.label),
     ),
     tabBarTheme: const TabBarThemeData(
       labelColor: AppColors.primary,
@@ -240,7 +280,7 @@ ThemeData buildTheme() {
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
           fontFamily: appFontFamily,
-          fontSize: 12,
+          fontSize: AppText.chart,
           fontWeight: s.contains(WidgetState.selected) ? FontWeight.w700 : FontWeight.w500,
           color: s.contains(WidgetState.selected) ? AppColors.primary : AppColors.textSecondary,
         ),

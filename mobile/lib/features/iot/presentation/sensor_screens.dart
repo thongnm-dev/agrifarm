@@ -68,7 +68,7 @@ class _SensorHistoryScreenState extends ConsumerState<SensorHistoryScreen> {
             ),
             const SizedBox(height: 12),
             Wrap(spacing: 12, crossAxisAlignment: WrapCrossAlignment.center, children: [
-              Text(s.valueLabel, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w800)),
+              Text(s.valueLabel, style: const TextStyle(fontSize: AppText.display, fontWeight: FontWeight.w800)),
               if (s.isSoil) LevelBadge(level: s.level, stale: s.stale),
               Text(timeAgo(s.lastReadingAt), style: const TextStyle(color: AppColors.textSecondary)),
             ]),
@@ -137,8 +137,8 @@ class _Stat extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Expanded(
     child: Column(children: [
-      FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
-      Text(label, textAlign: TextAlign.center, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+      FittedBox(fit: BoxFit.scaleDown, child: Text(value, style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700))),
+      Text(label, textAlign: TextAlign.center, style: AppText.muted),
     ]),
   );
 }
@@ -285,7 +285,7 @@ class _SensorSettingsScreenState extends ConsumerState<SensorSettingsScreen> {
             const SizedBox(height: 16),
             const Text('Ngưỡng cảnh báo', style: TextStyle(fontWeight: FontWeight.w700)),
             const Text('Nhập theo kinh nghiệm canh tác của vườn. Để trống nếu không cần cảnh báo.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                style: AppText.muted),
             const SizedBox(height: 8),
             Row(children: [
               Expanded(
@@ -340,7 +340,7 @@ class _SensorSettingsScreenState extends ConsumerState<SensorSettingsScreen> {
               Text(
                 'Cắm đầu dò vào đất khô, đọc giá trị thô rồi nhập độ ẩm thể tích tương ứng; làm lại với đất bão hòa nước. '
                 'Giá trị thô hiện tại: ${s.lastRaw == null ? '—' : formatSensorNumber(s.lastRaw!)} (${timeAgo(s.lastReadingAt)}).',
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: AppText.muted,
               ),
               const SizedBox(height: 8),
               _CalRow(label: 'Đất khô', raw: _rawDry, vwc: _vwcDry, current: s.lastRaw, onUseCurrent: _useCurrent),

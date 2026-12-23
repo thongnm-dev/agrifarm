@@ -97,7 +97,7 @@ class _PurchasesScreenState extends ConsumerState<PurchasesScreen> {
                         padding: EdgeInsets.only(top: 8),
                         child: Text(
                           'Phiếu vừa lưu lúc mất mạng sẽ hiện ở đây sau khi đồng bộ.',
-                          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                          style: AppText.muted,
                         ),
                       ),
                     ],
@@ -145,7 +145,7 @@ class PurchaseTile extends ConsumerWidget {
           ),
         ),
         Text(formatVnd(money(p['total_vnd'])),
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14, color: AppColors.textPrimary)),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.label, color: AppColors.textPrimary)),
       ]),
       onTap: () => _open(context, ref, p),
     );

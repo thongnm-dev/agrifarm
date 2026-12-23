@@ -284,7 +284,7 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
                     padding: EdgeInsets.only(bottom: 8),
                     child: Text(
                       'Cảnh báo dựa trên nhật ký đã ghi, không chặn việc lưu.',
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                      style: AppText.muted,
                     ),
                   ),
               ],
@@ -296,7 +296,7 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
-                  Expanded(child: Text(g.name, style: const TextStyle(fontSize: 16))),
+                  Expanded(child: Text(g.name, style: const TextStyle(fontSize: AppText.titleSmall))),
                   SizedBox(
                     width: 130,
                     child: TextField(
@@ -310,7 +310,7 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
                   // Đơn vị luôn hiện (suffixText chỉ hiện khi đã bấm vào ô).
                   const Padding(
                     padding: EdgeInsets.only(left: 8),
-                    child: Text('kg', style: TextStyle(fontSize: 16, color: AppColors.textSecondary)),
+                    child: Text('kg', style: TextStyle(fontSize: AppText.titleSmall, color: AppColors.textSecondary)),
                   ),
                 ],
               ),
@@ -318,12 +318,12 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
           if (grades.isEmpty)
             const Text('Chưa tải được phân loại. Hãy đồng bộ khi có mạng.'),
           if (_itemsMissing && total <= 0)
-            const Text('Nhập số kg ít nhất một loại', style: TextStyle(color: AppColors.error, fontSize: 13)),
+            const Text('Nhập số kg ít nhất một loại', style: TextStyle(color: AppColors.error, fontSize: AppText.caption)),
           const Divider(),
           Row(
             children: [
-              const Expanded(child: Text('Tổng', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16))),
-              Text('${formatQty(total)} kg', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+              const Expanded(child: Text('Tổng', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.titleSmall))),
+              Text('${formatQty(total)} kg', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.titleSmall)),
             ],
           ),
           const SizedBox(height: 12),

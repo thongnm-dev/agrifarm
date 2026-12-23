@@ -47,7 +47,7 @@ class AppTopBar extends ConsumerWidget implements PreferredSizeWidget {
           onPressed: () => context.push('/notifications'),
           icon: Badge(
             isLabelVisible: notifications > 0,
-            textStyle: const TextStyle(fontFamily: appFontFamily, fontSize: 12, fontWeight: FontWeight.w700),
+            textStyle: const TextStyle(fontFamily: appFontFamily, fontSize: AppText.chart, fontWeight: FontWeight.w700),
             label: Text(notifications > 99 ? '99+' : '$notifications'),
             child: const Icon(Icons.notifications_none),
           ),

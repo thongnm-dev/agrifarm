@@ -13,7 +13,7 @@ import 'assistant_providers.dart';
 import '../../../core/widgets/load_error.dart';
 import '../../../core/widgets/page_width.dart';
 
-const _muted = TextStyle(color: AppColors.textSecondary, fontSize: 12);
+const _muted = AppText.muted;
 
 /// Câu trả lời có thể dùng markdown nhẹ; app hiển thị chữ thường nên bỏ dấu in đậm.
 String plainAnswer(String s) => s.replaceAll('**', '').replaceAll(RegExp(r'^#+\s*', multiLine: true), '');
@@ -288,10 +288,10 @@ class _FindingCard extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(f['detail'] as String? ?? ''),
-            for (final i in items) Text('• $i', style: const TextStyle(fontSize: 13)),
+            for (final i in items) Text('• $i', style: const TextStyle(fontSize: AppText.caption)),
             if (count > items.length) Text('… và ${count - items.length} mục khác', style: _muted),
             const SizedBox(height: 4),
-            Text(f['action'] as String? ?? '', style: const TextStyle(fontSize: 13, color: AppColors.primary)),
+            Text(f['action'] as String? ?? '', style: const TextStyle(fontSize: AppText.caption, color: AppColors.primary)),
           ],
         ),
       ),

@@ -248,7 +248,7 @@ class LotTile extends StatelessWidget {
             ),
             Text(
               expiryLabel(days),
-              style: TextStyle(fontSize: 12, color: expired ? AppColors.error : (soon ? AppColors.warningText : AppColors.textSecondary)),
+              style: TextStyle(fontSize: AppText.caption, color: expired ? AppColors.error : (soon ? AppColors.warningText : AppColors.textSecondary)),
             ),
           ],
         ),

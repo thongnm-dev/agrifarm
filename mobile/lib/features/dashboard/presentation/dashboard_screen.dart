@@ -272,7 +272,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               padding: EdgeInsets.only(bottom: 4),
               child: Text(
                 'Mở từng vườn, bấm "Chuyển giai đoạn" để ghi cây đang ở giai đoạn nào.',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                style: AppText.muted,
               ),
             ),
           if (orchards.isEmpty && canConfirm(farm.role))
@@ -371,7 +371,7 @@ class _RecentTile extends ConsumerWidget {
         Text(
           // Ngày đứng trước để tên vườn dài bị cắt thì vẫn đọc được ngày.
           [formatListDate(item['date'] as String), if (item['orchards'] != null) item['orchards'] as String].join(' · '),
-          maxLines: large ? 2 : 1,
+          maxLines: 2,
           overflow: TextOverflow.ellipsis,
         ),
         if (large) ?amountText,
@@ -416,7 +416,7 @@ class _Greeting extends StatelessWidget {
       children: [
         Text(
           given.isEmpty ? 'Xin chào!' : 'Xin chào, $given!',
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 2),
         const Text('Chúc bạn một ngày làm việc hiệu quả!', style: TextStyle(color: AppColors.textSecondary)),
@@ -472,7 +472,7 @@ class _MonthCostCard extends StatelessWidget {
         children: [
           Row(children: [
             const Expanded(
-              child: Text('Tổng chi phí tháng này', style: TextStyle(color: Colors.white, fontSize: 14)),
+              child: Text('Tổng chi phí tháng này', style: TextStyle(color: Colors.white, fontSize: AppText.body)),
             ),
             if (pct != null)
               Container(
@@ -486,7 +486,7 @@ class _MonthCostCard extends StatelessWidget {
                   const SizedBox(width: 2),
                   Text(
                     '${formatNumber(pct.abs().round())}%',
-                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                    style: const TextStyle(color: Colors.white, fontSize: AppText.caption, fontWeight: FontWeight.w600),
                   ),
                 ]),
               ),
@@ -497,16 +497,20 @@ class _MonthCostCard extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: Text(
               formatVnd(cur),
-              style: const TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w700),
+              style: const TextStyle(color: Colors.white, fontSize: AppText.display, fontWeight: FontWeight.w700),
             ),
           ),
           if (pct != null)
             Text(
               'So với tháng trước ${formatVnd(prev!)}',
-              style: const TextStyle(color: Colors.white, fontSize: 12),
+              style: const TextStyle(color: Colors.white, fontSize: AppText.caption),
             ),
           const SizedBox(height: 8),
-          Sparkline(values: [for (final p in points) p.expense]),
+          Sparkline(
+            values: [for (final p in points) p.expense],
+            semanticsLabel: 'Chi phí theo tháng: '
+                '${[for (final p in points) 'tháng ${int.parse(p.month.split('-').last)} ${formatVnd(p.expense)}'].join(', ')}',
+          ),
         ],
       ),
     );
@@ -532,8 +536,8 @@ class _AreaHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget stat(String label, String value) => Expanded(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
-        Text(value, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
+        Text(label, style: const TextStyle(color: Colors.white, fontSize: AppText.caption)),
+        Text(value, style: const TextStyle(color: Colors.white, fontSize: AppText.headline, fontWeight: FontWeight.w700)),
       ]),
     );
     return HeroGradientCard(
@@ -543,7 +547,7 @@ class _AreaHeroCard extends StatelessWidget {
         children: [
           Row(children: [
             Expanded(
-              child: Text(title, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w700)),
+              child: Text(title, style: const TextStyle(color: Colors.white, fontSize: AppText.headline, fontWeight: FontWeight.w700)),
             ),
             const Icon(Icons.expand_more, color: Colors.white),
           ]),
@@ -579,7 +583,7 @@ class _FirstLoadCard extends StatelessWidget {
           Text(
             offline ? 'Chưa tải được dữ liệu trang trại' : 'Đang tải dữ liệu trang trại',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+            style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
           Text(

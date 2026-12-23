@@ -429,7 +429,12 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                 child: Row(children: [
                   for (final t in types.where((t) => _tabTypes.contains(t.code)))
                     Expanded(
-                      child: Material(
+                      child: Semantics(
+                        container: true,
+                        button: true,
+                        inMutuallyExclusiveGroup: true,
+                        selected: _typeCode == t.code,
+                        child: Material(
                         color: _typeCode == t.code ? AppColors.primary : Colors.transparent,
                         borderRadius: BorderRadius.circular(20),
                         child: InkWell(
@@ -452,7 +457,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                             ),
                           ),
                         ),
-                      ),
+                      )),
                     ),
                 ]),
               ),
@@ -517,14 +522,14 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           if (_orchardMissing && _orchardIds.isEmpty)
             const Padding(
               padding: EdgeInsets.only(top: 4),
-              child: Text('Chọn ít nhất một vườn', style: TextStyle(color: AppColors.error, fontSize: 13)),
+              child: Text('Chọn ít nhất một vườn', style: TextStyle(color: AppColors.error, fontSize: AppText.caption)),
             ),
           if (_orchardIds.length > 1)
             const Padding(
               padding: EdgeInsets.only(top: 4),
               child: Text(
                 'Số lượng và chi phí được chia theo diện tích các vườn.',
-                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                style: AppText.muted,
               ),
             ),
           if (_orchardIds.length == 1)
@@ -620,12 +625,12 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                 const Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text('Tổng chi phí', style: TextStyle(fontWeight: FontWeight.w700)),
-                    Text('Tạm tính theo giá kho', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                    Text('Tạm tính theo giá kho', style: AppText.muted),
                   ]),
                 ),
                 Text(
                   formatVnd(draft.provisionalCost),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 20),
+                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.headline),
                 ),
               ],
             ),
@@ -726,7 +731,7 @@ class _ProductLineTile extends StatelessWidget {
                     negative
                         ? 'Kho chỉ còn ${formatQty(l.stockQty)} ${unitLabel(l.baseUnitCode)}: tồn sẽ âm'
                         : 'Còn sau khi dùng: ${formatQty(l.stockAfter)} ${unitLabel(l.baseUnitCode)}',
-                    style: TextStyle(color: negative ? AppColors.warningText : AppColors.textSecondary, fontSize: 12),
+                    style: TextStyle(color: negative ? AppColors.warningText : AppColors.textSecondary, fontSize: AppText.caption),
                   ),
                 ],
               ),

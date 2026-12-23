@@ -150,7 +150,7 @@ class _Figure extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: const TextStyle(color: AppColors.textSecondary)),
-        Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
+        Text(value, style: TextStyle(fontSize: AppText.title, fontWeight: FontWeight.w800, color: color)),
       ]);
 }
 
@@ -188,7 +188,7 @@ class _MovementRow extends StatelessWidget {
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
-            Text(details, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+            Text(details, style: AppText.muted),
           ]),
         ),
         Text(

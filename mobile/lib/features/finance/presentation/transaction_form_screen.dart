@@ -179,7 +179,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             onChanged: (_) => setState(() => _amountError = null),
             keyboardType: TextInputType.number,
             inputFormatters: const [VndInputFormatter()],
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800),
+            style: const TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w800),
             decoration: InputDecoration(labelText: 'Số tiền', suffixText: 'đ', errorText: _amountError),
           ),
           const SizedBox(height: 12),
@@ -199,7 +199,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               padding: EdgeInsets.only(top: 6),
               child: Text(
                 'Nếu đã có phiếu bán cho lần bán này, đừng ghi thêm ở đây để tránh tính doanh thu hai lần.',
-                style: TextStyle(color: AppColors.warningText, fontSize: 12),
+                style: TextStyle(color: AppColors.warningText, fontSize: AppText.caption),
               ),
             ),
           const SizedBox(height: 12),

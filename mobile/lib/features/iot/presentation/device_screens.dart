@@ -336,7 +336,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
                       if (d.firmware != null) 'Firmware ${d.firmware}',
                       'Chu kỳ đo ${(d.sampleSec / 60).round()} phút',
                     ].join(' · '),
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: AppText.muted,
                   ),
                   if (d.isController) ...[
                     const SizedBox(height: 8),
@@ -350,7 +350,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
                         for (final o in d.outputs)
                           '${o.isPump ? 'Bơm' : 'Van'} ${o.channel}: ${o.on == null ? 'chưa rõ' : o.on! ? 'bật' : 'tắt'}',
                       ].join(' · '),
-                      style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      style: AppText.muted,
                     ),
                   ],
                 ]),

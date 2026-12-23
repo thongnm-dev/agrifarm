@@ -117,7 +117,7 @@ class StatTile extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+                style: AppText.muted,
               ),
             ),
             if (onTap != null) const Icon(Icons.chevron_right, size: 18, color: AppColors.textTertiary),
@@ -129,7 +129,7 @@ class StatTile extends StatelessWidget {
             child: Text(
               value,
               maxLines: 1,
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: valueColor),
+              style: TextStyle(fontSize: AppText.title, fontWeight: FontWeight.w700, color: valueColor),
             ),
           ),
           ?footer,
@@ -177,7 +177,7 @@ class SectionHeader extends StatelessWidget {
       child: Row(children: [
         if (icon != null) ...[Icon(icon, color: AppColors.primary, size: 22), const SizedBox(width: 8)],
         Expanded(
-          child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+          child: Text(title, style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
         ),
         ?trailing,
         if (action != null)
@@ -186,7 +186,7 @@ class SectionHeader extends StatelessWidget {
             style: TextButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               foregroundColor: AppColors.primary,
-              textStyle: const TextStyle(fontFamily: appFontFamily, fontSize: 14, fontWeight: FontWeight.w600),
+              textStyle: const TextStyle(fontFamily: appFontFamily, fontSize: AppText.label, fontWeight: FontWeight.w600),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text(action!),
@@ -222,7 +222,7 @@ class StatusPill extends StatelessWidget {
           Container(width: 7, height: 7, decoration: BoxDecoration(color: fg, shape: BoxShape.circle)),
           const SizedBox(width: 5),
         ],
-        Flexible(child: Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: fg))),
+        Flexible(child: Text(label, style: TextStyle(fontSize: AppText.caption, fontWeight: FontWeight.w600, color: fg))),
       ]),
     );
   }
@@ -263,7 +263,10 @@ class HeroGradientCard extends StatelessWidget {
 
 /// Đường xu hướng nhỏ có tô mờ bên dưới (trong thẻ nổi bật).
 class Sparkline extends StatelessWidget {
-  const Sparkline({super.key, required this.values, this.color = Colors.white, this.height = 44});
+  const Sparkline({super.key, required this.values, required this.semanticsLabel, this.color = Colors.white, this.height = 44});
+
+  /// Câu tóm tắt cho trình đọc màn hình.
+  final String semanticsLabel;
   final List<double> values;
   final Color color;
   final double height;
@@ -272,7 +275,12 @@ class Sparkline extends StatelessWidget {
   Widget build(BuildContext context) => SizedBox(
     height: height,
     width: double.infinity,
-    child: CustomPaint(painter: _SparkPainter(values, color)),
+    child: Semantics(
+      container: true,
+      image: true,
+      label: semanticsLabel,
+      child: CustomPaint(size: Size.infinite, painter: _SparkPainter(values, color)),
+    ),
   );
 }
 
@@ -351,8 +359,12 @@ class LineChart extends StatefulWidget {
     required this.series,
     this.height = 170,
     this.axisLabel,
+    this.describe,
     this.onSelect,
   });
+
+  /// Cách đọc số đầy đủ cho trình đọc màn hình; mặc định dùng [axisLabel].
+  final String Function(double v)? describe;
 
   final List<String> labels;
   final List<LineSeries> series;
@@ -388,7 +400,7 @@ class _LineChartState extends State<LineChart> {
             Row(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 9, height: 9, decoration: BoxDecoration(color: s.color, shape: BoxShape.circle)),
               const SizedBox(width: 6),
-              Text(s.label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              Text(s.label, style: const TextStyle(fontSize: AppText.chart, color: AppColors.textSecondary)),
             ]),
         ]),
         const SizedBox(height: 8),
@@ -406,15 +418,24 @@ class _LineChartState extends State<LineChart> {
                 setState(() => _sel = _sel == i ? null : i);
                 widget.onSelect?.call(_sel);
               },
-              child: CustomPaint(
-                size: Size(c.maxWidth, widget.height),
-                painter: _LinePainter(
-                  labels: widget.labels,
-                  series: widget.series,
-                  axisMax: axisMax,
-                  axisW: axisW,
-                  fmt: fmt,
-                  selected: _sel,
+              child: Semantics(
+                container: true,
+                image: true,
+                label: [
+                  'Biểu đồ ${widget.series.map((s) => s.label.toLowerCase()).join(' và ')}',
+                  for (var i = 0; i < n; i++)
+                    '${widget.labels[i]}: ${widget.series.map((s) => '${s.label.toLowerCase()} ${(widget.describe ?? fmt)(s.values[i])}').join(', ')}',
+                ].join('. '),
+                child: CustomPaint(
+                  size: Size(c.maxWidth, widget.height),
+                  painter: _LinePainter(
+                    labels: widget.labels,
+                    series: widget.series,
+                    axisMax: axisMax,
+                    axisW: axisW,
+                    fmt: fmt,
+                    selected: _sel,
+                  ),
                 ),
               ),
             );
@@ -457,7 +478,7 @@ class _LinePainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: s,
-        style: const TextStyle(fontFamily: appFontFamily, fontSize: 11, color: AppColors.textSecondary),
+        style: const TextStyle(fontFamily: appFontFamily, fontSize: AppText.chart, color: AppColors.textSecondary),
       ),
       textAlign: align,
       textDirection: TextDirection.ltr,

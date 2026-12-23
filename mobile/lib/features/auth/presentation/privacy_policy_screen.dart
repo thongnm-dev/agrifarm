@@ -57,7 +57,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
           const SizedBox(height: 20),
           Semantics(
             header: true,
-            child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+            child: Text(title, style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
           ),
           for (final p in points) Padding(padding: const EdgeInsets.only(top: 8), child: Text(p, style: const TextStyle(height: 1.5))),
         ],

@@ -94,7 +94,7 @@ class _ReportTab extends ConsumerWidget {
 TextStyle? _title(BuildContext context) =>
     Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700);
 
-const _muted = TextStyle(color: AppColors.textSecondary, fontSize: 12);
+const _muted = AppText.muted;
 
 Widget _kv(String k, String v) => Padding(
   padding: const EdgeInsets.symmetric(vertical: 2),

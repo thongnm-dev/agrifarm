@@ -143,7 +143,7 @@ class _CoverAppBar extends StatelessWidget {
               o.name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.w700),
+              style: const TextStyle(color: Colors.white, fontSize: AppText.title, fontWeight: FontWeight.w700),
             )
           : null,
       backgroundColor: AppColors.primary,
@@ -177,13 +177,13 @@ class _CoverAppBar extends StatelessWidget {
                 o.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: Colors.white, fontSize: 26, height: 1.2, fontWeight: FontWeight.w700),
+                style: const TextStyle(color: Colors.white, fontSize: AppText.display, height: 1.2, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 4),
               Wrap(spacing: 10, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text(
                   [if (o.areaHa != null) formatHectare(o.areaHa), '${formatNumber(o.treeCount)} cây'].join(' · '),
-                  style: const TextStyle(color: Colors.white, fontSize: 15),
+                  style: const TextStyle(color: Colors.white, fontSize: AppText.body),
                 ),
                 StatusPill(o.displayStatus.label, dot: true, onDark: true),
               ]),
@@ -203,8 +203,8 @@ class _CoverAppBar extends StatelessWidget {
             unselectedLabelColor: AppColors.textSecondary,
             indicatorColor: AppColors.primary,
             indicatorSize: TabBarIndicatorSize.label,
-            labelStyle: const TextStyle(fontFamily: appFontFamily, fontWeight: FontWeight.w700, fontSize: 14),
-            unselectedLabelStyle: const TextStyle(fontFamily: appFontFamily, fontWeight: FontWeight.w500, fontSize: 14),
+            labelStyle: const TextStyle(fontFamily: appFontFamily, fontWeight: FontWeight.w700, fontSize: AppText.label),
+            unselectedLabelStyle: const TextStyle(fontFamily: appFontFamily, fontWeight: FontWeight.w500, fontSize: AppText.label),
             labelPadding: EdgeInsets.symmetric(horizontal: largeText ? 12 : 2),
             tabs: [for (final t in OrchardDetailScreen.tabs) Tab(text: t)],
           ),
@@ -314,7 +314,7 @@ class _OverviewTab extends ConsumerWidget {
           child: Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Lần xử lý gần nhất', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const Text('Lần xử lý gần nhất', style: TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
                 Text(
                   '${formatDate(lastSpray.performedOn)} · ${_daysAgo(lastSpray.performedOn)}',
@@ -368,10 +368,10 @@ class _MiniMoney extends StatelessWidget {
     Row(children: [
       Container(width: 9, height: 9, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
       const SizedBox(width: 6),
-      Flexible(child: Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary))),
+      Flexible(child: Text(label, style: AppText.muted)),
     ]),
     const SizedBox(height: 2),
-    FittedBox(child: Text(value, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700))),
+    FittedBox(child: Text(value, style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700))),
   ]);
 }
 

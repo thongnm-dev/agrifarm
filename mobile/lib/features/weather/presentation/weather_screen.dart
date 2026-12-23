@@ -20,7 +20,7 @@ import '../../../core/widgets/page_width.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/load_error.dart';
 
-const _muted = TextStyle(fontSize: 12, color: AppColors.textSecondary);
+const _muted = AppText.muted;
 
 /// WF-15 Dự báo thời tiết theo vườn: hiện tại, Hôm nay / 7 ngày / Theo giờ, gợi ý dời lịch phun.
 class WeatherScreen extends ConsumerStatefulWidget {
@@ -213,7 +213,7 @@ class _NowCard extends StatelessWidget {
     Widget fact(IconData icon, String text) => Row(children: [
       Icon(icon, size: 18, color: AppColors.info),
       const SizedBox(width: 6),
-      Expanded(child: Text(text, style: const TextStyle(fontSize: 14))),
+      Expanded(child: Text(text, style: const TextStyle(fontSize: AppText.body))),
     ]);
     final facts = [
       if (now.humidityPct != null) fact(Icons.water_drop_outlined, 'Độ ẩm ${now.humidityPct!.round()}%'),
@@ -238,8 +238,8 @@ class _NowCard extends StatelessWidget {
           Icon(info.icon, color: weatherIconColor(now.code), size: 64),
           const SizedBox(width: 14),
           Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('${now.tempC.round()}°C', style: const TextStyle(fontSize: 40, fontWeight: FontWeight.w700, height: 1.1)),
-            Text(info.label, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+            Text('${now.tempC.round()}°C', style: const TextStyle(fontSize: AppText.display, fontWeight: FontWeight.w700, height: 1.1)),
+            Text(info.label, style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w600)),
           ])),
         ]),
         if (today != null) ...[
@@ -277,7 +277,7 @@ class _NowCard extends StatelessWidget {
                     Text(formatTemp(h.tempC), style: const TextStyle(fontWeight: FontWeight.w700)),
                     Text(
                       '${(h.precipProbPct ?? 0).round()}%',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: AppColors.info),
+                      style: const TextStyle(fontSize: AppText.caption, fontWeight: FontWeight.w600, color: AppColors.info),
                     ),
                   ]),
                 ),
@@ -334,7 +334,7 @@ class _DayTile extends StatelessWidget {
                 if (day.precipMm != null && day.precipMm! > 0) '${formatSensorNumber(day.precipMm!)} mm',
                 if (day.windMaxKmh != null) 'Gió ${day.windMaxKmh!.round()} km/h',
               ])
-                Text(part, style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                Text(part, style: AppText.muted),
             ]),
             if (large) temps,
           ]),

@@ -39,7 +39,7 @@ class OrchardMoistureLine extends ConsumerWidget {
         if (s.openAlerts > 0) ...[
           const SizedBox(width: 8),
           const Icon(Icons.warning_amber, size: 16, color: AppColors.warning),
-          Text(' ${s.openAlerts} cảnh báo', style: const TextStyle(color: AppColors.warningText, fontSize: 12)),
+          Text(' ${s.openAlerts} cảnh báo', style: const TextStyle(color: AppColors.warningText, fontSize: AppText.caption)),
         ],
       ]),
     );
@@ -76,15 +76,15 @@ class OrchardIotCard extends ConsumerWidget {
                   const SizedBox(height: 4),
                   Text(
                     'Nhiệt độ ${fmt(s.airTemp, '°C')} · Ẩm KK ${fmt(s.airHumidity, '%')} · Mưa ${fmt(s.rainToday, '\u00A0mm')}',
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: AppText.muted,
                   ),
                   Text(
                     s.moistureAt == null ? 'Chưa có số đo mới' : 'Cập nhật ${timeAgo(s.moistureAt)}',
-                    style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    style: AppText.muted,
                   ),
                   if (s.openAlerts > 0)
                     Text('${s.openAlerts} cảnh báo đang mở',
-                        style: const TextStyle(fontSize: 12, color: AppColors.warningText, fontWeight: FontWeight.w600)),
+                        style: const TextStyle(fontSize: AppText.caption, color: AppColors.warningText, fontWeight: FontWeight.w600)),
                 ]),
               ),
               const Icon(Icons.chevron_right, color: AppColors.textSecondary),

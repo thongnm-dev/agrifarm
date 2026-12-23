@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -65,18 +66,32 @@ class SyncStatusScreen extends ConsumerWidget {
                     'FAILED' => 'Lỗi',
                     _ => 'Đang chờ',
                   };
+                  // Có bản của máy chủ để so: mở màn so sánh. Lệnh bị trùng (xác nhận, hủy) không có gì để so.
+                  final compare = op.state == 'CONFLICT' && payload['server_row'] is Map;
                   return ListTile(
+                    onTap: compare ? () => context.push('/sync/conflict/${op.seq}') : null,
                     title: Text(d.title),
                     subtitle: Text(
                       [
                         if (d.detail.isNotEmpty) d.detail,
                         'Ghi lúc ${DateFormat('HH:mm dd/MM').format(op.createdAt.toLocal())}',
-                        if (op.lastError != null) op.lastError!,
+                        if (compare)
+                          'Đã được sửa ở máy khác. Chạm để so sánh hai bản.'
+                        else if (op.lastError != null)
+                          op.lastError!,
                       ].join('\n'),
                     ),
                     isThreeLine: op.lastError != null || d.detail.isNotEmpty,
                     trailing: op.state == 'PENDING'
                         ? Text(stateLabel, style: TextStyle(color: color, fontWeight: FontWeight.w700))
+                        : compare
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text('So sánh', style: TextStyle(color: color, fontWeight: FontWeight.w700)),
+                              Icon(Icons.chevron_right, color: color),
+                            ],
+                          )
                         : PopupMenuButton<String>(
                             tooltip: 'Xử lý',
                             onSelected: (v) => _resolve(context, ref, op.seq, v, op.state),
