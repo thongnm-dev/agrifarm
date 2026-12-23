@@ -49,6 +49,8 @@ class CatalogRepository {
     conversions: UnitConversion.listFromJson(r.conversionsJson),
     phiDays: r.phiDays,
     formulation: r.formulation,
+    activeIngredient: r.activeIngredient,
+    serverVersion: r.serverVersion,
     pendingSync: r.syncState != SyncState.synced.code,
   );
 
@@ -95,6 +97,69 @@ class CatalogRepository {
       );
     });
     return id;
+  }
+
+  /// Sửa thông tin sản phẩm (tên, nhóm, thời gian cách ly, quy đổi đóng gói). Tồn kho và giá không đổi ở đây.
+  Future<void> updateProduct({
+    required String farmId,
+    required ProductInfo product,
+    required String name,
+    required CatalogEntry category,
+    required UnitInfo baseUnit,
+    required List<UnitConversion> conversions,
+    String? formulation,
+    String? activeIngredient,
+    int? phiDays,
+  }) {
+    final pesticide = category.code == 'PESTICIDE';
+    return _db.transaction(() async {
+      await (_db.update(_db.products)..where((t) => t.id.equals(product.id))).write(
+        db.ProductsCompanion(
+          name: Value(name),
+          categoryId: Value(category.id),
+          categoryCode: Value(category.code),
+          baseUnitId: Value(baseUnit.id),
+          baseUnitCode: Value(baseUnit.code),
+          conversionsJson: Value(jsonEncode([for (final c in conversions) c.toJson()])),
+          formulation: Value(pesticide ? formulation : null),
+          activeIngredient: Value(pesticide ? activeIngredient : null),
+          phiDays: Value(pesticide ? phiDays : null),
+          syncState: Value(SyncState.pending.code),
+          localUpdatedAt: Value(DateTime.now()),
+        ),
+      );
+      await _db.enqueueEdit(
+        farmId: farmId,
+        entityType: 'product',
+        entityId: product.id,
+        path: '/farms/$farmId/products/${product.id}',
+        body: {
+          'name': name,
+          'category_id': category.id,
+          'base_unit_id': baseUnit.id,
+          'conversions': [
+            for (final c in conversions) {'unit_id': c.unitId, 'factor_to_base': '${c.factorToBase}'},
+          ],
+          'pesticide': pesticide
+              ? {'formulation': formulation, 'active_ingredient': activeIngredient, 'phi_days': phiDays}
+              : null,
+        },
+        baseVersion: product.serverVersion,
+      );
+    });
+  }
+
+  /// Sản phẩm đã nhập, dùng hoặc kiểm kê thì không đổi đơn vị gốc: số lượng đã ghi sẽ sai nghĩa.
+  Future<bool> isProductUsed(ProductInfo p) async {
+    if (p.stockQty != 0 || p.avgCost != 0) return true;
+    final acts = await (_db.select(_db.activities)..where((t) => t.payload.like('%${p.id}%'))..limit(1)).get();
+    if (acts.isNotEmpty) return true;
+    final ops =
+        await (_db.select(_db.syncOutbox)
+              ..where((t) => t.entityType.equals('product').not() & t.payload.like('%${p.id}%'))
+              ..limit(1))
+            .get();
+    return ops.isNotEmpty;
   }
 
   /// Kéo danh mục, đơn vị và sản phẩm (kèm tồn kho, giá bình quân) từ server.

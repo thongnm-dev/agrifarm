@@ -5,6 +5,7 @@ import '../../../app/theme.dart';
 import '../../../core/util/formatters.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../catalog/domain/catalog.dart';
+import '../../catalog/presentation/pesticide_fields.dart';
 import '../../shared_providers.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
@@ -191,22 +192,11 @@ class _NewProductDialogState extends ConsumerState<_NewProductDialog> {
             ),
             if (isPesticide) ...[
               const SizedBox(height: 12),
-              TextField(
-                controller: _formulation,
-                textCapitalization: TextCapitalization.characters,
-                decoration: const InputDecoration(labelText: 'Dạng thuốc', hintText: 'EC, SC, WG, WP...'),
-                onChanged: (_) => setState(() {}),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _ingredient,
-                decoration: const InputDecoration(labelText: 'Hoạt chất'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _phi,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(labelText: 'Thời gian cách ly', suffixText: 'ngày'),
+              PesticideFields(
+                formulation: _formulation,
+                ingredient: _ingredient,
+                phi: _phi,
+                onFormulationChanged: () => setState(() {}),
               ),
             ],
             const SizedBox(height: 12),

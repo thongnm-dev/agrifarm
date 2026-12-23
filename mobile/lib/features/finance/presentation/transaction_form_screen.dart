@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../app/theme.dart';
 import '../../../core/providers.dart';
 import '../../../core/util/formatters.dart';
@@ -107,6 +108,12 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       _categoryError = _category == null ? (_kind == 'EXPENSE' ? 'Chọn chi tiền gì' : 'Chọn thu tiền gì') : null;
     });
     if (amount == null || _category == null) return;
+    try {
+      await ensureSeasonOpen(ref, [?_orchardId], isoDate(_occurred));
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+      return;
+    }
     final farm = ref.read(currentFarmProvider);
     final orchards = ref.read(orchardsProvider).value ?? const <Orchard>[];
     setState(() => _saving = true);

@@ -223,6 +223,7 @@ class ActivityRepository {
     typeName: r.typeName,
     performedOn: r.performedOn,
     status: r.status,
+    orchardIds: (jsonDecode(r.orchardIds) as List).cast<String>(),
     orchardNames: r.orchardNames,
     summary: r.summary,
     syncState: SyncState.fromCode(r.syncState),

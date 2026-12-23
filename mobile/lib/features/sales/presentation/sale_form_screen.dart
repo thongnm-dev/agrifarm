@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/util/vnd_input_formatter.dart';
 import '../../../core/widgets/form_widgets.dart';
@@ -144,6 +145,12 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
     final deposit = parseVndInput(_deposit.text);
     final total = _lumpSum ? (lump ?? 0) : saleTotal(lines);
     if (confirm && deposit != null && deposit > total) return _snack('Tiền cọc lớn hơn giá trị phiếu bán');
+    try {
+      await ensureSeasonOpen(ref, [?_orchardId], isoDate(_date));
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+      return;
+    }
     final farm = ref.read(currentFarmProvider);
     final orchards = ref.read(orchardsProvider).value ?? const <Orchard>[];
     setState(() => _saving = true);

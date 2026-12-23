@@ -155,6 +155,12 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
       setState(() => _itemsMissing = true);
       return _snack('Nhập số kg ít nhất một loại');
     }
+    try {
+      await ensureSeasonOpen(ref, [_orchardId!], isoDate(_date));
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+      return;
+    }
     final farm = ref.read(currentFarmProvider);
     final orchards = ref.read(orchardsProvider).value ?? const <Orchard>[];
     setState(() => _saving = true);

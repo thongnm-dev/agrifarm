@@ -11,8 +11,8 @@ import 'local_farm.dart';
 
 /// Một lần nhập hoặc xuất kho theo đơn vị gốc: nhập dương, xuất âm.
 class LocalMove {
-  LocalMove(this.type, this.productId, this.date, this.quantity, {this.amount = 0, this.orchardId, this.activityId, this.lotCode});
-  final String type; // OPENING | RECEIPT | ISSUE
+  LocalMove(this.type, this.productId, this.date, this.quantity, {this.amount = 0, this.orchardId, this.activityId, this.lotCode, this.reason});
+  final String type; // OPENING | RECEIPT | ADJUSTMENT (kiểm kê) | ISSUE
   final String productId;
   final String date;
   final double quantity;
@@ -20,6 +20,7 @@ class LocalMove {
   final String? orchardId;
   final String? activityId;
   final String? lotCode;
+  final String? reason;
 }
 
 /// Một khoản thu hoặc chi đã ghi nhận. orchardId null = chung trang trại.
@@ -65,6 +66,7 @@ class LocalBooks {
       categories: await (d.select(d.catalogItems)..where((t) => t.farmId.equals(farmId))).get(),
       units: await d.select(d.units).get(),
       purchases: await d.localPurchases(farmId),
+      counts: await d.localStockCounts(farmId),
     );
     return LocalBooks._(farmId, now ?? DateTime.now(), data).._build();
   }
@@ -116,6 +118,10 @@ class LocalBooks {
         ));
       }
     }
+    for (final c in _d.counts) {
+      moves.add(LocalMove('ADJUSTMENT', c['product_id'] as String, c['counted_on'] as String, money(c['local_diff']),
+          reason: c['reason'] as String?));
+    }
     for (final a in _d.activities.where((a) => a.status == 'CONFIRMED')) {
       final p = jsonDecode(a.payload) as Map<String, dynamic>;
       final targets = (jsonDecode(a.orchardIds) as List).cast<String>();
@@ -158,7 +164,7 @@ class LocalBooks {
 
   /// Bình quân gia quyền di động từng sản phẩm (backend/internal/inventory/costing.go).
   void _cost() {
-    const rank = {'OPENING': 0, 'RECEIPT': 1, 'ISSUE': 2};
+    const rank = {'OPENING': 0, 'RECEIPT': 1, 'ADJUSTMENT': 2, 'ISSUE': 3};
     final byProduct = <String, List<LocalMove>>{};
     for (final (_, m) in moves.indexed.toList()
       ..sort((a, b) {
@@ -170,12 +176,14 @@ class LocalBooks {
       (byProduct[m.productId] ??= []).add(m);
     }
     for (final e in byProduct.entries) {
-      final firstIn = e.value.where((m) => m.quantity > 0 && m.type != 'ISSUE').firstOrNull;
+      final firstIn = e.value.where((m) => m.quantity > 0 && (m.type == 'OPENING' || m.type == 'RECEIPT')).firstOrNull;
       // Dùng trước khi có phiếu nhập: tạm lấy đơn giá của lần nhập đầu tiên phía sau.
       final fallback = firstIn == null ? 0.0 : _round4(firstIn.amount / firstIn.quantity);
       var qty = 0.0, avg = 0.0, hasIn = false;
       for (final m in e.value) {
-        if (m.type != 'ISSUE') {
+        if (m.type == 'ADJUSTMENT') {
+          // Kiểm kê chỉ đổi số lượng, giá bình quân giữ nguyên và không tính vào chi phí vườn (giống server).
+        } else if (m.type != 'ISSUE') {
           if (qty > 0) {
             avg = _round4((qty * avg + m.amount) / (qty + m.quantity));
           } else if (m.quantity > 0) {
@@ -481,6 +489,7 @@ class LocalBooks {
           'occurred_on': m.date,
           'orchard_name': m.orchardId == null ? null : orchardNames[m.orchardId],
           'lot_code': m.lotCode,
+          'reason': m.reason,
         },
     ];
   }
@@ -539,4 +548,5 @@ typedef _Data = ({
   List<db.CatalogItem> categories,
   List<db.Unit> units,
   List<SyncOutboxPurchase> purchases,
+  List<Map<String, dynamic>> counts,
 });

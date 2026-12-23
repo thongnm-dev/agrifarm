@@ -9,6 +9,9 @@ import '../database/app_database.dart';
 abstract final class OutboxOps {
   static const create = 'CREATE';
   static const update = 'UPDATE';
+
+  /// Lệnh trên bản ghi đã có (xác nhận, hủy, chốt); không tạo hay thay nội dung bản ghi.
+  static const action = 'ACTION';
 }
 
 extension OutboxWriter on AppDatabase {

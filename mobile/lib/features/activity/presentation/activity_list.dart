@@ -177,8 +177,14 @@ Future<void> showActivitySheet(BuildContext context, WidgetRef ref, ActivityEntr
     ],
     canManage: canConfirm(farm.role),
     draftNote: 'Bản nháp chưa trừ kho và chưa tính vào chi phí. Kiểm tra lại rồi bấm Xác nhận.',
-    onConfirm: () => repo.confirm(farm.id, e.id),
-    onCancel: (reason) => repo.cancel(farm.id, e.id, reason: reason),
+    onConfirm: () async {
+      await ensureSeasonOpen(ref, e.orchardIds, e.performedOn);
+      await repo.confirm(farm.id, e.id);
+    },
+    onCancel: (reason) async {
+      if (e.status == 'CONFIRMED') await ensureSeasonOpen(ref, e.orchardIds, e.performedOn);
+      await repo.cancel(farm.id, e.id, reason: reason);
+    },
     onEdit: canWrite(farm.role) ? () => context.push('/activities/${e.id}/edit') : null,
   );
 }

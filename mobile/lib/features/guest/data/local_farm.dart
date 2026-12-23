@@ -109,6 +109,16 @@ extension LocalFarms on db.AppDatabase {
       for (final o in ops) (seq: o.seq, id: o.entityId, body: (jsonDecode(o.payload) as Map)['body'] as Map<String, dynamic>),
     ];
   }
+
+  /// Các lần kiểm kê đã ghi trên máy mà chưa lên server, theo thứ tự ghi.
+  Future<List<Map<String, dynamic>>> localStockCounts(String farmId) async {
+    final ops =
+        await (select(syncOutbox)
+              ..where((t) => t.farmId.equals(farmId) & t.entityType.equals('stock_count') & t.state.isNotValue('DONE'))
+              ..orderBy([(t) => OrderingTerm.asc(t.seq)]))
+            .get();
+    return [for (final o in ops) (jsonDecode(o.payload) as Map)['body'] as Map<String, dynamic>];
+  }
 }
 
 typedef SyncOutboxPurchase = ({int seq, String id, Map<String, dynamic> body});

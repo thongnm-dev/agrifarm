@@ -117,6 +117,7 @@ class ActivityEntry {
     required this.syncState,
     this.totalCost,
     this.provisionalCost,
+    this.orchardIds = const [],
   });
 
   final String id;
@@ -124,6 +125,7 @@ class ActivityEntry {
   final String typeName;
   final String performedOn;
   final String status;
+  final List<String> orchardIds;
   final String orchardNames;
   final String summary;
   final SyncState syncState;

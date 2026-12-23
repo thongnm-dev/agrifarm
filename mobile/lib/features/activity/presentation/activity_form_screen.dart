@@ -295,6 +295,12 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       _snack('Chọn ít nhất một vườn');
       return;
     }
+    try {
+      await ensureSeasonOpen(ref, _orchardIds, isoDate(_date));
+    } on ApiException catch (e) {
+      if (mounted) showSnack(context, e.message);
+      return;
+    }
     final stages = await growthStages(ref);
     final cycle = ref.read(openCyclesProvider).value?[_orchardIds.first];
     final stage = stages.where((s) => s.code == cycle?.currentStageCode).firstOrNull;

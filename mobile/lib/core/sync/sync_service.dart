@@ -173,7 +173,12 @@ class SyncService {
     } else if (op.operation == 'CREATE' && !_isChildOp(p['path'] as String? ?? '')) {
       // Bản tạo mới bị từ chối và không có trên server: xóa khỏi máy.
       await _deleteLocal(op.entityType, op.entityId);
+    } else {
+      // Không có bản của server để trả lại (vd. chốt mùa vụ bị từ chối): lần đồng bộ sau kéo lại từ đầu,
+      // nếu không bản trên máy giữ mãi thay đổi mà server đã từ chối.
+      await _resetCursor(op.farmId);
     }
+    if (op.entityType == 'stock_count') await _resetCursor(op.farmId);
     await _markOp(op, 'DONE');
   });
 
@@ -189,6 +194,9 @@ class SyncService {
     final row = await (_db.select(_db.cachedResponses)..where((t) => t.key.equals(cursorKey(farmId)))).getSingleOrNull();
     return int.tryParse(row?.body ?? '') ?? 0;
   }
+
+  Future<void> _resetCursor(String farmId) =>
+      (_db.delete(_db.cachedResponses)..where((t) => t.key.equals(cursorKey(farmId)))).go();
 
   Future<int> _pull(String farmId) async {
     var cursor = await readCursor(farmId);

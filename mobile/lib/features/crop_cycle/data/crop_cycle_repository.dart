@@ -97,6 +97,66 @@ class CropCycleRepository {
     });
   }
 
+  /// Chốt mùa vụ: khóa sổ của vụ và đưa vườn về "Chuẩn bị" để tạo được vụ mới.
+  Future<void> closeCycle({required String farmId, required CropCycleInfo cycle, required String endDate}) =>
+      _db.transaction(() async {
+        await (_db.update(_db.cropCycles)..where((t) => t.id.equals(cycle.id))).write(
+          db.CropCyclesCompanion(
+            status: const Value('CLOSED'),
+            endDate: Value(endDate),
+            syncState: Value(SyncState.pending.code),
+            localUpdatedAt: Value(DateTime.now()),
+          ),
+        );
+        await (_db.update(_db.orchards)..where((t) => t.id.equals(cycle.orchardId) & t.status.equals('ACTIVE'))).write(
+          const db.OrchardsCompanion(displayStatus: Value('PREPARING')),
+        );
+        await _db.enqueue(
+          farmId: farmId,
+          entityType: 'crop_cycle',
+          entityId: cycle.id,
+          operation: OutboxOps.action,
+          path: '/farms/$farmId/crop-cycles/${cycle.id}/close',
+          body: {'end_date': endDate},
+        );
+      });
+
+  /// Số bản nháp của vườn có ngày nằm trong vụ (từ [from] đến [to]). Chốt vụ xong thì không xác nhận được nữa.
+  Future<int> draftsInSeason(String orchardId, String from, String to) async {
+    final acts =
+        await (_db.select(_db.activities)..where(
+              (t) =>
+                  t.orchardIds.like('%"$orchardId"%') &
+                  t.status.equals('DRAFT') &
+                  t.performedOn.isBetweenValues(from, to),
+            ))
+            .get();
+    final records =
+        await (_db.select(_db.ledgerRecords)..where(
+              (t) => t.orchardId.equals(orchardId) & t.status.equals('DRAFT') & t.occurredOn.isBetweenValues(from, to),
+            ))
+            .get();
+    return acts.length + records.length;
+  }
+
+  /// Mùa vụ đã chốt chứa ngày [date] của một trong các vườn; null = ghi được. Cùng quy tắc với server
+  /// (dbutil.CycleAt), kiểm tra ngay trên máy để người dùng không phải chờ tới lúc đồng bộ mới biết bị từ chối.
+  Future<CropCycleInfo?> closedCycleAt(Iterable<String> orchardIds, String date) async {
+    for (final id in orchardIds) {
+      final cycles =
+          await (_db.select(_db.cropCycles)..where(
+                (t) =>
+                    t.orchardId.equals(id) &
+                    t.startDate.isSmallerOrEqualValue(date) &
+                    (t.endDate.isNull() | t.endDate.isBiggerOrEqualValue(date)),
+              ))
+              .get();
+      if (cycles.isEmpty || cycles.any((c) => c.status == 'OPEN')) continue;
+      return _toInfo(cycles.first);
+    }
+    return null;
+  }
+
   Future<void> pull(String farmId, List<String> orchardIds) async {
     for (final oid in orchardIds) {
       final res = await _api.get('/farms/$farmId/orchards/$oid/crop-cycles');
