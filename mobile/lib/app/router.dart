@@ -44,6 +44,7 @@ import '../features/orchard/presentation/block_form_screen.dart';
 import '../features/orchard/presentation/orchard_detail_screen.dart';
 import '../features/orchard/presentation/orchard_form_screen.dart';
 import '../features/orchard/presentation/orchard_list_screen.dart';
+import '../features/drafts/presentation/drafts_screen.dart';
 import '../features/sales/presentation/sale_detail_screen.dart';
 import '../features/sales/presentation/sale_form_screen.dart';
 import '../features/settings/presentation/diary_export_screen.dart';
@@ -134,6 +135,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/activities/:id/edit',
         builder: (_, s) => ActivityFormScreen(editId: s.pathParameters['id']),
       ),
+      GoRoute(path: '/drafts', builder: (_, s) => DraftsScreen(orchardId: s.uri.queryParameters['orchard'])),
       GoRoute(path: '/activities', builder: (_, _) => const ActivityLogScreen()),
       GoRoute(
         path: '/orchards/:id/activities',
@@ -218,6 +220,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) =>
             SaleFormScreen(orchardId: s.uri.queryParameters['orchard'], harvestId: s.uri.queryParameters['harvest']),
       ),
+      GoRoute(path: '/sales/:id/edit', builder: (_, s) => SaleFormScreen(editId: s.pathParameters['id'])),
       GoRoute(path: '/sales/:id', builder: (_, s) => SaleDetailScreen(saleId: s.pathParameters['id']!)),
       GoRoute(
         path: '/purchases',
@@ -226,6 +229,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/purchases/new',
         builder: (_, s) => PurchaseFormScreen(openingBalance: s.uri.queryParameters['opening'] == '1'),
+      ),
+      GoRoute(
+        path: '/purchases/:id/edit',
+        builder: (_, s) => PurchaseFormScreen(editId: s.pathParameters['id']),
       ),
       GoRoute(
         path: '/orchards/:id',

@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/database/app_database.dart' show LedgerRecord;
 import '../core/network/api_exception.dart';
 import '../core/providers.dart';
 import '../core/util/formatters.dart';
@@ -99,6 +100,23 @@ final openCyclesProvider = StreamProvider<Map<String, CropCycleInfo>>((ref) {
 /// Lọc nhật ký: theo vườn, theo loại hoạt động, và số dòng mới nhất cần đọc.
 /// Lọc loại trong câu truy vấn (không lọc sau LIMIT) để lọc "Phun thuốc" vẫn thấy cả bản cũ.
 typedef ActivityQuery = ({String? orchardId, String? typeCode, int limit});
+
+/// Bộ lọc màn Nhật ký; from/to dạng yyyy-MM-dd, null = không giới hạn.
+typedef DiaryQuery = ({String? orchardId, String? typeCode, String? from, String? to, int limit});
+
+final diaryActivitiesProvider = StreamProvider.autoDispose.family<List<ActivityEntry>, DiaryQuery>((ref, q) {
+  final farm = ref.watch(currentFarmProvider);
+  return ref
+      .watch(activityRepositoryProvider)
+      .watch(farm.id, orchardId: q.orchardId, typeCode: q.typeCode, from: q.from, to: q.to, limit: q.limit);
+});
+
+final diaryHarvestsProvider = StreamProvider.autoDispose.family<List<LedgerRecord>, DiaryQuery>((ref, q) {
+  final farm = ref.watch(currentFarmProvider);
+  return ref
+      .watch(financeRepositoryProvider)
+      .watch(farm.id, LedgerKind.harvest, orchardId: q.orchardId, from: q.from, to: q.to, limit: q.limit);
+});
 
 final activitiesProvider = StreamProvider.autoDispose.family<List<ActivityEntry>, ActivityQuery>((ref, q) {
   final farm = ref.watch(currentFarmProvider);

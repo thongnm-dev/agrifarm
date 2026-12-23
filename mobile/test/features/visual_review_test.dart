@@ -39,6 +39,7 @@ void main() {
         currentFarmProvider.overrideWithValue(const Farm(id: 'f1', name: 'Trang trại', role: 'OWNER')),
         orchardsProvider.overrideWith((ref) => Stream.value(orchards)),
         openCyclesProvider.overrideWith((ref) => Stream.value(const {})),
+        blocksProvider.overrideWith((ref, id) => Stream.value(const [])),
         catalogKindProvider.overrideWith(
           (ref, kind) => Stream.value(
             kind == 'activity_type' ? const [CatalogEntry(id: 't1', code: 'SPRAY', name: 'Phun thuốc')] : const [],

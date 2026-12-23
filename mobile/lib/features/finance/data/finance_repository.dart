@@ -29,11 +29,14 @@ class FinanceRepository {
   // Đọc
   // -------------------------------------------------------------------------
 
-  Stream<List<db.LedgerRecord>> watch(String farmId, String kind, {String? orchardId, bool includeCancelled = false}) {
+  Stream<List<db.LedgerRecord>> watch(String farmId, String kind, {String? orchardId, bool includeCancelled = false, String? status, String? from, String? to, int limit = 200}) {
     final q = _db.select(_db.ledgerRecords)
       ..where((t) => t.farmId.equals(farmId) & t.kind.equals(kind))
       ..orderBy([(t) => OrderingTerm.desc(t.occurredOn), (t) => OrderingTerm.desc(t.localUpdatedAt)])
-      ..limit(200);
+      ..limit(limit);
+    if (status != null) q.where((t) => t.status.equals(status));
+    if (from != null) q.where((t) => t.occurredOn.isBiggerOrEqualValue(from));
+    if (to != null) q.where((t) => t.occurredOn.isSmallerOrEqualValue(to));
     if (!includeCancelled) q.where((t) => t.status.isNotValue('CANCELLED'));
     if (orchardId != null) q.where((t) => t.orchardId.equals(orchardId));
     return q.watch();
@@ -296,21 +299,25 @@ class FinanceRepository {
       'harvest_ids': harvestIds,
       'notes': notes,
       'confirm': confirm,
-      'payments': [
-        if (deposit != null && deposit > 0)
-          {
-            'id': const Uuid().v4(),
-            'paid_on': depositOn ?? soldOn,
-            'amount_vnd': deposit.toStringAsFixed(0),
-            'is_deposit': true,
-          },
-      ],
     };
+    final payments = [
+      if (deposit != null && deposit > 0)
+        {
+          'id': const Uuid().v4(),
+          'paid_on': depositOn ?? soldOn,
+          'amount_vnd': deposit.toStringAsFixed(0),
+          'is_deposit': true,
+        },
+    ];
     final kg = lines.fold<double>(0, (s, l) => s + l.weightKg);
     await _db.transaction(() async {
-      await _db
-          .into(_db.ledgerRecords)
-          .insert(
+      // Sửa nháp: tiền đã nhận ghi ở màn chi tiết phiếu, giữ nguyên.
+      final old = editId == null
+          ? const <String, dynamic>{}
+          : jsonDecode((await (_db.select(_db.ledgerRecords)..where((t) => t.id.equals(id))).getSingle()).data)
+                as Map<String, dynamic>;
+      await _putLedger(
+            editId,
             db.LedgerRecordsCompanion.insert(
               id: id,
               farmId: farmId,
@@ -323,23 +330,27 @@ class FinanceRepository {
               direction: const Value('IN'),
               amount: Value(total.toStringAsFixed(0)),
               quantity: Value(kg > 0 ? decimalString(kg) : null),
-              data: Value(jsonEncode({...body, 'buyer_name': buyerName, 'paid_vnd': deposit ?? 0})),
+              data: Value(jsonEncode({
+                ...body,
+                'buyer_name': buyerName,
+                'paid_vnd': editId == null ? deposit ?? 0 : old['paid_vnd'] ?? 0,
+                'payments': editId == null ? payments : old['payments'] ?? const [],
+              })),
               syncState: Value(SyncState.pending.code),
             ),
           );
+      if (editId != null) {
+        await (_db.update(_db.ledgerRecords)..where((t) => t.saleId.equals(id)))
+            .write(const db.LedgerRecordsCompanion(saleId: Value(null)));
+      }
       for (final h in harvestIds) {
         await (_db.update(
           _db.ledgerRecords,
         )..where((t) => t.id.equals(h))).write(db.LedgerRecordsCompanion(saleId: Value(id)));
       }
-      await _db.enqueue(
-        farmId: farmId,
-        entityType: LedgerKind.sale,
-        entityId: id,
-        operation: OutboxOps.create,
-        path: '/farms/$farmId/sales',
-        body: body,
-      );
+      // Không gửi 'payments' khi sửa: phiếu chưa lên máy chủ thì tiền cọc trong thao tác tạo đang chờ được giữ lại.
+      await _enqueueLedger(farmId, LedgerKind.sale, id, 'sales', editId == null ? {...body, 'payments': payments} : body,
+          edit: editId != null);
     });
     return id;
   }

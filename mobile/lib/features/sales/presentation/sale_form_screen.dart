@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/util/vnd_input_formatter.dart';
@@ -30,7 +31,10 @@ final buyersProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((r
 /// WF-23 Phiếu bán: theo kg từng loại hoặc bao vườn, gắn các lần thu hoạch, ghi tiền cọc.
 /// Phiếu bán đã xác nhận là nguồn doanh thu duy nhất cho lần bán đó (ADR-017).
 class SaleFormScreen extends ConsumerStatefulWidget {
-  const SaleFormScreen({super.key, this.orchardId, this.harvestId});
+  const SaleFormScreen({super.key, this.orchardId, this.harvestId, this.editId});
+
+  /// Sửa phiếu bán nháp.
+  final String? editId;
   final String? orchardId;
   final String? harvestId;
 
@@ -51,6 +55,54 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
   final _notes = TextEditingController();
   bool _prefilled = false;
   bool _saving = false;
+  late bool _editLoading = widget.editId != null;
+  String? _editSig;
+
+  /// Tiền đã nhận của phiếu đang sửa (ghi thêm hoặc xóa ở màn chi tiết phiếu).
+  double _paid = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.editId != null) _loadEdit(widget.editId!);
+  }
+
+  /// Phiếu trên máy giữ body đã gửi hoặc bản máy chủ trả về; hai dạng cùng tên trường, trừ danh sách thu hoạch.
+  Future<void> _loadEdit(String id) async {
+    final row = await ref.read(financeRepositoryProvider).watchOne(id).first;
+    if (!mounted) return;
+    if (row == null || row.status != 'DRAFT') {
+      showSnack(context, 'Chỉ sửa được phiếu nháp.');
+      context.pop();
+      return;
+    }
+    final d = decodeData(row.data);
+    final ids = d['harvest_ids'] as List? ?? [for (final h in (d['harvests'] as List? ?? const [])) (h as Map)['id']];
+    setState(() {
+      _orchardId = row.orchardId;
+      if (d['buyer_id'] != null) _buyer = {'id': d['buyer_id'], 'name': d['buyer_name']};
+      _lumpSum = d['sale_type'] == 'LUMP_SUM';
+      _date = DateTime.tryParse(row.occurredOn) ?? _date;
+      _harvestIds.addAll(ids.cast<String>());
+      for (final i in (d['items'] as List? ?? const []).cast<Map>()) {
+        final grade = i['grade_id'] as String?;
+        if (grade == null) continue;
+        _c(_kg, grade).text = formatDecimalInput('${i['weight_kg']}');
+        _c(_price, grade).text = formatVndInput(money(i['unit_price_vnd']));
+      }
+      if (_lumpSum && money(d['total_vnd']) > 0) _lump.text = formatVndInput(money(d['total_vnd']));
+      _notes.text = d['notes'] as String? ?? '';
+      _paid = money(d['paid_vnd']);
+      _editLoading = false;
+      _editSig = _sig();
+    });
+  }
+
+  String _sig() => [
+    _buyer?['id'], _orchardId, _lumpSum, isoDate(_date), (_harvestIds.toList()..sort()).join(','),
+    for (final m in [_kg, _price]) for (final k in m.keys.toList()..sort()) if (m[k]!.text.trim().isNotEmpty) '$k=${m[k]!.text.trim()}',
+    _lump.text.trim(), _notes.text.trim(),
+  ].join('|');
 
   @override
   void dispose() {
@@ -145,6 +197,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
     final deposit = parseVndInput(_deposit.text);
     final total = _lumpSum ? (lump ?? 0) : saleTotal(lines);
     if (confirm && deposit != null && deposit > total) return _snack('Tiền cọc lớn hơn giá trị phiếu bán');
+    if (confirm && _paid > total) return _snack('Tiền đã nhận (${formatVnd(_paid)}) lớn hơn giá trị phiếu bán');
     try {
       await ensureSeasonOpen(ref, [?_orchardId], isoDate(_date));
     } on ApiException catch (e) {
@@ -170,8 +223,14 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
           deposit: deposit,
           notes: _notes.text.trim().isEmpty ? null : _notes.text.trim(),
           confirm: confirm,
+          editId: widget.editId,
         );
     if (!mounted) return;
+    if (widget.editId != null) {
+      showSnack(context, confirm ? 'Đã lưu và xác nhận' : 'Đã lưu thay đổi', success: true);
+      context.pop();
+      return;
+    }
     showSnack(context, confirm ? 'Đã lưu phiếu bán' : 'Đã lưu nháp phiếu bán', success: true);
     context.pushReplacement('/sales/$id');
   }
@@ -184,7 +243,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
     final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
     final grades = ref.watch(catalogKindProvider('harvest_grade')).value ?? const <CatalogEntry>[];
     final harvestRows = ref.watch(ledgerProvider((kind: LedgerKind.harvest, orchardId: _orchardId))).value ?? const [];
-    final unsold = harvestRows.where((h) => h.status == 'CONFIRMED' && (h.saleId == null || _harvestIds.contains(h.id))).toList();
+    final unsold = harvestRows.where((h) => h.status == 'CONFIRMED' && (h.saleId == null || h.saleId == widget.editId || _harvestIds.contains(h.id))).toList();
     final harvestData = [for (final h in unsold) {...decodeData(h.data), 'id': h.id}];
     if (!_prefilled && widget.harvestId != null && harvestData.isNotEmpty) {
       _prefilled = true;
@@ -192,16 +251,18 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
     }
     final lines = _lines(grades);
     final total = _lumpSum ? (parseVndInput(_lump.text) ?? 0) : saleTotal(lines);
-    final deposit = parseVndInput(_deposit.text) ?? 0;
+    final deposit = _paid + (parseVndInput(_deposit.text) ?? 0);
 
-    final dirty = _buyer != null ||
+    final dirty = widget.editId != null ? !_editLoading && _sig() != _editSig : _buyer != null ||
         [..._kg.values, ..._price.values, _lump, _deposit, _notes].any((c) => c.text.trim().isNotEmpty);
 
     return DiscardGuard(
       dirty: dirty && !_saving,
       child: Scaffold(
-      appBar: AppBar(title: const Text('Phiếu bán')),
-      body: ListView(
+      appBar: AppBar(title: Text(widget.editId == null ? 'Phiếu bán' : 'Sửa phiếu bán nháp')),
+      body: _editLoading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
         padding: pagePadding(context, top: 8, bottom: 24),
         children: [
           AppTile(
@@ -296,6 +357,14 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
           ),
           const SizedBox(height: 16),
           const Text('Thanh toán', style: TextStyle(fontWeight: FontWeight.w700)),
+          if (widget.editId != null)
+            Text(
+              _paid > 0
+                  ? 'Đã nhận ${formatVnd(_paid)}. Ghi thêm hoặc xóa ở màn chi tiết phiếu.'
+                  : 'Chưa nhận tiền. Ghi thanh toán ở màn chi tiết phiếu.',
+              style: const TextStyle(color: AppColors.textSecondary),
+            )
+          else
           TextField(
             controller: _deposit,
             onChanged: (_) => setState(() {}),
@@ -316,10 +385,10 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
       bottomNavigationBar: FormActionBar(
         children: [
           if (canConfirm(farm.role)) ...[
-            OutlinedButton(onPressed: _saving ? null : () => _save(confirm: false), child: const Text('Lưu nháp')),
-            FilledButton(onPressed: _saving ? null : () => _save(confirm: true), child: const Text('Lưu')),
+            OutlinedButton(onPressed: _saving || _editLoading ? null : () => _save(confirm: false), child: const Text('Lưu nháp')),
+            FilledButton(onPressed: _saving || _editLoading ? null : () => _save(confirm: true), child: const Text('Lưu')),
           ] else
-            FilledButton(onPressed: _saving ? null : () => _save(confirm: false), child: const Text('Lưu')),
+            FilledButton(onPressed: _saving || _editLoading ? null : () => _save(confirm: false), child: const Text('Lưu')),
         ],
       ),
       ),

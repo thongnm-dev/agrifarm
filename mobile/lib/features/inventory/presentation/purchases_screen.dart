@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/network/api_exception.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
@@ -15,9 +17,13 @@ import '../../shared_providers.dart';
 import '../../../core/widgets/load_error.dart';
 import '../../../core/widgets/page_width.dart';
 
-final purchasesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) {
+final purchasesProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {
   final farm = ref.watch(currentFarmProvider);
-  return ref.watch(inventoryRepositoryProvider).purchases(farm.id);
+  ref.watch(syncGenerationProvider);
+  // Giữ bản gần nhất trên máy để lúc mất mạng vẫn thấy và đếm được phiếu nháp.
+  final c = await ref.watch(financeRepositoryProvider).cachedGet('purchases:${farm.id}', '/farms/${farm.id}/purchases');
+  if (c == null) throw const ApiException('NETWORK', 'Không kết nối được máy chủ');
+  return (c.value['items'] as List? ?? const []).cast<Map<String, dynamic>>();
 });
 
 /// Phiếu nhập kho gần đây. Trước đây phiếu "Lưu nháp" không có chỗ nào để xác nhận (kho không được cộng).
@@ -85,7 +91,7 @@ class _PurchasesScreenState extends ConsumerState<PurchasesScreen> {
                   child: ListView(
                     padding: pagePadding(context, top: 8, bottom: 96),
                     children: [
-                      for (final p in rows) _PurchaseTile(purchase: p),
+                      for (final p in rows) PurchaseTile(purchase: p),
                       if (!ref.watch(isGuestProvider))
                       const Padding(
                         padding: EdgeInsets.only(top: 8),
@@ -112,8 +118,8 @@ String purchaseTitle(Map<String, dynamic> p) => p['is_opening_balance'] == true
     ? p['supplier_name'] as String
     : 'Nhập kho';
 
-class _PurchaseTile extends ConsumerWidget {
-  const _PurchaseTile({required this.purchase});
+class PurchaseTile extends ConsumerWidget {
+  const PurchaseTile({super.key, required this.purchase});
   final Map<String, dynamic> purchase;
 
   @override
@@ -177,6 +183,7 @@ class _PurchaseTile extends ConsumerWidget {
         ref.invalidate(purchasesProvider);
         ref.invalidate(productsProvider);
       },
+      onEdit: canConfirm(farm.role) ? () => context.push('/purchases/${p['id']}/edit') : null,
       onCancel: (_) async {
         await repo.cancelPurchase(farm.id, p['id'] as String);
         ref.invalidate(purchasesProvider);

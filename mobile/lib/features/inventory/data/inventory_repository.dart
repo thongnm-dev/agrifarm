@@ -87,6 +87,10 @@ class InventoryRepository {
   Future<Map<String, dynamic>> confirmPurchase(String farmId, String id) =>
       _api.post('/farms/$farmId/purchases/$id/confirm');
 
+  /// Sửa phiếu nhập nháp (cần mạng như xác nhận và hủy). [body] kèm version của bản đang sửa.
+  Future<Map<String, dynamic>> updatePurchase(String farmId, String id, Map<String, dynamic> body) =>
+      _api.put('/farms/$farmId/purchases/$id', body: body);
+
   Future<Map<String, dynamic>> cancelPurchase(String farmId, String id) =>
       _api.post('/farms/$farmId/purchases/$id/cancel');
 

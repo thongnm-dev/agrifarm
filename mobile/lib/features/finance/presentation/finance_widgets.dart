@@ -62,7 +62,10 @@ class _Row extends StatelessWidget {
 
 /// Khối Tổng thu / Tổng chi (chi tiết) / Lợi nhuận của WF-10, dùng cả ở Tổng quan.
 class SummaryCard extends StatelessWidget {
-  const SummaryCard({super.key, required this.data, this.detailed = true, this.onStock, this.onDrafts});
+  const SummaryCard({super.key, required this.data, this.detailed = true, this.onStock, this.draftCount = 0, this.onDrafts});
+
+  /// Bản nháp chưa tính vào tổng (đếm trên máy, khớp với màn Bản nháp).
+  final int draftCount;
   final Cached<FinanceSummary> data;
   final bool detailed;
   final VoidCallback? onStock;
@@ -109,7 +112,7 @@ class SummaryCard extends StatelessWidget {
                 ),
               ),
             ],
-            if (s.draftCount > 0) ...[
+            if (draftCount > 0) ...[
               const SizedBox(height: 6),
               InkWell(
                 onTap: onDrafts,
@@ -117,7 +120,7 @@ class SummaryCard extends StatelessWidget {
                   children: [
                     const Icon(Icons.edit_note, color: AppColors.warning, size: 20),
                     const SizedBox(width: 6),
-                    Expanded(child: Text('${s.draftCount} bản nháp chưa xác nhận')),
+                    Expanded(child: Text('$draftCount bản nháp chưa xác nhận')),
                     if (onDrafts != null) const Icon(Icons.chevron_right),
                   ],
                 ),
