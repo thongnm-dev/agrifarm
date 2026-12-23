@@ -61,7 +61,7 @@ class _BlockFormScreenState extends ConsumerState<BlockFormScreen> {
       bearingCount: trees.bearingCount,
     );
     setState(() => _saving = true);
-    await repo.updateBlock(farm.id, _block!, d, treeCountReason: _trees.reason);
+    await repo.updateBlock(farm.id, _block!, d);
     if (!mounted) return;
     showSnack(context, 'Đã lưu thay đổi', success: true);
     context.pop();

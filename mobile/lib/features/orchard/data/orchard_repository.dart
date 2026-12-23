@@ -54,7 +54,7 @@ class OrchardRepository {
   /// nên mỗi vườn có một khu ngầm "Cả vườn" mà người dùng không thấy.
   /// Vườn cũ đang có từ hai khu trở lên thì không đụng tới các khu đó.
   Future<String> saveOrchard(String farmId, OrchardDraft d,
-      {Orchard? current, TreeInfo? trees, String? treeCountReason}) {
+      {Orchard? current, TreeInfo? trees}) {
     return _db.transaction(() async {
       final String id;
       if (current == null) {
@@ -97,7 +97,6 @@ class OrchardRepository {
           treeCount: trees.treeCount,
           bearingCount: trees.bearingCount,
         ),
-        treeCountReason: treeCountReason,
       );
       return id;
     });
@@ -233,8 +232,8 @@ class OrchardRepository {
     return blockId;
   }
 
-  /// Sửa khu vực. Số cây đổi thì ghi thành một mốc mới (kèm lý do), không ghi đè lịch sử số cây trên server.
-  Future<void> updateBlock(String farmId, OrchardBlock b, BlockDraft d, {String? treeCountReason}) async {
+  /// Sửa khu vực. Số cây đổi thì ghi thành một mốc mới, không ghi đè lịch sử số cây trên server.
+  Future<void> updateBlock(String farmId, OrchardBlock b, BlockDraft d) async {
     final trees = d.treeCount ?? 0, bearing = d.bearingCount ?? 0;
     final countsChanged = trees != b.treeCount || bearing != b.bearingCount;
     final infoChanged =
@@ -295,7 +294,6 @@ class OrchardRepository {
             'effective_date': isoDate(DateTime.now()),
             'tree_count': trees,
             'bearing_count': bearing,
-            'reason': treeCountReason,
           },
         );
       }

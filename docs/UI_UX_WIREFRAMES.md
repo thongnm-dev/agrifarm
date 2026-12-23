@@ -437,9 +437,9 @@ lượng.
 nguồn gốc.
 
 **[SỬA 2026-12-23, người dùng chốt]** Mỗi vườn chỉ có một khu vực, nên app
-không tách khu vực nữa: giống, năm trồng, số cây nhập ngay ở màn này. Khi
-đổi số cây, app hỏi lý do (cây chết, trồng dặm, bắt đầu cho trái, đếm lại)
-và vẫn giữ lịch sử số cây. Phía sau, mỗi vườn có một `OrchardBlock` ngầm
+không tách khu vực nữa: giống, năm trồng, số cây nhập ngay ở màn này. Đổi
+số cây thì lưu luôn, không hỏi lý do; lịch sử số cây vẫn được giữ.
+Phía sau, mỗi vườn có một `OrchardBlock` ngầm
 tên "Cả vườn". Vườn cũ đang có từ hai khu trở lên vẫn hiện từng khu để sửa,
 không gộp tự động.
 

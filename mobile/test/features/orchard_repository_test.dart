@@ -108,10 +108,10 @@ void main() {
       await seedServer();
       final o = (await repo.watchOrchard('o1').first)!;
       await repo.saveOrchard('farm-1', const OrchardDraft(name: 'Vườn A', areaHa: '2'),
-          current: o, trees: const TreeInfo(varietyName: 'Ri6', plantedYear: 2019, treeCount: 97), treeCountReason: 'Cây chết');
+          current: o, trees: const TreeInfo(varietyName: 'Ri6', plantedYear: 2019, treeCount: 97));
       final op = (await outbox()).single;
       expect(op['path'], '/farms/farm-1/orchards/o1/blocks/b1/tree-counts');
-      expect(op['body'], allOf(containsPair('tree_count', 97), containsPair('reason', 'Cây chết')));
+      expect(op['body'], containsPair('tree_count', 97));
     });
 
     test('vườn cũ có hai khu, hoặc khu chưa tải về: không đụng số cây', () async {

@@ -93,7 +93,7 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
     final repo = ref.read(orchardRepositoryProvider);
     final farm = ref.read(currentFarmProvider);
     setState(() => _saving = true);
-    final id = await repo.saveOrchard(farm.id, draft, current: _editing, trees: trees, treeCountReason: _trees.reason);
+    final id = await repo.saveOrchard(farm.id, draft, current: _editing, trees: trees);
     if (!mounted) return;
     if (_editing != null) {
       showSnack(context, 'Đã lưu thay đổi', success: true);

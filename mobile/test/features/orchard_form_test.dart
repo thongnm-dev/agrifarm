@@ -94,20 +94,17 @@ void main() {
     await close(tester);
   });
 
-  testWidgets('sửa vườn: điền sẵn số cây, đổi thì hỏi lý do, ngày trồng cũ được giữ', (tester) async {
+  testWidgets('sửa vườn: điền sẵn số cây, lưu số mới, ngày trồng cũ được giữ', (tester) async {
     await tester.runAsync(() => seed([('Lô 1', 100)]));
     await open(tester, '/orchards/o1/edit');
     expect(find.text('100'), findsOneWidget);
     expect(find.text('2019'), findsOneWidget);
-    expect(find.text('Vì sao số cây thay đổi?'), findsNothing);
     await tester.enterText(find.byKey(const Key('tree-count')), '97');
-    await tester.pump();
-    await tester.tap(find.text('Cây chết'));
     await save(tester);
     expect(find.text('trang trước'), findsOneWidget);
     final ops = await outbox(tester);
     expect(ops.map((o) => o['path']), isNot(contains('/farms/f1/orchards/o1')));
-    expect(ops.last['body'], allOf(containsPair('tree_count', 97), containsPair('reason', 'Cây chết')));
+    expect(ops.last['body'], containsPair('tree_count', 97));
     final o = (await tester.runAsync(() => db.select(db.orchards).getSingle()))!;
     expect((o.treeCount, o.plantedOn), (97, '2019-05-01'));
     await close(tester);
