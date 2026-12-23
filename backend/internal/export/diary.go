@@ -112,6 +112,17 @@ func (s *Service) Diary(ctx context.Context, farmID uuid.UUID, in DiaryInput) (*
 			"Thời gian cách ly lấy theo thông tin sản phẩm đã khai báo, không phải khuyến cáo kỹ thuật.",
 		},
 	}
+	// Vườn không chia khu thì cột "Khu vực" dòng nào cũng là "Cả vườn": bỏ đi cho gọn.
+	var blocks int
+	if err := s.db.QueryRow(ctx, `SELECT count(*) FROM orchard_blocks WHERE orchard_id=$1 AND farm_id=$2 AND deleted_at IS NULL`,
+		in.OrchardID, farmID).Scan(&blocks); err != nil {
+		return nil, "", err
+	}
+	if blocks < 2 {
+		for i := range doc.Sections {
+			doc.Sections[i].dropColumn(1)
+		}
+	}
 	file := "nhat-ky-" + slug(orchName) + "-" + strings.ReplaceAll(from, "-", "") + "-" + strings.ReplaceAll(to, "-", "")
 	return doc, file, nil
 }

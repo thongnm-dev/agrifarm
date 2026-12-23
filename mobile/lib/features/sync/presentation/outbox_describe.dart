@@ -3,7 +3,7 @@ import '../../../core/util/formatters.dart';
 /// Tên loại bản ghi trong hàng đợi đồng bộ.
 const outboxEntityLabels = {
   'orchard': 'Vườn',
-  'orchard_block': 'Khu vực',
+  'orchard_block': 'Giống và số cây',
   'product': 'Sản phẩm',
   'crop_cycle': 'Mùa vụ',
   'growth_stage': 'Chuyển giai đoạn',

@@ -291,7 +291,7 @@ class ConnectDeviceView extends StatelessWidget {
       'Lắp bộ điều khiển và cảm biến độ ẩm đất tại vườn.',
       'Cấp nguồn và kết nối Wi-Fi hoặc 4G cho thiết bị.',
       'Thêm thiết bị vào trang trại bằng số serial và mã kích hoạt trên vỏ hộp.',
-      'Gán thiết bị cho vườn hoặc khu vực cần theo dõi.',
+      'Gán thiết bị cho vườn cần theo dõi.',
     ];
     return ListView(padding: pagePadding(context, top: 8, bottom: 32), children: [
       const Icon(Icons.sensors, size: 64, color: AppColors.primary),

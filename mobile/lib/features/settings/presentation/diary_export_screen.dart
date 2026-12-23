@@ -62,7 +62,7 @@ class _DiaryExportScreenState extends ConsumerState<DiaryExportScreen> {
         padding: pagePadding(context),
         children: [
           const Text(
-            'Nhật ký gồm ngày, khu vực, công việc, sản phẩm, hoạt chất, liều lượng, số lượng, thời gian cách ly, '
+            'Nhật ký gồm ngày, công việc, sản phẩm, hoạt chất, liều lượng, số lượng, thời gian cách ly, '
             'người thực hiện và các lần thu hoạch. Chỉ gồm bản ghi đã xác nhận và đã đồng bộ.',
             style: TextStyle(color: AppColors.textSecondary),
           ),

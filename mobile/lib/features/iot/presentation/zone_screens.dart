@@ -524,7 +524,7 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
             _sensorIds.clear();
           }),
         ),
-        if (blocks.isNotEmpty) ...[
+        if (blocks.length > 1) ...[
           const SizedBox(height: 12),
           const Text('Khu vực trong vùng (bỏ trống nếu tưới cả vườn)', style: TextStyle(color: AppColors.textSecondary)),
           ChipScrollRow(children: [

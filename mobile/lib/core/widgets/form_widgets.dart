@@ -127,3 +127,11 @@ void showSnack(BuildContext context, String message, {bool success = false}) {
 /// Nút chính trong AlertDialog. Theme cho FilledButton cao 52 và rộng hết dòng (hợp với form),
 /// nhưng trong hộp thoại thì nút rộng hết dòng đẩy "Hủy" lên một dòng riêng, trông lệch.
 final dialogButtonStyle = FilledButton.styleFrom(minimumSize: const Size(96, 44));
+
+/// Kiểm tra form; có ô sai thì cuộn tới ô sai đầu tiên, vì nút Lưu cố định nên ô đó có thể đang khuất.
+bool validateAndReveal(GlobalKey<FormState> form) {
+  final invalid = form.currentState!.validateGranularly();
+  if (invalid.isEmpty) return true;
+  Scrollable.ensureVisible(invalid.first.context, alignment: 0.2, duration: const Duration(milliseconds: 250));
+  return false;
+}

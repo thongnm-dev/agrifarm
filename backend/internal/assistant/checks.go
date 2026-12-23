@@ -125,7 +125,7 @@ var checks = []check{
 	},
 	{
 		code: "MISSING_TREE_COUNT", severity: "LOW", title: "Thiếu số cây cho trái",
-		action: "Ghi số cây cho trái của từng khu để tính được năng suất kg/cây.",
+		action: "Ghi số cây cho trái ở màn Sửa vườn để tính được năng suất kg/cây.",
 		detail: func(n int) string {
 			return fmt.Sprintf("%d vườn chưa ghi số cây cho trái nên chưa tính được kg/cây.", n)
 		},

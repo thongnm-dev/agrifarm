@@ -53,6 +53,78 @@ void main() {
     expect(await repo.watchBlocks(id).first, hasLength(2));
   });
 
+  Future<List<Map<String, dynamic>>> outbox() async => [
+    for (final o in await db.select(db.syncOutbox).get())
+      {'type': o.entityType, ...jsonDecode(o.payload) as Map<String, dynamic>},
+  ];
+  Future<void> seedServer({List<String> blocks = const ['b1'], int? blockCount}) async {
+    await repo.saveServerOrchard({
+      'id': 'o1', 'farm_id': 'farm-1', 'name': 'Vườn A', 'status': 'ACTIVE', 'area_ha': '2.0000', //
+      'block_count': blockCount ?? blocks.length, 'tree_count': 100 * blocks.length, 'bearing_count': 0, 'version': 3,
+    });
+    for (final b in blocks) {
+      await repo.saveServerBlock({
+        'id': b, 'farm_id': 'farm-1', 'orchard_id': 'o1', 'name': 'Lô $b', 'variety_name': 'Ri6', 'area_ha': '2.0000', //
+        'planted_year': 2019, 'tree_count': 100, 'bearing_count': 0, 'version': 5,
+      });
+    }
+  }
+
+  group('form vườn gồm số cây', () {
+    test('thêm vườn: một khu ngầm giữ giống và số cây, sửa lại không sinh khu thứ hai', () async {
+      const d = OrchardDraft(name: 'Vườn A', areaHa: '2');
+      final id = await repo.saveOrchard('farm-1', d, trees: const TreeInfo(varietyName: 'Ri6', treeCount: 100, bearingCount: 80));
+      var o = (await repo.watchOrchard(id).first)!;
+      expect((o.treeCount, o.bearingCount, o.blockCount), (100, 80, 1));
+      await repo.saveOrchard('farm-1', d, current: o, trees: const TreeInfo(varietyName: 'Dona', treeCount: 95, bearingCount: 80));
+      o = (await repo.watchOrchard(id).first)!;
+      expect((o.treeCount, o.blockCount), (95, 1));
+      final ops = await outbox();
+      expect(ops.map((e) => e['type']), ['orchard', 'orchard_block']);
+      expect(ops.last['body'], allOf(containsPair('tree_count', 95), containsPair('variety_name', 'Dona'), containsPair('area_ha', '2')));
+    });
+
+    test('không nhập gì về cây thì không tạo khu', () async {
+      await repo.saveOrchard('farm-1', const OrchardDraft(name: 'Vườn A'), trees: const TreeInfo());
+      expect((await outbox()).map((e) => e['type']), ['orchard']);
+    });
+
+    test('hai máy cùng nhập số cây lần đầu cho một vườn: cùng một id khu', () async {
+      Future<String> onNewPhone() async {
+        final d = AppDatabase(NativeDatabase.memory());
+        repo = OrchardRepository(ApiClient(storage: TokenStorage(), onSessionExpired: () {}), d);
+        await seedServer(blocks: []);
+        final o = (await repo.watchOrchard('o1').first)!;
+        await repo.saveOrchard('farm-1', OrchardDraft.fromOrchard(o), current: o, trees: const TreeInfo(treeCount: 10));
+        final id = (await repo.watchBlocks('o1').first).single.id;
+        await d.close();
+        return id;
+      }
+
+      expect(await onNewPhone(), await onNewPhone());
+    });
+
+    test('chỉ đổi số cây: gửi đúng một mốc số cây, không sửa vườn', () async {
+      await seedServer();
+      final o = (await repo.watchOrchard('o1').first)!;
+      await repo.saveOrchard('farm-1', const OrchardDraft(name: 'Vườn A', areaHa: '2'),
+          current: o, trees: const TreeInfo(varietyName: 'Ri6', plantedYear: 2019, treeCount: 97), treeCountReason: 'Cây chết');
+      final op = (await outbox()).single;
+      expect(op['path'], '/farms/farm-1/orchards/o1/blocks/b1/tree-counts');
+      expect(op['body'], allOf(containsPair('tree_count', 97), containsPair('reason', 'Cây chết')));
+    });
+
+    test('vườn cũ có hai khu, hoặc khu chưa tải về: không đụng số cây', () async {
+      await seedServer(blocks: ['b1', 'b2']);
+      final o = (await repo.watchOrchard('o1').first)!;
+      await repo.saveOrchard('farm-1', OrchardDraft.fromOrchard(o), current: o, trees: const TreeInfo(treeCount: 1));
+      expect(await outbox(), isEmpty);
+      await db.delete(db.orchardBlocks).go();
+      await repo.saveOrchard('farm-1', OrchardDraft.fromOrchard(o), current: o, trees: const TreeInfo(treeCount: 1));
+      expect(await outbox(), isEmpty);
+    });
+  });
+
   test('dữ liệu server không ghi đè bản ghi đang chờ đồng bộ', () async {
     final id = await repo.createOrchard('farm-1', const OrchardDraft(name: 'Tên trên máy'));
     await repo.saveServerOrchard({

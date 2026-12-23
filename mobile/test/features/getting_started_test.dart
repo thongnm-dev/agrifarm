@@ -16,10 +16,10 @@ void main() {
           treeCount: trees,
         );
 
-    test('trang trại mới: chưa xong bước nào, vườn chưa có số cây dẫn tới vườn đó', () {
+    test('trang trại mới: chưa xong bước nào, vườn chưa có số cây dẫn tới form sửa vườn đó', () {
       final steps = gettingStartedSteps(orchards: [orchard('o1', 0)], hasStock: false, hasTask: false, hasActivity: false);
       expect(steps.map((s) => s.done), [false, false, false, false]);
-      expect(steps.first.route, '/orchards/o1');
+      expect(steps.first.route, '/orchards/o1/edit');
     });
 
     test('đánh dấu xong theo dữ liệu', () {

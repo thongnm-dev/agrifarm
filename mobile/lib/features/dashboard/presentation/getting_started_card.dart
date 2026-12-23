@@ -43,7 +43,7 @@ List<GettingStartedStep> gettingStartedSteps({
     GettingStartedStep(
       'Nhập số cây cho vườn',
       noTrees == null ? 'Đã có số cây' : '${noTrees.name} chưa có số cây',
-      noTrees == null ? '/orchards' : '/orchards/${noTrees.id}',
+      noTrees == null ? '/orchards' : '/orchards/${noTrees.id}/edit',
       done: orchards.isNotEmpty && noTrees == null,
     ),
     const GettingStartedStep('Nhập kho thuốc, phân đang có', 'Để khi ghi phun, bón app tự tính chi phí', '/purchases/new',
