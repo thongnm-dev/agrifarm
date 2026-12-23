@@ -72,10 +72,8 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 
 	issuer := auth.NewTokenIssuer(cfg.JWTSecret, cfg.AccessTokenTTL)
 	authSvc := auth.NewService(db, issuer, cfg.RefreshTokenTTL)
-	if o.CodeSender != nil {
-		authSvc.WithCodeSender(o.CodeSender, cfg.JWTSecret, log)
-	} else if cfg.OTPSender == "log" {
-		authSvc.WithCodeSender(auth.LogSender{Log: log}, cfg.JWTSecret, log)
+	if sender := codeSender(cfg, o, log); sender != nil {
+		authSvc.WithCodeSender(sender, cfg.JWTSecret, log)
 	}
 	authH := auth.NewHandler(authSvc, issuer)
 	accountH := account.NewHandler(account.NewService(db, authSvc))
@@ -145,6 +143,21 @@ func New(cfg config.Config, db *pgxpool.Pool, log *slog.Logger, opts ...Options)
 	syncH.Register(farmScoped)
 	assistantH.Register(farmScoped)
 	return r
+}
+
+// codeSender chọn kênh gửi mã OTP; nil = chưa cấu hình, app báo chưa gửi được mã.
+func codeSender(cfg config.Config, o Options, log *slog.Logger) auth.CodeSender {
+	if o.CodeSender != nil {
+		return o.CodeSender
+	}
+	switch cfg.OTPSender {
+	case "esms":
+		return auth.NewESMSSender(auth.ESMSConfig{APIKey: cfg.ESMSAPIKey, SecretKey: cfg.ESMSSecretKey,
+			Brandname: cfg.ESMSBrandname, Message: cfg.OTPMessage, Sandbox: cfg.ESMSSandbox})
+	case "log":
+		return auth.LogSender{Log: log}
+	}
+	return nil
 }
 
 // aiProviders tạo các nhà cung cấp AI có khóa API trong cấu hình.

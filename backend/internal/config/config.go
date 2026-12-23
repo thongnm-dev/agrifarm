@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -42,8 +43,14 @@ type Config struct {
 	// GeminiFreeAPIKey: khóa Gemini API gói miễn phí (Google AI Studio). Chỉ thành nhà cung cấp mặc định
 	// khi không có khóa trả phí nào; Google được dùng dữ liệu gói miễn phí để cải thiện sản phẩm.
 	GeminiFreeAPIKey string
-	// OTPSender: kênh gửi mã đặt lại mật khẩu. Trống = tắt; log = ghi mã ra log máy chủ (chỉ khi phát triển).
-	OTPSender string
+	// OTPSender: kênh gửi mã đặt lại mật khẩu. Trống = tắt; esms = SMS qua eSMS.vn;
+	// log = ghi mã ra log máy chủ (chỉ khi phát triển).
+	OTPSender     string
+	OTPMessage    string // mẫu tin đã đăng ký, có {code}; trống = mẫu mặc định
+	ESMSAPIKey    string
+	ESMSSecretKey string
+	ESMSBrandname string
+	ESMSSandbox   bool
 	// Đổi mô hình mặc định của từng nhà cung cấp.
 	AIModelAnthropic  string
 	AIModelOpenAI     string
@@ -80,6 +87,11 @@ func Load() (Config, error) {
 		AIModelGemini:     os.Getenv("AI_MODEL_GEMINI"),
 		AIModelGeminiFree: getenv("AI_MODEL_GEMINI_FREE", "gemini-3.5-flash"),
 		OTPSender:         os.Getenv("OTP_SENDER"),
+		OTPMessage:        os.Getenv("OTP_MESSAGE"),
+		ESMSAPIKey:        os.Getenv("ESMS_API_KEY"),
+		ESMSSecretKey:     os.Getenv("ESMS_SECRET_KEY"),
+		ESMSBrandname:     os.Getenv("ESMS_BRANDNAME"),
+		ESMSSandbox:       os.Getenv("ESMS_SANDBOX") == "1",
 		AIDailyLimit:      getInt("AI_DAILY_LIMIT", 20),
 	}
 	if cfg.DatabaseURL == "" {
@@ -94,8 +106,15 @@ func Load() (Config, error) {
 		if cfg.Env == "production" {
 			return cfg, errors.New("OTP_SENDER=log is not allowed in production")
 		}
+	case "esms":
+		if cfg.ESMSAPIKey == "" || cfg.ESMSSecretKey == "" || cfg.ESMSBrandname == "" {
+			return cfg, errors.New("OTP_SENDER=esms requires ESMS_API_KEY, ESMS_SECRET_KEY and ESMS_BRANDNAME")
+		}
+		if cfg.OTPMessage != "" && !strings.Contains(cfg.OTPMessage, "{code}") {
+			return cfg, errors.New("OTP_MESSAGE must contain {code}")
+		}
 	default:
-		return cfg, errors.New("OTP_SENDER must be empty or log")
+		return cfg, errors.New("OTP_SENDER must be empty, esms or log")
 	}
 	return cfg, nil
 }

@@ -36,8 +36,9 @@ Gói miễn phí của Open-Meteo chỉ cho dùng phi thương mại; khi phát 
 và `OPEN_METEO_API_KEY` của gói trả phí, hoặc thêm adapter nhà cung cấp khác (`backend/internal/weather`).
 `WEATHER_PROVIDER=none` tắt hẳn phần thời tiết.
 
-Quên mật khẩu gửi mã OTP qua `auth.CodeSender`. Hiện chỉ có `OTP_SENDER=log` (ghi mã ra log máy chủ, chỉ dùng khi phát triển);
-để trống thì app báo chưa gửi được mã. Trước khi phát hành cần thêm nhà cung cấp SMS/Zalo thật.
+Quên mật khẩu gửi mã OTP bằng SMS. `OTP_SENDER=esms` gửi qua eSMS.vn (cần `ESMS_API_KEY`, `ESMS_SECRET_KEY`, `ESMS_BRANDNAME`;
+nội dung tin phải khớp mẫu đã đăng ký, đổi bằng `OTP_MESSAGE`). `OTP_SENDER=log` ghi mã ra log máy chủ, chỉ dùng khi phát triển.
+Để trống thì app báo chưa gửi được mã. Nhà cung cấp khác: viết thêm một `auth.CodeSender`.
 Thông tin liên hệ trong chính sách quyền riêng tư đặt lúc build app: `--dart-define=SUPPORT_CONTACT=...`.
 Thêm bảng có `farm_id` thì thêm vào `farmTables` (`backend/internal/account`) để xóa tài khoản xóa đủ dữ liệu.
 
