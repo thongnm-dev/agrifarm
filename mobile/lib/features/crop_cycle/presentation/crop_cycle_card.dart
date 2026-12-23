@@ -22,25 +22,37 @@ class CropCycleCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cycles = ref.watch(cropCyclesProvider(orchardId)).value ?? const <CropCycleInfo>[];
     final open = cycles.where((c) => c.isOpen).firstOrNull;
-    final manage = canConfirm(ref.watch(currentFarmProvider).role);
+    final role = ref.watch(currentFarmProvider).role;
+    final manage = canConfirm(role);
+    // Chốt vụ là khóa sổ nên server chỉ cho chủ trang trại.
+    final canClose = canManageFarm(role);
+    void close() => context.push('/orchards/$orchardId/close-season');
     if (open == null) {
+      final last = cycles.firstOrNull;
       return SoftCard(
-        padding: EdgeInsets.zero,
-        child: ListTile(
-          leading: const Icon(Icons.event_available, color: AppColors.warning),
-          title: const Text('Vườn đang chuẩn bị vào vụ'),
-          subtitle: const Text('Chưa có mùa vụ đang mở'),
-          trailing: manage
-              ? FilledButton(
-                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-                  onPressed: () => showCreateCycleDialog(context, ref, orchardId),
-                  child: const Text('Tạo mùa vụ'),
-                )
-              : null,
-        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            const Icon(Icons.event_available, color: AppColors.warning),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                const Text('Vườn đang chuẩn bị vào vụ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                Text(
+                  last == null ? 'Chưa có mùa vụ đang mở' : '${last.name} đã chốt ngày ${formatDate(last.endDate ?? last.startDate)}',
+                  style: const TextStyle(color: AppColors.textSecondary),
+                ),
+              ]),
+            ),
+          ]),
+          if (manage) ...[
+            const SizedBox(height: 12),
+            FilledButton(onPressed: () => showCreateCycleDialog(context, ref, orchardId), child: const Text('Tạo mùa vụ')),
+          ],
+        ]),
       );
     }
     final stages = ref.watch(catalogKindProvider('growth_stage')).value ?? const <CatalogEntry>[];
+    final lastStage = stages.isNotEmpty && open.currentStageCode == stages.last.code;
     return SoftCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -51,6 +63,17 @@ class CropCycleCard extends ConsumerWidget {
                 child: Text('Chu kỳ canh tác hiện tại', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
               ),
               Text(open.name, style: const TextStyle(color: AppColors.textSecondary)),
+              if (canClose && !lastStage)
+                PopupMenuButton<VoidCallback>(
+                  tooltip: 'Thêm lựa chọn',
+                  onSelected: (f) => f(),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: close,
+                      child: const ListTile(leading: Icon(Icons.lock_outline), title: Text('Chốt mùa vụ')),
+                    ),
+                  ],
+                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -96,6 +119,11 @@ class CropCycleCard extends ConsumerWidget {
               ],
             ),
           ),
+          // Đang ở giai đoạn cuối: việc kế tiếp là chốt vụ, đưa thành nút chính.
+          if (canClose && lastStage) ...[
+            const SizedBox(height: 8),
+            FilledButton.icon(onPressed: close, icon: const Icon(Icons.lock_outline), label: const Text('Chốt mùa vụ')),
+          ],
         ],
       ),
     );
@@ -173,8 +201,18 @@ Future<void> showCreateCycleDialog(BuildContext context, WidgetRef ref, String o
   final stages = await growthStages(ref);
   if (!context.mounted) return;
   final now = DateTime.now();
-  final name = TextEditingController(text: 'Vụ ${now.year}-${now.year + 1}');
-  var start = now;
+  final cycles = await loadList(ref, cropCyclesProvider(orchardId));
+  if (!context.mounted) return;
+  // Ngày trong vụ đã chốt không ghi được nữa nên vụ mới bắt đầu sớm nhất là hôm sau ngày kết thúc vụ trước.
+  final lastEnd = cycles.map((c) => c.endDate).whereType<String>().fold<String>('', (a, b) => a.compareTo(b) > 0 ? a : b);
+  final afterLast = DateTime.tryParse(lastEnd)?.add(const Duration(days: 1));
+  // Vụ vừa chốt cùng năm thì gợi ý tên năm kế tiếp, tránh hai vụ trùng tên.
+  var year = now.year;
+  while (cycles.any((c) => c.name == 'Vụ $year-${year + 1}')) {
+    year++;
+  }
+  final name = TextEditingController(text: 'Vụ $year-${year + 1}');
+  var start = afterLast != null && afterLast.isAfter(now) ? afterLast : now;
   CatalogEntry? stage;
   final ok = await showDialog<bool>(
     context: context,

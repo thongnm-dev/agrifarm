@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/network/api_exception.dart';
 import '../core/providers.dart';
+import '../core/util/formatters.dart';
 import 'activity/data/activity_repository.dart';
 import 'activity/domain/activity.dart';
 import 'auth/presentation/auth_controller.dart';
@@ -11,6 +13,7 @@ import 'crop_cycle/domain/crop_cycle.dart';
 import 'finance/data/finance_repository.dart';
 import 'inventory/data/inventory_repository.dart';
 import 'inventory/data/purchase_repository.dart';
+import 'inventory/data/stock_count_repository.dart';
 
 final catalogRepositoryProvider = Provider<CatalogRepository>(
   (ref) => CatalogRepository(ref.watch(apiClientProvider), ref.watch(databaseProvider)),
@@ -26,6 +29,10 @@ final activityRepositoryProvider = Provider<ActivityRepository>(
 
 final purchaseRepositoryProvider = Provider<PurchaseRepository>(
   (ref) => PurchaseRepository(ref.watch(databaseProvider)),
+);
+
+final stockCountRepositoryProvider = Provider<StockCountRepository>(
+  (ref) => StockCountRepository(ref.watch(databaseProvider)),
 );
 
 final catalogKindProvider = StreamProvider.family<List<CatalogEntry>, String>((ref, kind) {
@@ -68,6 +75,13 @@ final productsProvider = StreamProvider<List<ProductInfo>>((ref) {
 final cropCyclesProvider = StreamProvider.family<List<CropCycleInfo>, String>(
   (ref, orchardId) => ref.watch(cropCycleRepositoryProvider).watchForOrchard(orchardId),
 );
+
+/// Ném lỗi có câu giải thích nếu ngày [date] rơi vào mùa vụ đã chốt của một trong các vườn.
+Future<void> ensureSeasonOpen(WidgetRef ref, Iterable<String> orchardIds, String date) async {
+  final closed = await ref.read(cropCycleRepositoryProvider).closedCycleAt(orchardIds, date);
+  if (closed == null) return;
+  throw ApiException('CYCLE_CLOSED', 'Ngày ${formatDate(date)} thuộc ${closed.name} đã chốt nên không ghi hay sửa được. Hãy chọn ngày khác.');
+}
 
 final openCyclesProvider = StreamProvider<Map<String, CropCycleInfo>>((ref) {
   final farm = ref.watch(currentFarmProvider);

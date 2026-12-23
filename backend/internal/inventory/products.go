@@ -227,12 +227,14 @@ type ConversionInput struct {
 }
 
 type ProductInput struct {
-	ID          *uuid.UUID        `json:"id"`
-	CategoryID  uuid.UUID         `json:"category_id"`
-	Name        string            `json:"name"`
-	BaseUnitID  *uuid.UUID        `json:"base_unit_id"`
+	ID         *uuid.UUID `json:"id"`
+	CategoryID uuid.UUID  `json:"category_id"`
+	Name       string     `json:"name"`
+	BaseUnitID *uuid.UUID `json:"base_unit_id"`
+	// Khi sửa: notes, archived, conversions và pesticide.registration_no không gửi lên thì giữ nguyên giá trị cũ
+	// (app không hiện các trường này nên không được xóa mất).
 	Notes       *string           `json:"notes"`
-	Archived    bool              `json:"archived"`
+	Archived    *bool             `json:"archived"`
 	Conversions []ConversionInput `json:"conversions"`
 	Pesticide   *PesticideInfo    `json:"pesticide"`
 	Version     int64             `json:"version"`
@@ -318,8 +320,10 @@ func (s *Service) resolveBaseUnit(ctx context.Context, tx pgx.Tx, farmID uuid.UU
 }
 
 func (s *Service) saveChildren(ctx context.Context, tx pgx.Tx, farmID, productID, baseUnit uuid.UUID, in ProductInput) error {
-	if _, err := tx.Exec(ctx, `UPDATE unit_conversions SET deleted_at=now() WHERE product_id=$1 AND deleted_at IS NULL`, productID); err != nil {
-		return err
+	if in.Conversions != nil {
+		if _, err := tx.Exec(ctx, `UPDATE unit_conversions SET deleted_at=now() WHERE product_id=$1 AND deleted_at IS NULL`, productID); err != nil {
+			return err
+		}
 	}
 	for i, c := range in.Conversions {
 		if c.UnitID == baseUnit {
@@ -353,8 +357,8 @@ func (s *Service) saveChildren(ctx context.Context, tx pgx.Tx, farmID, productID
 	_, err := tx.Exec(ctx, `INSERT INTO pesticide_infos (product_id, farm_id, active_ingredient, formulation, phi_days, registration_no)
 		VALUES ($1,$2,$3,$4,$5,$6)
 		ON CONFLICT (product_id) DO UPDATE SET active_ingredient=EXCLUDED.active_ingredient, formulation=EXCLUDED.formulation,
-		phi_days=EXCLUDED.phi_days, registration_no=EXCLUDED.registration_no, deleted_at=NULL`,
-		productID, farmID, dbutil.NZ(pi.ActiveIngredient), formulation, pi.PHIDays, dbutil.NZ(pi.RegistrationNo))
+		phi_days=EXCLUDED.phi_days, registration_no=CASE WHEN $7 THEN EXCLUDED.registration_no ELSE pesticide_infos.registration_no END, deleted_at=NULL`,
+		productID, farmID, dbutil.NZ(pi.ActiveIngredient), formulation, pi.PHIDays, dbutil.NZ(pi.RegistrationNo), pi.RegistrationNo != nil)
 	return err
 }
 
@@ -392,13 +396,11 @@ func (s *Service) UpdateProduct(ctx context.Context, farmID, id uuid.UUID, in Pr
 			}
 			base = *in.BaseUnitID
 		}
-		var archivedAt any
-		if in.Archived {
-			archivedAt = time.Now()
-		}
-		if _, err := tx.Exec(ctx, `UPDATE products SET category_id=$3, name=$4, normalized_name=$5, base_unit_id=$6, notes=$7,
-			archived_at=CASE WHEN $8::timestamptz IS NULL THEN NULL ELSE COALESCE(archived_at, $8::timestamptz) END
-			WHERE id=$1 AND farm_id=$2`, id, farmID, in.CategoryID, in.Name, NormalizeName(in.Name), base, dbutil.NZ(in.Notes), archivedAt); err != nil {
+		if _, err := tx.Exec(ctx, `UPDATE products SET category_id=$3, name=$4, normalized_name=$5, base_unit_id=$6,
+			notes=CASE WHEN $7 THEN $8 ELSE notes END,
+			archived_at=CASE WHEN $9::boolean IS NULL THEN archived_at WHEN $9 THEN COALESCE(archived_at, now()) END
+			WHERE id=$1 AND farm_id=$2`, id, farmID, in.CategoryID, in.Name, NormalizeName(in.Name), base,
+			in.Notes != nil, dbutil.NZ(in.Notes), in.Archived); err != nil {
 			return err
 		}
 		return s.saveChildren(ctx, tx, farmID, id, base, in)

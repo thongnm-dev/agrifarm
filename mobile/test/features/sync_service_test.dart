@@ -137,6 +137,23 @@ void main() {
     expect(await db.select(db.orchards).get(), isEmpty);
   });
 
+  test('bỏ lệnh chốt vụ bị từ chối: lần đồng bộ sau kéo lại từ đầu để lấy đúng bản server', () async {
+    await db.into(db.cropCycles).insert(CropCyclesCompanion.insert(
+        id: 'c1', farmId: 'farm-1', orchardId: 'o1', name: 'Vụ 1', startDate: '2026-01-01', syncState: const Value('SYNCED')));
+    await db.into(db.cachedResponses).insert(
+        CachedResponsesCompanion.insert(key: SyncService.cursorKey('farm-1'), body: '99', fetchedAt: DateTime.now()));
+    final cycles = CropCycleRepository(api, db);
+    await cycles.closeCycle(farmId: 'farm-1', cycle: (await cycles.watchForOrchard('o1').first).single, endDate: '2026-06-01');
+    api.onPush = (ops) => [
+      {'op_id': (ops.single as Map)['op_id'], 'status': 'rejected', 'error': {'code': 'FORBIDDEN'}},
+    ];
+    await sync.run('farm-1');
+    final op = await db.select(db.syncOutbox).getSingle();
+    await sync.discard(op.seq);
+    expect(await sync.readCursor('farm-1'), 0);
+    expect((await db.select(db.cropCycles).getSingle()).syncState, SyncState.synced.code);
+  });
+
   test('pull áp dụng thay đổi, xóa bản đã bị xóa trên server và lưu con trỏ', () async {
     api.pullPages = [
       {

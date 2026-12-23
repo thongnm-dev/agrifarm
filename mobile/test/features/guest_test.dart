@@ -270,6 +270,38 @@ void main() {
     expect(server.calls, isEmpty);
   });
 
+  test('kiểm kê trên máy: sửa số lượng, giữ giá bình quân, không tính vào chi phí', () async {
+    final farm = await startGuestFarm();
+    final api = GuestApi(db);
+    final kg = await unit('kg');
+    final units = await c.read(catalogRepositoryProvider).watchUnits().first;
+    final npk = await c.read(catalogRepositoryProvider).createProduct(
+          farmId: farm,
+          name: 'NPK',
+          categoryId: await catalogId(farm, 'product_category', 'FERTILIZER'),
+          categoryCode: 'FERTILIZER',
+          baseUnit: units.firstWhere((u) => u.id == kg.id),
+        );
+    final today = isoDate(DateTime.now());
+    await PurchaseRepository(db).save(farmId: farm, purchasedOn: today, openingBalance: false, confirm: true, lines: [
+      PurchaseLineDraft(
+          productId: npk, productName: 'NPK', quantity: 100, unitId: kg.id, unitCode: 'kg', unitPrice: 10000, baseQuantity: 100),
+    ]);
+    await api.refreshStock(farm);
+    final p = (await c.read(catalogRepositoryProvider).watchProducts(farm).first).single;
+    await c.read(stockCountRepositoryProvider).save(
+        farmId: farm, product: p, counted: 92.5, current: p.stockQty, countedOn: today, reason: 'Hao hụt');
+    // Tồn sửa ngay, tính lại theo sổ vẫn ra cùng số.
+    expect((await c.read(catalogRepositoryProvider).watchProducts(farm).first).single.stockQty, 92.5);
+    await api.refreshStock(farm);
+    final after = (await c.read(catalogRepositoryProvider).watchProducts(farm).first).single;
+    expect((after.stockQty, after.avgCost), (92.5, 10000));
+    final books = await LocalBooks.load(db, farm);
+    expect(books.movements(npk).map((m) => (m['type'], m['base_quantity'], m['reason'])),
+        containsAll([('ADJUSTMENT', -7.5, 'Hao hụt'), ('RECEIPT', 100.0, null)]));
+    expect(books.summary(books.scope('month'))['expense_vnd'], 0);
+  });
+
   test('kỳ mùa vụ chỉ tính vụ hiện tại của vườn', () async {
     final farm = await startGuestFarm();
     final a = await OrchardRepository(server, db).createOrchard(farm, const OrchardDraft(name: 'Vườn A', areaHa: '1'));

@@ -11,7 +11,10 @@ import '../features/inventory/presentation/purchase_form_screen.dart';
 import '../features/inventory/presentation/purchases_screen.dart';
 import '../features/inventory/presentation/order_screens.dart';
 import '../features/inventory/presentation/product_movements_screen.dart';
+import '../features/inventory/presentation/stock_count_screen.dart';
 import '../features/inventory/presentation/stock_screen.dart';
+import '../features/catalog/presentation/product_form_screen.dart';
+import '../features/crop_cycle/presentation/close_cycle_screen.dart';
 import '../features/inventory/presentation/warehouse_screens.dart';
 import '../features/auth/presentation/auth_controller.dart';
 import '../features/auth/presentation/login_screen.dart';
@@ -129,6 +132,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, s) => ProductMovementsScreen(productId: s.pathParameters['id']!),
       ),
       GoRoute(
+        path: '/stock/products/:id/count',
+        builder: (_, s) => StockCountScreen(productId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/stock/products/:id/edit',
+        builder: (_, s) => ProductFormScreen(productId: s.pathParameters['id']!),
+      ),
+      GoRoute(
         path: '/stock/lots',
         builder: (_, s) => LotsScreen(expiringOnly: s.uri.queryParameters['expiring'] == '1'),
       ),
@@ -229,6 +240,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/orchards/:id/blocks/new',
         builder: (_, s) => BlockFormScreen(orchardId: s.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/orchards/:id/blocks/:blockId',
+        builder: (_, s) => BlockFormScreen(orchardId: s.pathParameters['id']!, blockId: s.pathParameters['blockId']),
+      ),
+      GoRoute(
+        path: '/orchards/:id/close-season',
+        builder: (_, s) => CloseCycleScreen(orchardId: s.pathParameters['id']!),
       ),
       StatefulShellRoute.indexedStack(
         builder: (_, _, shell) => AppShell(shell: shell),

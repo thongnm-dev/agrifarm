@@ -7,6 +7,7 @@ import '../../../core/database/app_database.dart' as db;
 import '../../../core/network/api_client.dart';
 import '../../../core/sync/outbox.dart';
 import '../../../core/sync/sync_state.dart';
+import '../../../core/util/formatters.dart';
 import '../domain/orchard.dart';
 
 /// Repository offline-first: ghi vào Drift trước, đưa thao tác vào hàng đợi,
@@ -44,6 +45,7 @@ class OrchardRepository {
               plantedYear: r.plantedYear,
               treeCount: r.treeCount,
               bearingCount: r.bearingCount,
+              serverVersion: r.serverVersion,
             ))
         .toList());
   }
@@ -133,6 +135,7 @@ class OrchardRepository {
             farmId: farmId,
             orchardId: orchardId,
             name: d.name,
+            varietyName: Value(d.varietyName),
             areaHa: Value(d.areaHa),
             plantedYear: Value(d.plantedYear),
             treeCount: Value(d.treeCount ?? 0),
@@ -160,6 +163,75 @@ class OrchardRepository {
       );
     });
     return id;
+  }
+
+  /// Sửa khu vực. Số cây đổi thì ghi thành một mốc mới (kèm lý do), không ghi đè lịch sử số cây trên server.
+  Future<void> updateBlock(String farmId, OrchardBlock b, BlockDraft d, {String? treeCountReason}) async {
+    final trees = d.treeCount ?? 0, bearing = d.bearingCount ?? 0;
+    final countsChanged = trees != b.treeCount || bearing != b.bearingCount;
+    final infoChanged =
+        d.name != b.name || d.varietyName != b.varietyName || d.areaHa != b.areaHa || d.plantedYear != b.plantedYear;
+    if (!countsChanged && !infoChanged) return;
+    await _db.transaction(() async {
+      await (_db.update(_db.orchardBlocks)..where((t) => t.id.equals(b.id))).write(db.OrchardBlocksCompanion(
+        name: Value(d.name),
+        varietyName: Value(d.varietyName),
+        areaHa: Value(d.areaHa),
+        plantedYear: Value(d.plantedYear),
+        treeCount: Value(trees),
+        bearingCount: Value(bearing),
+        syncState: infoChanged ? Value(SyncState.pending.code) : const Value.absent(),
+        localUpdatedAt: Value(DateTime.now()),
+      ));
+      if (countsChanged) {
+        await _db.customUpdate(
+          'UPDATE orchards SET tree_count = tree_count + ?, bearing_count = bearing_count + ? WHERE id = ?',
+          variables: [
+            Variable.withInt(trees - b.treeCount),
+            Variable.withInt(bearing - b.bearingCount),
+            Variable.withString(b.orchardId),
+          ],
+          updates: {_db.orchards},
+        );
+      }
+      final path = '/farms/$farmId/orchards/${b.orchardId}/blocks/${b.id}';
+      final creating = await (_db.select(_db.syncOutbox)
+            ..where((t) =>
+                t.entityType.equals('orchard_block') &
+                t.entityId.equals(b.id) &
+                t.operation.equals(OutboxOps.create) &
+                t.state.equals(SyncState.pending.code))
+            ..limit(1))
+          .get();
+      if (infoChanged || creating.isNotEmpty) {
+        await _db.enqueueEdit(
+          farmId: farmId,
+          entityType: 'orchard_block',
+          entityId: b.id,
+          path: path,
+          // Khu vực chưa lên server: số cây ban đầu đi cùng thao tác tạo.
+          body: creating.isNotEmpty ? d.toJson() : d.infoJson(),
+          baseVersion: b.serverVersion,
+        );
+      }
+      if (countsChanged && creating.isEmpty) {
+        final id = const Uuid().v4();
+        await _db.enqueue(
+          farmId: farmId,
+          entityType: 'tree_count',
+          entityId: id,
+          operation: OutboxOps.create,
+          path: '$path/tree-counts',
+          body: {
+            'id': id,
+            'effective_date': isoDate(DateTime.now()),
+            'tree_count': trees,
+            'bearing_count': bearing,
+            'reason': treeCountReason,
+          },
+        );
+      }
+    });
   }
 
   /// Kéo danh sách vườn và khu vực từ server. Bản ghi đang chờ đồng bộ trên máy được giữ nguyên.

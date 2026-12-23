@@ -343,7 +343,7 @@ class _OverviewTab extends ConsumerWidget {
                   child: Text('Chưa có khu vực. Thêm khu vực để ghi giống, số cây và năm trồng.'),
                 ),
               ]
-            : [for (final b in items) _BlockTile(block: b)],
+            : [for (final b in items) _BlockTile(block: b, canEdit: canConfirm(role))],
       ),
     ]);
   }
@@ -445,8 +445,9 @@ class _ReportTab extends ConsumerWidget {
 }
 
 class _BlockTile extends StatelessWidget {
-  const _BlockTile({required this.block});
+  const _BlockTile({required this.block, required this.canEdit});
   final OrchardBlock block;
+  final bool canEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -458,8 +459,10 @@ class _BlockTile extends StatelessWidget {
     ].whereType<String>().join(' · ');
     return SoftCard(
       padding: EdgeInsets.zero,
+      onTap: canEdit ? () => context.push('/orchards/${b.orchardId}/blocks/${b.id}') : null,
       child: ListTile(
         minVerticalPadding: 12,
+        trailing: canEdit ? const Icon(Icons.chevron_right) : null,
         title: Text(b.name, style: const TextStyle(fontWeight: FontWeight.w700)),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,

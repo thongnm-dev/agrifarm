@@ -58,13 +58,17 @@ func (s *Service) GetBlock(ctx context.Context, farmID, orchardID, id uuid.UUID)
 }
 
 type BlockInput struct {
-	ID               *uuid.UUID `json:"id"`
-	Name             string     `json:"name"`
-	VarietyID        *uuid.UUID `json:"variety_id"`
-	AreaHa           *string    `json:"area_ha"`
-	PlantedYear      *int       `json:"planted_year"`
-	PlantingAreaCode *string    `json:"planting_area_code"`
-	Status           *string    `json:"status"`
+	ID        *uuid.UUID `json:"id"`
+	Name      string     `json:"name"`
+	VarietyID *uuid.UUID `json:"variety_id"`
+	// Tên giống người dùng gõ: tìm giống đã có (không phân biệt hoa thường), chưa có thì thêm mới.
+	// Dùng khi variety_id trống, để máy đang mất mạng không phải tạo giống trước rồi mới lưu khu vực.
+	VarietyName *string `json:"variety_name"`
+	AreaHa      *string `json:"area_ha"`
+	PlantedYear *int    `json:"planted_year"`
+	// Khi sửa: không gửi hai trường này thì giữ nguyên giá trị cũ.
+	PlantingAreaCode *string `json:"planting_area_code"`
+	Status           *string `json:"status"`
 	// Chỉ dùng khi tạo: số cây ban đầu.
 	TreeCount    *int  `json:"tree_count"`
 	BearingCount *int  `json:"bearing_count"`
@@ -114,18 +118,17 @@ func (s *Service) CreateBlock(ctx context.Context, farmID, orchardID uuid.UUID, 
 		if err := ensureInFarm(ctx, tx, "orchards", farmID, orchardID, "orchard_id"); err != nil {
 			return httpx.ErrNotFound
 		}
-		if in.VarietyID != nil {
-			if err := ensureInFarm(ctx, tx, "varieties", farmID, *in.VarietyID, "variety_id"); err != nil {
-				return err
-			}
-		}
 		existed, err := claimID(ctx, tx, "orchard_blocks", farmID, id)
 		if err != nil || existed {
 			return err
 		}
+		variety, err := resolveVariety(ctx, tx, farmID, in)
+		if err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `INSERT INTO orchard_blocks (id, farm_id, orchard_id, name, variety_id, area_ha,
 			planted_year, planting_area_code, status) VALUES ($1,$2,$3,$4,$5,$6::numeric,$7,$8,$9)`,
-			id, farmID, orchardID, in.Name, in.VarietyID, nz(in.AreaHa), in.PlantedYear, nz(in.PlantingAreaCode), status); err != nil {
+			id, farmID, orchardID, in.Name, variety, nz(in.AreaHa), in.PlantedYear, nz(in.PlantingAreaCode), status); err != nil {
 			return err
 		}
 		if in.TreeCount != nil {
@@ -151,29 +154,59 @@ func (s *Service) UpdateBlock(ctx context.Context, farmID, orchardID, id uuid.UU
 	if err := in.validate(); err != nil {
 		return nil, err
 	}
-	if in.VarietyID != nil {
-		if err := ensureInFarm(ctx, s.db, "varieties", farmID, *in.VarietyID, "variety_id"); err != nil {
-			return nil, err
+	err := database.WithTx(ctx, s.db, func(tx pgx.Tx) error {
+		variety, err := resolveVariety(ctx, tx, farmID, in)
+		if err != nil {
+			return err
 		}
-	}
-	status := "ACTIVE"
-	if in.Status != nil {
-		status = *in.Status
-	}
-	tag, err := s.db.Exec(ctx, `UPDATE orchard_blocks SET name=$5, variety_id=$6, area_ha=$7::numeric, planted_year=$8,
-		planting_area_code=$9, status=$10
-		WHERE farm_id=$1 AND orchard_id=$2 AND id=$3 AND version=$4 AND deleted_at IS NULL`,
-		farmID, orchardID, id, in.Version, in.Name, in.VarietyID, nz(in.AreaHa), in.PlantedYear, nz(in.PlantingAreaCode), status)
-	if err != nil {
-		return nil, err
-	}
-	if tag.RowsAffected() == 0 {
+		tag, err := tx.Exec(ctx, `UPDATE orchard_blocks SET name=$5, variety_id=$6, area_ha=$7::numeric, planted_year=$8,
+			planting_area_code=CASE WHEN $11 THEN $9 ELSE planting_area_code END, status=COALESCE($10, status)
+			WHERE farm_id=$1 AND orchard_id=$2 AND id=$3 AND version=$4 AND deleted_at IS NULL`,
+			farmID, orchardID, id, in.Version, in.Name, variety, nz(in.AreaHa), in.PlantedYear, nz(in.PlantingAreaCode), in.Status,
+			in.PlantingAreaCode != nil)
+		if err != nil {
+			return err
+		}
+		if tag.RowsAffected() == 0 {
+			return errVersion // rollback cả giống vừa thêm
+		}
+		return nil
+	})
+	if errors.Is(err, errVersion) {
 		if _, err := s.GetBlock(ctx, farmID, orchardID, id); err != nil {
 			return nil, err
 		}
-		return nil, errVersion
+	}
+	if err != nil {
+		return nil, err
 	}
 	return s.GetBlock(ctx, farmID, orchardID, id)
+}
+
+// resolveVariety trả id giống của khu vực từ variety_id hoặc variety_name (nil = chưa ghi giống).
+func resolveVariety(ctx context.Context, tx pgx.Tx, farmID uuid.UUID, in BlockInput) (*uuid.UUID, error) {
+	if in.VarietyID != nil {
+		return in.VarietyID, ensureInFarm(ctx, tx, "varieties", farmID, *in.VarietyID, "variety_id")
+	}
+	name := nz(in.VarietyName)
+	if name == nil {
+		return nil, nil
+	}
+	// Hai máy cùng gõ một giống mới: khóa theo trang trại để không tạo trùng.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('variety:' || $1::text, 0))`, farmID); err != nil {
+		return nil, err
+	}
+	var id uuid.UUID
+	err := tx.QueryRow(ctx, `SELECT id FROM varieties WHERE farm_id=$1 AND lower(name)=lower($2) AND deleted_at IS NULL
+		ORDER BY created_at LIMIT 1`, farmID, *name).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		id = uuid.New()
+		_, err = tx.Exec(ctx, `INSERT INTO varieties (id, farm_id, name) VALUES ($1,$2,$3)`, id, farmID, *name)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &id, nil
 }
 
 type TreeCountInput struct {

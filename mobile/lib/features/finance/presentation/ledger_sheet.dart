@@ -48,8 +48,14 @@ void openLedgerRecord(BuildContext context, WidgetRef ref, db.LedgerRecord r) {
     draftNote: r.kind == LedgerKind.harvest
         ? 'Bản nháp chưa được tính vào sản lượng. Kiểm tra số kg rồi bấm Xác nhận.'
         : 'Bản nháp chưa được tính vào tổng thu chi. Kiểm tra số tiền rồi bấm Xác nhận.',
-    onConfirm: () => repo.confirmRecord(farm.id, r.kind, r.id),
-    onCancel: (reason) => repo.cancelRecord(farm.id, r.kind, r.id, reason: reason),
+    onConfirm: () async {
+      await ensureSeasonOpen(ref, [?r.orchardId], r.occurredOn);
+      await repo.confirmRecord(farm.id, r.kind, r.id);
+    },
+    onCancel: (reason) async {
+      if (r.status == 'CONFIRMED') await ensureSeasonOpen(ref, [?r.orchardId], r.occurredOn);
+      await repo.cancelRecord(farm.id, r.kind, r.id, reason: reason);
+    },
     onEdit: canWrite(farm.role)
         ? () => context.push(r.kind == LedgerKind.harvest ? '/harvests/${r.id}/edit' : '/finance/${r.id}/edit')
         : null,

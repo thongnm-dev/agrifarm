@@ -22,6 +22,8 @@ class UnitConversion {
   final String unitCode;
   final double factorToBase;
 
+  Map<String, dynamic> toJson() => {'unit_id': unitId, 'unit_code': unitCode, 'factor_to_base': '$factorToBase'};
+
   static List<UnitConversion> listFromJson(String raw) => (jsonDecode(raw) as List)
       .cast<Map<String, dynamic>>()
       .map(
@@ -47,6 +49,8 @@ class ProductInfo {
     this.conversions = const [],
     this.phiDays,
     this.formulation,
+    this.activeIngredient,
+    this.serverVersion,
     this.pendingSync = false,
   });
 
@@ -61,6 +65,8 @@ class ProductInfo {
   final List<UnitConversion> conversions;
   final int? phiDays;
   final String? formulation;
+  final String? activeIngredient;
+  final int? serverVersion;
   final bool pendingSync;
 
   bool get isPesticide => categoryCode == 'PESTICIDE';

@@ -1,17 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/sync/sync_providers.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../auth/presentation/auth_controller.dart';
-import '../../finance/domain/finance.dart' show money;
+import '../../catalog/domain/catalog.dart';
+import '../../finance/domain/finance.dart' show canConfirm, money;
 import '../../shared_providers.dart';
 import '../../../core/widgets/load_error.dart';
 import '../../../core/widgets/page_width.dart';
 
 final productMovementsProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, String>((ref, productId) {
   final farm = ref.watch(currentFarmProvider);
+  ref.watch(syncGenerationProvider);
   return ref.watch(inventoryRepositoryProvider).movements(farm.id, productId);
 });
 
@@ -25,9 +29,24 @@ class ProductMovementsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final product = (ref.watch(productsProvider).value ?? const []).where((p) => p.id == productId).firstOrNull;
     final unit = unitLabel(product?.baseUnitCode);
+    final category = (ref.watch(catalogKindProvider('product_category')).value ?? const [])
+        .where((c) => c.id == product?.categoryId)
+        .firstOrNull
+        ?.name;
+    final manage = canConfirm(ref.watch(currentFarmProvider).role);
     final data = ref.watch(productMovementsProvider(productId));
     return Scaffold(
-      appBar: AppBar(title: Text(product?.name ?? 'Thẻ kho', overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(
+        title: Text(product?.name ?? 'Thẻ kho', overflow: TextOverflow.ellipsis),
+        actions: [
+          if (product != null && manage)
+            IconButton(
+              tooltip: 'Sửa sản phẩm',
+              icon: const Icon(Icons.edit_outlined),
+              onPressed: () => context.push('/stock/products/$productId/edit'),
+            ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(productMovementsProvider(productId)),
         child: ListView(
@@ -37,13 +56,30 @@ class ProductMovementsScreen extends ConsumerWidget {
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(16),
-                  child: Row(children: [
-                    Expanded(child: _Figure('Đang có', '${formatQty(product.stockQty)} $unit')),
-                    if (product.avgCost > 0)
-                      Expanded(child: _Figure('Giá bình quân', '${formatVnd(product.avgCost)}/$unit')),
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      Expanded(
+                        child: _Figure(
+                          'Đang có',
+                          '${formatQty(product.stockQty)} $unit',
+                          color: product.stockQty < 0 ? AppColors.error : null,
+                        ),
+                      ),
+                      if (product.avgCost > 0)
+                        Expanded(child: _Figure('Giá bình quân', '${formatVnd(product.avgCost)}/$unit')),
+                    ]),
+                    if (manage) ...[
+                      const SizedBox(height: 12),
+                      OutlinedButton.icon(
+                        onPressed: () => context.push('/stock/products/$productId/count'),
+                        icon: const Icon(Icons.fact_check_outlined),
+                        label: const Text('Kiểm kê'),
+                      ),
+                    ],
                   ]),
                 ),
               ),
+            if (product != null) _ProductDetails(product: product, categoryName: category, unit: unit),
             const SizedBox(height: 16),
             const Text('Nhập, xuất gần đây', style: TextStyle(fontWeight: FontWeight.w700)),
             const SizedBox(height: 4),
@@ -67,15 +103,54 @@ class ProductMovementsScreen extends ConsumerWidget {
   }
 }
 
+/// Thông tin sản phẩm. Thời gian cách ly quyết định ngày được thu hoạch nên thuốc chưa ghi thì nhắc.
+class _ProductDetails extends StatelessWidget {
+  const _ProductDetails({required this.product, required this.categoryName, required this.unit});
+  final ProductInfo product;
+  final String? categoryName;
+  final String unit;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = product;
+    final rows = [
+      if (categoryName != null) ('Nhóm', categoryName!),
+      if (p.isPesticide) ...[
+        if (p.activeIngredient != null) ('Hoạt chất', p.activeIngredient!),
+        if (p.formulation != null) ('Dạng thuốc', p.formulation!),
+        ('Cách ly', p.phiDays == null ? 'Chưa ghi' : '${p.phiDays} ngày trước thu hoạch'),
+      ],
+      for (final c in p.conversions) ('Đóng gói', '1 ${unitLabel(c.unitCode)} = ${formatQty(c.factorToBase)} $unit'),
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(children: [
+          for (final (label, value) in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 3),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                SizedBox(width: 100, child: Text(label, style: const TextStyle(color: AppColors.textSecondary))),
+                Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.w600))),
+              ]),
+            ),
+        ]),
+      ),
+    );
+  }
+}
+
 class _Figure extends StatelessWidget {
-  const _Figure(this.label, this.value);
+  const _Figure(this.label, this.value, {this.color});
   final String label;
   final String value;
+  final Color? color;
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: const TextStyle(color: AppColors.textSecondary)),
-        Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+        Text(value, style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: color)),
       ]);
 }
 

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../core/network/api_exception.dart';
 import '../../../core/widgets/form_widgets.dart';
 import '../../../core/widgets/record_sheet.dart';
 
@@ -100,6 +101,17 @@ class SaleDetailScreen extends ConsumerWidget {
     final farm = ref.read(currentFarmProvider);
     await ref.read(financeRepositoryProvider).deleteSalePayment(farm.id, saleId, p['id'] as String);
     if (context.mounted) showSnack(context, 'Đã xóa lần thanh toán', success: true);
+  }
+
+  /// Phiếu thuộc mùa vụ đã chốt thì báo lý do và không cho sửa.
+  Future<bool> _seasonOpen(BuildContext context, WidgetRef ref, String? orchardId, String date) async {
+    try {
+      await ensureSeasonOpen(ref, [?orchardId], date);
+      return true;
+    } on ApiException catch (e) {
+      if (context.mounted) showSnack(context, e.message);
+      return false;
+    }
   }
 
   Future<void> _cancelSale(BuildContext context, WidgetRef ref, {required bool isDraft, required bool hasPayments}) async {
@@ -227,7 +239,12 @@ class SaleDetailScreen extends ConsumerWidget {
           if (confirmAllowed && rec.status == 'DRAFT') ...[
             const SizedBox(height: 8),
             FilledButton(
-              onPressed: total <= 0 ? null : () => ref.read(financeRepositoryProvider).confirmSale(farm.id, saleId),
+              onPressed: total <= 0
+                  ? null
+                  : () async {
+                      if (!await _seasonOpen(context, ref, rec.orchardId, rec.occurredOn)) return;
+                      await ref.read(financeRepositoryProvider).confirmSale(farm.id, saleId);
+                    },
               child: const Text('Xác nhận phiếu bán'),
             ),
             const Padding(
@@ -243,7 +260,11 @@ class SaleDetailScreen extends ConsumerWidget {
             const SizedBox(height: 24),
             TextButton.icon(
               style: TextButton.styleFrom(foregroundColor: AppColors.error, minimumSize: const Size.fromHeight(48)),
-              onPressed: () => _cancelSale(context, ref, isDraft: rec.status == 'DRAFT', hasPayments: payments.isNotEmpty),
+              onPressed: () async {
+                if (rec.status == 'CONFIRMED' && !await _seasonOpen(context, ref, rec.orchardId, rec.occurredOn)) return;
+                if (!context.mounted) return;
+                await _cancelSale(context, ref, isDraft: rec.status == 'DRAFT', hasPayments: payments.isNotEmpty);
+              },
               icon: const Icon(Icons.delete_outline),
               label: Text(rec.status == 'DRAFT' ? 'Xóa phiếu nháp' : 'Hủy phiếu bán này'),
             ),

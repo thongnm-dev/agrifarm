@@ -13,6 +13,7 @@ import '../../finance/domain/finance.dart';
 import '../../guest/presentation/guest_providers.dart';
 import '../../shared_providers.dart';
 import '../data/inventory_repository.dart';
+import 'stock_count_screen.dart';
 import 'warehouse_screens.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
 import '../../../core/widgets/load_error.dart';
@@ -57,6 +58,11 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                 value: () => showNewProductDialog(context, ref),
                 child: const ListTile(leading: Icon(Icons.add_box_outlined), title: Text('Thêm sản phẩm')),
               ),
+              if (canConfirm(role) && products.isNotEmpty)
+                PopupMenuItem(
+                  value: () => startStockCount(context),
+                  child: const ListTile(leading: Icon(Icons.fact_check_outlined), title: Text('Kiểm kê')),
+                ),
               if (!guest)
               PopupMenuItem(
                 value: () => context.push('/stock/lots'),
@@ -143,6 +149,16 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                             style: TextStyle(color: p.stockQty < 0 ? AppColors.error : AppColors.textPrimary),
                           ),
                           if (p.avgCost > 0) Text('Giá bình quân ${formatVnd(p.avgCost)}/${unitLabel(p.baseUnitCode)}'),
+                          if (p.stockQty < 0 && canConfirm(role))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: OutlinedButton.icon(
+                                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                                onPressed: () => context.push('/stock/products/${p.id}/count'),
+                                icon: const Icon(Icons.fact_check_outlined, size: 20),
+                                label: const Text('Kiểm kê lại'),
+                              ),
+                            ),
                           if (p.pendingSync && !guest)
                             const Text('Chờ đồng bộ', style: TextStyle(color: AppColors.warningText, fontSize: 12)),
                         ],

@@ -14,6 +14,8 @@ const outboxEntityLabels = {
   'buyer': 'Người mua',
   'supplier': 'Nhà cung cấp',
   'purchase': 'Nhập kho',
+  'stock_count': 'Kiểm kê',
+  'tree_count': 'Số cây',
   'task': 'Việc',
 };
 
@@ -40,6 +42,7 @@ const outboxEntityLabels = {
       'complete' => 'đánh dấu xong',
       'cancel' => 'hủy',
       'confirm' => 'xác nhận',
+      'close' => 'chốt vụ',
       _ => action,
     };
     return (title: '$label: $name', detail: '');
@@ -72,6 +75,12 @@ const outboxEntityLabels = {
       final items = (body['items'] as List?) ?? const [];
       name = '${items.length} mặt hàng';
       parts.add(date(body['purchased_on']));
+    case 'stock_count':
+      name = '${body['name'] ?? ''}';
+      parts.addAll(['đếm được ${formatQty(n(body['counted_quantity']))} ${unitLabel(body['unit_code'] as String?)}', date(body['counted_on'])]);
+    case 'tree_count':
+      name = '${body['tree_count']} cây';
+      parts.addAll([body['reason'] as String?, date(body['effective_date'])]);
     default:
       name = '${body['name'] ?? body['title'] ?? ''}';
       parts.addAll([orchard(body['orchard_id']), date(body['performed_on'] ?? body['started_on'] ?? body['start_date'])]);

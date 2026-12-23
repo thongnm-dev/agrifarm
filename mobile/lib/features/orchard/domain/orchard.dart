@@ -70,6 +70,7 @@ class OrchardBlock {
     this.plantedYear,
     this.treeCount = 0,
     this.bearingCount = 0,
+    this.serverVersion,
   });
 
   final String id;
@@ -81,6 +82,7 @@ class OrchardBlock {
   final int? plantedYear;
   final int treeCount;
   final int bearingCount;
+  final int? serverVersion;
 }
 
 /// Dữ liệu form WF-04 (Thêm/Sửa vườn).
@@ -144,10 +146,11 @@ class OrchardDraft {
   return (lat: lat.toStringAsFixed(6), lon: lon.toStringAsFixed(6));
 }
 
-/// Dữ liệu form WF-20 (thêm khu vực).
+/// Dữ liệu form WF-20 (thêm, sửa khu vực).
 class BlockDraft {
   const BlockDraft({
     required this.name,
+    this.varietyName,
     this.areaHa,
     this.plantedYear,
     this.treeCount,
@@ -155,16 +158,25 @@ class BlockDraft {
   });
 
   final String name;
+
+  /// Tên giống; server tìm giống cùng tên hoặc thêm mới.
+  final String? varietyName;
   final String? areaHa;
   final int? plantedYear;
   final int? treeCount;
   final int? bearingCount;
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'area_ha': areaHa,
-        'planted_year': plantedYear,
+        ...infoJson(),
         'tree_count': treeCount,
         'bearing_count': bearingCount,
+      };
+
+  /// Phần sửa được bằng PUT; số cây đi riêng thành mốc số cây.
+  Map<String, dynamic> infoJson() => {
+        'name': name,
+        'variety_name': varietyName,
+        'area_ha': areaHa,
+        'planted_year': plantedYear,
       };
 }
