@@ -36,7 +36,7 @@ class RuleChip extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
       child: Text('Tự động: ${ruleStateLabel(rule.state).toLowerCase()}',
-          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
+          style: TextStyle(fontSize: AppText.caption, fontWeight: FontWeight.w600, color: color)),
     );
   }
 }
@@ -106,7 +106,7 @@ class ZoneRuleCard extends ConsumerWidget {
           if (state == 'PENDING') ...[
             const SizedBox(height: 8),
             const Text('Luật chỉ chạy khi bộ điều khiển xác nhận đã nhận cấu hình mới.',
-                style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                style: AppText.muted),
           ],
           if (canControl) ...[
             const SizedBox(height: 12),
@@ -373,7 +373,7 @@ class _RuleFormState extends ConsumerState<RuleForm> {
           padding: EdgeInsets.only(top: 8),
           child: Text(
             'Khi vườn chuyển sang giai đoạn không được chọn, tưới tự động tạm dừng và chờ bạn bật lại.',
-            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+            style: AppText.muted,
           ),
         ),
     ]));
@@ -421,7 +421,7 @@ class IrrigationLogScreen extends ConsumerWidget {
                   padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
                   child: Text(
                     '${e.key} · ${formatDuration(e.value.fold(0, (s, r) => s + (r.actualSec ?? 0)))}',
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+                    style: const TextStyle(fontSize: AppText.caption, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
                   ),
                 ),
                 Card(

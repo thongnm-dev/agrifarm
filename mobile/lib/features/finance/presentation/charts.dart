@@ -37,13 +37,14 @@ class HBarChart extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final it in items)
-          Padding(
+          // Đọc liền "tên, số" của mỗi dòng thay vì hai mẩu rời.
+          MergeSemantics(child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(
               children: [
                 SizedBox(
                   width: 96,
-                  child: Text(it.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                  child: Text(it.label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppText.chart)),
                 ),
                 const SizedBox(width: 6),
                 Expanded(
@@ -81,12 +82,12 @@ class HBarChart extends StatelessWidget {
                   child: Text(
                     it.display,
                     textAlign: TextAlign.right,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    style: const TextStyle(fontSize: AppText.chart, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
             ),
-          ),
+          )),
         if (reference != null && referenceLabel != null)
           Padding(
             padding: const EdgeInsets.only(top: 4),
@@ -95,7 +96,7 @@ class HBarChart extends StatelessWidget {
                 Container(width: 2, height: 12, color: AppColors.textPrimary),
                 const SizedBox(width: 6),
                 Expanded(
-                  child: Text(referenceLabel!, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  child: Text(referenceLabel!, style: const TextStyle(fontSize: AppText.chart, color: AppColors.textSecondary)),
                 ),
               ],
             ),
@@ -150,8 +151,10 @@ class _PairedBarsState extends State<PairedBars> {
             children: [
               for (var i = 0; i < pts.length; i++)
                 Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
+                  child: BarGroupSemantics(
+                    label: '${pts[i].label.replaceAll('\n', ' ')}: chi ${widget.format(pts[i].expense)}, '
+                        'thu ${widget.format(pts[i].revenue)}',
+                    selected: _selected == i,
                     onTap: () => setState(() => _selected = _selected == i ? null : i),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.end,
@@ -175,7 +178,7 @@ class _PairedBarsState extends State<PairedBars> {
                               overflow: TextOverflow.ellipsis,
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                fontSize: 12,
+                                fontSize: AppText.chart,
                                 height: 1.2,
                                 fontWeight: _selected == i ? FontWeight.w800 : FontWeight.w400,
                               ),
@@ -219,7 +222,7 @@ class LegendDot extends StatelessWidget {
     children: [
       Container(width: 10, height: 10, color: color),
       const SizedBox(width: 4),
-      Text(label, style: const TextStyle(fontSize: 12)),
+      Text(label, style: const TextStyle(fontSize: AppText.chart)),
     ],
   );
 }
@@ -241,19 +244,19 @@ class StackedShareBars extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         for (final (label, parts) in rows)
-          Padding(
+          Semantics(container: true, label: _describe(label, parts), excludeSemantics: true, child: Padding(
             padding: const EdgeInsets.symmetric(vertical: 3),
             child: Row(
               children: [
                 SizedBox(
                   width: 96,
-                  child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12)),
+                  child: Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppText.chart)),
                 ),
                 const SizedBox(width: 6),
                 Expanded(child: _share(parts)),
               ],
             ),
-          ),
+          )),
         const SizedBox(height: 4),
         Wrap(
           spacing: 16,
@@ -261,6 +264,16 @@ class StackedShareBars extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  /// "Vụ 2026: vật tư 60%, nhân công 30%, khác 10%".
+  String _describe(String label, List<double> parts) {
+    final total = parts.fold<double>(0, (a, b) => a + (b > 0 ? b : 0));
+    final shares = [
+      for (var i = 0; i < parts.length; i++)
+        if (parts[i] > 0) '${partLabels[i]} ${(parts[i] / total * 100).toStringAsFixed(0)}%',
+    ];
+    return '$label: ${shares.isEmpty ? 'chưa có số liệu' : shares.join(', ')}';
   }
 
   Widget _share(List<double> parts) {
@@ -310,6 +323,26 @@ String axisLabel(double v) {
   return n(v);
 }
 
+/// Một nhóm cột chạm được: trình đọc màn hình đọc [label] (tên nhóm và số tiền) thay cho hình vẽ.
+class BarGroupSemantics extends StatelessWidget {
+  const BarGroupSemantics({super.key, required this.label, required this.selected, required this.onTap, required this.child});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    button: true,
+    selected: selected,
+    label: label,
+    onTap: onTap,
+    excludeSemantics: true,
+    child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: child),
+  );
+}
+
 /// Khung biểu đồ cột có trục giá trị bên trái và vạch lưới ngang (0, giữa, đỉnh),
 /// để đọc được độ lớn mà không phải chạm từng cột.
 /// [child] cao đúng [barHeight] + [labelHeight]: phần cột ở trên, nhãn nhóm ở dưới.
@@ -328,7 +361,7 @@ class BarAxisFrame extends StatelessWidget {
   final Widget child;
 
   static const _axisWidth = 44.0;
-  static const _style = TextStyle(fontSize: 12, color: AppColors.textSecondary, height: 1);
+  static const _style = TextStyle(fontSize: AppText.chart, color: AppColors.textSecondary, height: 1);
 
   @override
   Widget build(BuildContext context) {
@@ -340,7 +373,8 @@ class BarAxisFrame extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            SizedBox(
+            // Số trên trục chỉ để ước lượng bằng mắt; trình đọc màn hình đọc số thật của từng cột.
+            ExcludeSemantics(child: SizedBox(
               width: _axisWidth,
               child: Stack(
                 clipBehavior: Clip.none,
@@ -353,7 +387,7 @@ class BarAxisFrame extends StatelessWidget {
                     ),
                 ],
               ),
-            ),
+            )),
             Expanded(
               child: CustomPaint(
                 painter: _GridPainter(barHeight),

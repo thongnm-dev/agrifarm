@@ -120,7 +120,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
       body: ListView(
         padding: pagePadding(context, top: 8),
         children: [
-          Text(p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          Text(p.name, style: const TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w700)),
           const SizedBox(height: 12),
           if (many) ...[
             const _Label('Kho đang đếm'),
@@ -150,7 +150,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
                 Text(
                   current == null ? '…' : '${formatQty(current)} $unit',
                   style: TextStyle(
-                    fontSize: 18,
+                    fontSize: AppText.title,
                     fontWeight: FontWeight.w800,
                     color: (current ?? 0) < 0 ? AppColors.error : AppColors.textPrimary,
                   ),

@@ -17,7 +17,7 @@ List<Map<String, dynamic>> _list(Object? v) => (v as List? ?? const []).cast<Map
 
 double? _num(Object? v) => v == null ? null : money(v);
 
-const _muted = TextStyle(color: AppColors.textSecondary, fontSize: 12);
+const _muted = AppText.muted;
 
 /// Số biểu đồ hiển thị tối đa, để cột không quá hẹp.
 const _chartSeasons = 8;
@@ -178,7 +178,7 @@ class _SeasonCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       _label(s, allOrchards: allOrchards),
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.label),
                     ),
                   ),
                   if (open)
@@ -223,7 +223,7 @@ class _SeasonCard extends StatelessWidget {
                             '${d['name']}: ${up ? '+' : '−'}${compactVnd(money(d['delta_vnd']).abs())} '
                             '(từ ${compactVnd(money(d['previous_vnd']))} lên ${compactVnd(money(d['current_vnd']))})'
                                 .replaceFirst(up ? '' : ' lên ', up ? '' : ' xuống '),
-                            style: TextStyle(fontSize: 13, color: color),
+                            style: TextStyle(fontSize: AppText.caption, color: color),
                           ),
                         ),
                       ]);
@@ -262,7 +262,7 @@ class _Metric extends StatelessWidget {
             Text(
               '${p > 0 ? '+' : ''}${formatNumber(p)}%',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: AppText.caption,
                 color: good == null ? AppColors.textSecondary : (good ? AppColors.successText : AppColors.error),
               ),
             ),

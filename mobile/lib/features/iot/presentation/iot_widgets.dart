@@ -41,7 +41,7 @@ class LevelBadge extends StatelessWidget {
       child: Row(mainAxisSize: MainAxisSize.min, children: [
         Icon(icon, size: 14, color: color),
         const SizedBox(width: 4),
-        Text(text, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w700)),
+        Text(text, style: TextStyle(color: color, fontSize: AppText.caption, fontWeight: FontWeight.w700)),
       ]),
     );
   }
@@ -57,10 +57,17 @@ class OnlineDot extends StatelessWidget {
     return Row(mainAxisSize: MainAxisSize.min, children: [
       Icon(online ? Icons.circle : Icons.cloud_off, size: 10, color: color),
       const SizedBox(width: 4),
-      Text(online ? 'Trực tuyến' : 'Mất kết nối', style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+      Text(online ? 'Trực tuyến' : 'Mất kết nối', style: TextStyle(color: color, fontSize: AppText.caption, fontWeight: FontWeight.w600)),
     ]);
   }
 }
+
+/// "Độ ẩm đất 54%, thấp" cho trình đọc màn hình: màu và cung vẽ không đọc được.
+String _moistureLabel(double? value, SensorLevel level, bool stale, [String? range]) => [
+  value == null ? 'Độ ẩm đất: chưa có số đo' : 'Độ ẩm đất ${formatSensorNumber(value)}%',
+  if (value != null) stale ? 'số đo cũ' : level.label.toLowerCase(),
+  if (range != null) 'ngưỡng $range',
+].join(', ');
 
 /// Vòng độ ẩm đất (đầu trang WF-13 theo layout M2-5).
 class MoistureRing extends StatelessWidget {
@@ -73,7 +80,7 @@ class MoistureRing extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = stale ? AppColors.textSecondary : levelColor(level == SensorLevel.unknown ? SensorLevel.normal : level);
-    return SizedBox(
+    return Semantics(container: true, label: _moistureLabel(value, level, stale), excludeSemantics: true, child: SizedBox(
       width: size,
       height: size,
       child: CustomPaint(
@@ -90,20 +97,20 @@ class MoistureRing extends StatelessWidget {
               maxLines: 1,
               softWrap: false,
               style: TextStyle(
-                fontSize: 28,
+                fontSize: AppText.display,
                 fontWeight: FontWeight.w800,
                 color: stale ? AppColors.textSecondary : AppColors.textPrimary,
               ),
             ),
             // Vòng nhỏ không đủ chỗ cho nhãn (chữ co còn ~6 điểm): nơi dùng tự ghi "Độ ẩm đất" bên cạnh.
             if (size >= 120)
-              const Text('Độ ẩm đất', maxLines: 1, softWrap: false, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              const Text('Độ ẩm đất', maxLines: 1, softWrap: false, style: AppText.muted),
               ]),
             ),
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -149,7 +156,7 @@ class MoistureGauge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final color = stale ? AppColors.textSecondary : levelColor(level == SensorLevel.unknown ? SensorLevel.normal : level);
-    return SizedBox(
+    return Semantics(container: true, label: _moistureLabel(value, level, stale, range), excludeSemantics: true, child: SizedBox(
       width: width,
       height: width * 0.62,
       child: CustomPaint(
@@ -161,18 +168,18 @@ class MoistureGauge extends StatelessWidget {
             Text(
               value == null ? '—' : '${formatSensorNumber(value!)}%',
               style: TextStyle(
-                fontSize: 36,
+                fontSize: AppText.display,
                 fontWeight: FontWeight.w700,
                 height: 1.1,
                 color: stale ? AppColors.textSecondary : AppColors.textPrimary,
               ),
             ),
             Text(range == null ? 'Độ ẩm đất' : 'Độ ẩm đất ($range)',
-                style: const TextStyle(fontSize: 13, color: AppColors.textSecondary)),
+                style: AppText.muted),
           ]))),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -238,12 +245,12 @@ class MetricTile extends StatelessWidget {
           Text(
             value,
             style: TextStyle(
-              fontSize: 16,
+              fontSize: AppText.titleSmall,
               fontWeight: FontWeight.w700,
               color: dim ? AppColors.textSecondary : AppColors.textPrimary,
             ),
           ),
-          Text(label, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+          Text(label, style: AppText.muted),
         ]),
       ]),
     );
@@ -278,7 +285,20 @@ class SensorLineChart extends StatelessWidget {
       );
     }
     final fmt = period == '1d' ? DateFormat('HH:mm') : DateFormat('dd/MM');
-    return SizedBox(
+    var low = points.first, high = points.first;
+    for (final p in points) {
+      if (p.min < low.min) low = p;
+      if (p.max > high.max) high = p;
+    }
+    String at(double v, DateTime t) => '${formatSensorNumber(v)} lúc ${fmt.format(t)}';
+    return Semantics(container: true, image: true, label: [
+      'Biểu đồ số đo từ ${fmt.format(points.first.t)} đến ${fmt.format(points.last.t)}',
+      'mới nhất ${formatSensorNumber(points.last.avg)}',
+      'thấp nhất ${at(low.min, low.t)}',
+      'cao nhất ${at(high.max, high.t)}',
+      if (thresholdLow != null) 'ngưỡng thấp ${formatSensorNumber(thresholdLow!)}',
+      if (thresholdHigh != null) 'ngưỡng cao ${formatSensorNumber(thresholdHigh!)}',
+    ].join(', '), child: SizedBox(
       height: height,
       child: CustomPaint(
         size: Size.infinite,
@@ -289,7 +309,7 @@ class SensorLineChart extends StatelessWidget {
           label: (t) => fmt.format(t),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -327,7 +347,7 @@ class _LinePainter extends CustomPainter {
 
     final text = TextPainter(textDirection: TextDirection.ltr);
     void drawText(String s, Offset o, {bool right = false}) {
-      text.text = TextSpan(text: s, style: const TextStyle(fontFamily: appFontFamily, fontSize: 12, color: AppColors.textSecondary));
+      text.text = TextSpan(text: s, style: const TextStyle(fontFamily: appFontFamily, fontSize: AppText.chart, color: AppColors.textSecondary));
       text.layout();
       text.paint(canvas, right ? o - Offset(text.width, text.height / 2) : o);
     }
@@ -378,7 +398,7 @@ class _LinePainter extends CustomPainter {
     }
 
     drawText(label(points.first.t), Offset(left, size.height - bottom + 4));
-    text.text = TextSpan(text: label(points.last.t), style: const TextStyle(fontFamily: appFontFamily, fontSize: 12, color: AppColors.textSecondary));
+    text.text = TextSpan(text: label(points.last.t), style: const TextStyle(fontFamily: appFontFamily, fontSize: AppText.chart, color: AppColors.textSecondary));
     text.layout();
     text.paint(canvas, Offset(size.width - text.width, size.height - bottom + 4));
   }
@@ -421,7 +441,7 @@ class SensorTile extends StatelessWidget {
         s.valueLabel,
         style: TextStyle(
           fontWeight: FontWeight.w800,
-          fontSize: 16,
+          fontSize: AppText.titleSmall,
           color: s.stale ? AppColors.textSecondary : AppColors.textPrimary,
         ),
       ),

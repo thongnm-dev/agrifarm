@@ -11,7 +11,7 @@ import '../domain/task.dart';
 import 'task_providers.dart';
 import '../../../core/widgets/app_tile.dart';
 
-const _muted = TextStyle(fontSize: 12, color: AppColors.textSecondary);
+const _muted = AppText.muted;
 
 Color dueColor(FarmTask t) {
   if (!t.isOpen) return AppColors.textSecondary;
@@ -163,7 +163,7 @@ class TaskTile extends ConsumerWidget {
     final t = task;
     final showRecord = t.isDue() && canAct(ref, t);
     final dueText = Text(dueLabel(t),
-        style: TextStyle(color: dueColor(t), fontWeight: FontWeight.w600, fontSize: 13), maxLines: 2);
+        style: TextStyle(color: dueColor(t), fontWeight: FontWeight.w600, fontSize: AppText.caption), maxLines: 2);
     final titleText = Text(t.title,
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
@@ -195,7 +195,7 @@ class TaskTile extends ConsumerWidget {
               titleText,
             ])
           : titleText,
-      subtitle: Text(taskSubtitle(t), maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(taskSubtitle(t), maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: showRecord
           ? OutlinedButton(
               style: OutlinedButton.styleFrom(minimumSize: const Size(80, 36)),

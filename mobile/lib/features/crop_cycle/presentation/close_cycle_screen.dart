@@ -74,7 +74,7 @@ class _CloseCycleScreenState extends ConsumerState<CloseCycleScreen> {
       body: ListView(
         padding: pagePadding(context, top: 8),
         children: [
-          Text(cycle.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+          Text(cycle.name, style: const TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w700)),
           Text(
             [?orchard?.name, 'từ ${formatDate(cycle.startDate)}'].join(' · '),
             style: const TextStyle(color: AppColors.textSecondary),
@@ -178,7 +178,7 @@ class _SeasonFigures extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Row(children: [
               Expanded(child: Text(label, style: const TextStyle(color: AppColors.textSecondary))),
-              Text(value, style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: color)),
+              Text(value, style: TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.titleSmall, color: color)),
             ]),
           ),
       ]),

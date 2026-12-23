@@ -13,7 +13,7 @@ import '../domain/weather.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/collapsible_rows.dart';
 
-const _muted = TextStyle(fontSize: 12, color: AppColors.textSecondary);
+const _muted = AppText.muted;
 
 /// Khối thời tiết trên Tổng quan khi xem tất cả vườn: một dòng cho mỗi vườn có tọa độ.
 /// Ẩn khi backend chưa nối nhà cung cấp thời tiết, hoặc khi mất mạng mà chưa từng tải.
@@ -137,7 +137,7 @@ class OrchardWeatherCard extends ConsumerWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(
                       now == null ? 'Thời tiết' : '${formatTemp(now.tempC)}C · ${weatherCodeInfo(now.code).label}',
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontSize: AppText.title, fontWeight: FontWeight.w700),
                     ),
                     Text(
                       [
@@ -209,7 +209,7 @@ class _CompactWeatherRow extends StatelessWidget {
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
                 Text(i.orchardName, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w600)),
                 if (advisory != null)
-                  Text(advisory, style: const TextStyle(color: AppColors.warningText, fontWeight: FontWeight.w600, fontSize: 13))
+                  Text(advisory, style: const TextStyle(color: AppColors.warningText, fontWeight: FontWeight.w600, fontSize: AppText.caption))
                 else if (i.unavailable || cur == null)
                   const Text('Chưa lấy được dự báo', style: _muted),
               ]),
@@ -221,7 +221,7 @@ class _CompactWeatherRow extends StatelessWidget {
             ],
             if (cur != null) ...[
               const SizedBox(width: 12),
-              Text(formatTemp(cur.tempC), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              Text(formatTemp(cur.tempC), style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
             ],
           ]),
         ),

@@ -109,7 +109,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     return [
       SoftCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          const Text('Khi xóa tài khoản', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+          const Text('Khi xóa tài khoản', style: TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
           const _Point(Icons.person_off_outlined, 'Tên, số điện thoại và mật khẩu của bạn bị xóa.'),
           if (owned.isNotEmpty)
             _Point(
@@ -144,7 +144,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
     }
 
     return [
-      const Text('Cần làm trước khi xóa tài khoản', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+      const Text('Cần làm trước khi xóa tài khoản', style: TextStyle(fontSize: AppText.title, fontWeight: FontWeight.w700)),
       const SizedBox(height: 4),
       const Text(
         'Bạn là chủ trang trại, xóa tài khoản sẽ xóa luôn trang trại.',
@@ -155,7 +155,7 @@ class _DeleteAccountScreenState extends ConsumerState<DeleteAccountScreen> {
         if (f.isOwner && (f.otherMembers > 0 || f.autoRules > 0))
           SoftCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(f.name, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              Text(f.name, style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
               if (f.otherMembers > 0) ...[
                 _Point(Icons.group_outlined, 'Còn ${f.otherMembers} người khác đang dùng. Hãy xóa họ khỏi trang trại.'),
                 if (f.id == current)

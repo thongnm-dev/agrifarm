@@ -186,7 +186,7 @@ class _StartZoneDialogState extends State<StartZoneDialog> {
         Text(
           'Bộ điều khiển tự tắt sau $_minutes phút, kể cả khi mất mạng. '
           'Hôm nay còn ${formatDuration(z.remainingTodaySec)} cho vùng này.',
-          style: const TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          style: AppText.muted,
         ),
       ]),
       actions: [
@@ -213,7 +213,7 @@ class ZoneStatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
-      child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color)),
+      child: Text(text, style: TextStyle(fontSize: AppText.caption, fontWeight: FontWeight.w600, color: color)),
     );
   }
 }
@@ -255,7 +255,7 @@ class ZoneTile extends ConsumerWidget {
               const SizedBox(height: 2),
               Text(
                 [z.location, ?moisture, z.usedTodaySec == 0 ? 'Hôm nay chưa tưới' : 'Hôm nay ${formatDuration(z.usedTodaySec)}'].join(' · '),
-                style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                style: AppText.muted,
               ),
               const SizedBox(height: 4),
               Wrap(spacing: 6, runSpacing: 4, children: [
@@ -315,7 +315,7 @@ class PanelWarnings extends StatelessWidget {
 
   Widget _warning(IconData icon, Color color, String text) => Card(
     color: color.withValues(alpha: 0.10),
-    child: ListTile(leading: Icon(icon, color: color), title: Text(text, style: const TextStyle(fontSize: 14))),
+    child: ListTile(leading: Icon(icon, color: color), title: Text(text, style: const TextStyle(fontSize: AppText.body))),
   );
 }
 
@@ -368,7 +368,7 @@ class IrrigationSection extends ConsumerWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
           child: Text('Mất mạng: trạng thái lúc $updated, không bật/tắt được.',
-              style: const TextStyle(fontSize: 12, color: AppColors.warningText)),
+              style: const TextStyle(fontSize: AppText.caption, color: AppColors.warningText)),
         ),
       PanelWarnings(devices: controllers),
       for (final z in zones.where((z) => z.rule?.paused ?? false))
@@ -399,7 +399,7 @@ class IrrigationSection extends ConsumerWidget {
         const Padding(
           padding: EdgeInsets.fromLTRB(4, 4, 4, 0),
           child: Text('Bạn chưa được cấp quyền điều khiển tưới. Chủ trang trại cấp trong mục Thành viên.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              style: AppText.muted),
         ),
     ]);
   }

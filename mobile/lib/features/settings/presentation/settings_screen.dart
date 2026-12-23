@@ -122,7 +122,7 @@ class SettingsScreen extends ConsumerWidget {
                   SizedBox(width: 14),
                   Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Đang dùng không đăng nhập', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      Text('Đang dùng không đăng nhập', style: TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
                       SizedBox(height: 2),
                       Text(
                         'Dữ liệu chỉ lưu trên máy này. Đăng ký để không mất khi đổi máy; mọi thứ đã ghi được giữ nguyên.',
@@ -147,13 +147,13 @@ class SettingsScreen extends ConsumerWidget {
                 backgroundColor: AppColors.greenSoft,
                 child: Text(
                   nameInitial(user?.fullName),
-                  style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700, color: AppColors.primary),
+                  style: const TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w700, color: AppColors.primary),
                 ),
               ),
               const SizedBox(width: 14),
               Expanded(
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(user?.fullName ?? '', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  Text(user?.fullName ?? '', style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
                   Row(children: [
                     const Icon(Icons.phone_outlined, size: 15, color: AppColors.textSecondary),
                     const SizedBox(width: 4),
@@ -323,7 +323,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-    child: Text(text, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+    child: Text(text, style: const TextStyle(fontSize: AppText.caption, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
   );
 }
 

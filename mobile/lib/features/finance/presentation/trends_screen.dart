@@ -13,7 +13,7 @@ import '../../../core/widgets/page_width.dart';
 
 List<Map<String, dynamic>> _list(Object? v) => (v as List? ?? const []).cast<Map<String, dynamic>>();
 
-const _muted = TextStyle(color: AppColors.textSecondary, fontSize: 12);
+const _muted = AppText.muted;
 
 String _monthLabel(String m) => '${m.substring(5)}/${m.substring(0, 4)}';
 
@@ -169,11 +169,11 @@ class _YoyTile extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: _muted),
-          Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+          Text(value, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.titleSmall)),
           Text(
             p == null ? '—' : '${p > 0 ? '+' : ''}${formatNumber(p)}%',
             style: TextStyle(
-              fontSize: 12,
+              fontSize: AppText.caption,
               color: good == null ? AppColors.textSecondary : (good ? AppColors.successText : AppColors.error),
             ),
           ),

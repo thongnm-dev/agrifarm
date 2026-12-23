@@ -97,7 +97,7 @@ class _SummaryTab extends ConsumerWidget {
                         fit: BoxFit.scaleDown,
                         child: Text(
                           formatVnd(money(s['outstanding_vnd'])),
-                          style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+                          style: const TextStyle(fontSize: AppText.display, fontWeight: FontWeight.w800),
                         ),
                       ),
                       if (overdue > 0)
@@ -159,9 +159,9 @@ class PartyBalanceTile extends StatelessWidget {
         Row(children: [
           Text(
             formatVnd(money(party['outstanding_vnd'])),
-            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: overdue ? AppColors.error : AppColors.textPrimary),
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.body, color: overdue ? AppColors.error : AppColors.textPrimary),
           ),
-          if (overdue) const Text('  · Quá hạn', style: TextStyle(color: AppColors.error, fontSize: 12)),
+          if (overdue) const Text('  · Quá hạn', style: TextStyle(color: AppColors.error, fontSize: AppText.caption)),
         ]),
       ]),
       onTap: () => context.push('/ledgers/$side/$id'),
@@ -195,7 +195,7 @@ class PartyLedgerScreen extends ConsumerWidget {
           return ListView(
             padding: pagePadding(context, top: 8, bottom: 32),
             children: [
-              Text(party['party_name'] as String? ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              Text(party['party_name'] as String? ?? '', style: const TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w800)),
               if (party['phone'] != null) Text(party['phone'] as String),
               const SizedBox(height: 12),
               // Wrap: chữ lớn thì số tiền xuống dòng dưới, không ép nhãn thành một cột chữ cái.
@@ -207,7 +207,7 @@ class PartyLedgerScreen extends ConsumerWidget {
                   spacing: 12,
                   children: [
                     Text(receivable ? 'Còn phải thu' : 'Còn phải trả'),
-                    Text(formatVnd(outstanding), style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                    Text(formatVnd(outstanding), style: const TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w800)),
                   ],
                 ),
               ),
@@ -269,7 +269,7 @@ class _DocumentTile extends StatelessWidget {
         Text(
           outstanding > 0 ? 'Còn ${formatVnd(outstanding)}${overdue ? ' · Quá hạn' : ''}' : 'Đã đủ',
           style: TextStyle(
-            fontSize: 15,
+            fontSize: AppText.body,
             fontWeight: FontWeight.w700,
             color: overdue ? AppColors.error : (outstanding > 0 ? AppColors.textPrimary : AppColors.primary),
           ),
@@ -333,7 +333,7 @@ Future<void> recordPayment(
             const SizedBox(height: 8),
             Text(
               receivable ? 'Tiền thu được trừ vào phiếu bán cũ nhất trước.' : 'Tiền trả được trừ vào phiếu đến hạn sớm nhất trước.',
-              style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: AppText.muted,
             ),
           ],
         ),

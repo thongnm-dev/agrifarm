@@ -208,7 +208,7 @@ class _TaskFormScreenState extends ConsumerState<TaskFormScreen> {
               ),
           ]),
           const Text('Chọn loại để bấm "Ghi nhận" mở đúng form nhật ký. Bỏ chọn nếu là việc khác.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              style: AppText.muted),
           const SizedBox(height: 12),
           TextFormField(
             controller: _title,

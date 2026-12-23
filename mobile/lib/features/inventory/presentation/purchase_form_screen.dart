@@ -429,7 +429,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
               const Expanded(
                 child: Text('Tổng tiền hàng', style: TextStyle(fontWeight: FontWeight.w600)),
               ),
-              Text(formatVnd(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              Text(formatVnd(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.title)),
             ],
           ),
           const SizedBox(height: 4),
@@ -437,7 +437,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
             _opening
                 ? 'Ghi số thuốc, phân đang có sẵn trong kho. Không tính là khoản chi.'
                 : 'Tiền mua vật tư được ghi riêng, chỉ tính vào chi phí khi vật tư được dùng.',
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            style: AppText.muted,
           ),
         ],
       ),

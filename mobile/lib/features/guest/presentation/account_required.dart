@@ -74,7 +74,7 @@ class AccountRequiredView extends StatelessWidget {
         Text(
           feature == null ? 'Dữ liệu chỉ lưu trên máy này' : 'Tính năng này cần tài khoản',
           textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: AppText.title, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
         Text(

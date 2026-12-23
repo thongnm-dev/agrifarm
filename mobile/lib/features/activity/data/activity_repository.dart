@@ -167,7 +167,7 @@ class ActivityRepository {
           .map((rows) => [for (final r in rows) r.summary]);
 
   /// Bản gần nhất cùng loại để "Lặp lại lần trước"; null nếu chưa ghi lần nào.
-  /// Bản về máy qua đồng bộ không kèm nội dung chi tiết nên phải hỏi server: lúc đó ném [ApiException]
+  /// Bản đồng bộ về từ phiên bản app cũ không kèm nội dung chi tiết nên phải hỏi server: lúc đó ném [ApiException]
   /// khi không có mạng, để người dùng không bị báo nhầm là chưa từng ghi.
   Future<Map<String, dynamic>?> lastPayload(String farmId, String typeCode) async {
     final row =
@@ -214,7 +214,9 @@ class ActivityRepository {
             ]),
             summary: Value(summary.isEmpty ? (a['notes'] as String? ?? '') : summary),
             totalCost: Value(a['total_cost_vnd'] as String?),
-            payload: Value(local?.payload ?? '{}'),
+            // Bản máy chủ dùng cùng tên trường với body của form: giữ body cũ trên máy thì lần sửa sau mở ra
+            // nội dung cũ khi máy khác đã sửa.
+            payload: Value(jsonEncode(a)),
             serverVersion: Value((a['version'] as num?)?.toInt()),
             syncState: Value(SyncState.synced.code),
           ),

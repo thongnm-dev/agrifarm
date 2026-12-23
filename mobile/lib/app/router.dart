@@ -49,6 +49,7 @@ import '../features/sales/presentation/sale_detail_screen.dart';
 import '../features/sales/presentation/sale_form_screen.dart';
 import '../features/settings/presentation/diary_export_screen.dart';
 import '../features/settings/presentation/settings_screen.dart';
+import '../features/sync/presentation/conflict_screen.dart';
 import '../features/sync/presentation/sync_status_screen.dart';
 import '../features/weather/presentation/weather_screen.dart';
 import '../features/notifications/notifications_screen.dart';
@@ -103,6 +104,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingScreen()),
       GoRoute(path: '/account', builder: (_, s) => AccountScreen(feature: s.uri.queryParameters['feature'])),
       GoRoute(path: '/sync', builder: (_, _) => const SyncStatusScreen()),
+      GoRoute(
+        path: '/sync/conflict/:seq',
+        builder: (_, s) => ConflictScreen(seq: int.parse(s.pathParameters['seq']!)),
+      ),
       GoRoute(path: '/settings/members', builder: (_, _) => const MembersScreen()),
       GoRoute(path: '/settings/allocation', builder: (_, _) => const AllocationScreen()),
       GoRoute(

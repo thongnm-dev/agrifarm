@@ -156,7 +156,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     const Text(
                       'Không cần mạng. Dữ liệu chỉ lưu trên máy này, sau này đăng ký vẫn giữ được.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                      style: AppText.muted,
                     ),
                   ],
                 ],

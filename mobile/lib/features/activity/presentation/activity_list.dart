@@ -153,7 +153,7 @@ class _TimelineRow extends ConsumerWidget {
               padding: const EdgeInsets.only(top: 12, bottom: 14),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
-                  Expanded(child: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                  Expanded(child: Text(title, style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700))),
                   if (isDraft) const _Badge('Nháp', AppColors.warningText),
                   if (syncState != SyncState.synced && !ref.watch(isGuestProvider))
                     _Badge(
@@ -164,16 +164,16 @@ class _TimelineRow extends ConsumerWidget {
                 const SizedBox(height: 2),
                 Text(
                   place,
-                  style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                  style: AppText.muted,
                 ),
                 if (summary.isNotEmpty)
-                  Text(summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14)),
+                  Text(summary, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: AppText.body)),
                 if (amount != null)
                   Align(
                     alignment: Alignment.centerRight,
                     child: Text(
                       amount!,
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700),
                     ),
                   ),
               ]),
@@ -275,7 +275,7 @@ class _Badge extends StatelessWidget {
     decoration: BoxDecoration(color: color.withValues(alpha: 0.12), borderRadius: BorderRadius.circular(12)),
     child: Text(
       text,
-      style: TextStyle(fontSize: 12, color: color, fontWeight: FontWeight.w700),
+      style: TextStyle(fontSize: AppText.caption, color: color, fontWeight: FontWeight.w700),
     ),
   );
 }

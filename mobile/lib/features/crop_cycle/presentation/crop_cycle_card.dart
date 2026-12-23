@@ -36,7 +36,7 @@ class CropCycleCard extends ConsumerWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                const Text('Vườn đang chuẩn bị vào vụ', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                const Text('Vườn đang chuẩn bị vào vụ', style: TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
                 Text(
                   last == null ? 'Chưa có mùa vụ đang mở' : '${last.name} đã chốt ngày ${formatDate(last.endDate ?? last.startDate)}',
                   style: const TextStyle(color: AppColors.textSecondary),
@@ -60,7 +60,7 @@ class CropCycleCard extends ConsumerWidget {
           Row(
             children: [
               const Expanded(
-                child: Text('Chu kỳ canh tác hiện tại', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                child: Text('Chu kỳ canh tác hiện tại', style: TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
               ),
               Text(open.name, style: const TextStyle(color: AppColors.textSecondary)),
               if (canClose && !lastStage)
@@ -95,7 +95,7 @@ class CropCycleCard extends ConsumerWidget {
               'Từ ${formatDate(open.startDate)}',
               if (open.currentStageExpectedEnd != null) 'giai đoạn dự kiến xong ${formatDate(open.currentStageExpectedEnd!)}',
             ].join(' · '),
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            style: AppText.muted,
           ),
           // Hai thao tác chung một hàng (xuống dòng khi chữ lớn), không để khoảng trống cao giữa thẻ.
           SizedBox(
@@ -174,7 +174,7 @@ class StageTimeline extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  fontSize: 12,
+                  fontSize: AppText.chart,
                   height: 1.2,
                   fontWeight: start + k == cur ? FontWeight.w700 : FontWeight.w400,
                   color: start + k <= cur ? AppColors.textPrimary : AppColors.textSecondary,

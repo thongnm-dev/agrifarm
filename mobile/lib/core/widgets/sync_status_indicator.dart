@@ -81,7 +81,7 @@ class SyncStatusIndicator extends ConsumerWidget {
               const SizedBox(width: 4),
               Text(compact ? '$count' : label,
                   style: TextStyle(
-                      fontSize: 12, fontWeight: FontWeight.w600, color: color)),
+                      fontSize: AppText.chart, fontWeight: FontWeight.w600, color: color)),
             ],
           ]),
         ),

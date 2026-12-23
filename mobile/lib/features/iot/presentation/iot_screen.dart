@@ -135,11 +135,11 @@ class _Monitor extends ConsumerWidget {
                 spacing: 12,
                 children: [
               Text(summary?.orchardName ?? 'Chưa gán vườn',
-                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                  style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
               Text('${ov.devicesOnline} trực tuyến · ${ov.devicesOffline} mất kết nối',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                  style: AppText.muted),
             ])),
-            Text('Cập nhật: $updated', style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            Text('Cập nhật: $updated', style: AppText.muted),
             const SizedBox(height: 12),
             Center(
               child: MoistureGauge(
@@ -155,7 +155,7 @@ class _Monitor extends ConsumerWidget {
               Center(
                 child: Text(
                   soil.every((s) => s.uncalibrated) ? 'Cảm biến độ ẩm chưa hiệu chuẩn' : 'Chưa có số đo mới',
-                  style: const TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  style: AppText.muted,
                 ),
               ),
           ]),
@@ -178,8 +178,8 @@ class _Monitor extends ConsumerWidget {
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Icon(m.$1, color: m.$4, size: 22),
                     const SizedBox(height: 4),
-                    Text(m.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                    FittedBox(child: Text(m.$3, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700))),
+                    Text(m.$2, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppText.muted),
+                    FittedBox(child: Text(m.$3, style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700))),
                   ]),
                 ),
               ),
@@ -320,7 +320,7 @@ class ConnectDeviceView extends StatelessWidget {
                   CircleAvatar(
                     radius: 12,
                     backgroundColor: AppColors.primary,
-                    child: Text('${i + 1}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                    child: Text('${i + 1}', style: const TextStyle(color: Colors.white, fontSize: AppText.chart)),
                   ),
                   const SizedBox(width: 10),
                   Expanded(child: Text(steps[i])),

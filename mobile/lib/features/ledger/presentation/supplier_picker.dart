@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../shared_providers.dart';
 import '../../../core/widgets/app_tile.dart';
@@ -26,7 +27,7 @@ Future<Map<String, dynamic>?> pickSupplier(BuildContext context, WidgetRef ref) 
         shrinkWrap: true,
         padding: const EdgeInsets.all(16),
         children: [
-          const Text('Nhà cung cấp', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+          const Text('Nhà cung cấp', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.title)),
           for (final s in list)
             AppTile(
               leading: const Icon(Icons.store_outlined),

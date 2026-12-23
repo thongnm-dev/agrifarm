@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../features/activity/data/activity_repository.dart';
 import '../../features/catalog/data/catalog_repository.dart';
@@ -119,6 +120,7 @@ class SyncService {
             final state = r['status'] == 'conflict' ? SyncState.conflict : SyncState.failed;
             final p = payloads[op.seq]!;
             if (r['row'] != null) p['server_row'] = r['row'];
+            p['error_code'] = errorCode(r['error']);
             await _db.transaction(() async {
               await _setEntityState(op.entityType, op.entityId, state);
               await (_db.update(_db.syncOutbox)..where((t) => t.seq.equals(op.seq))).write(
@@ -150,15 +152,60 @@ class SyncService {
     return 'Máy chủ từ chối thao tác';
   }
 
+  static String? errorCode(Object? error) {
+    if (error is! Map) return null;
+    final e = error['error'] is Map ? error['error'] as Map : error;
+    return e['code'] as String?;
+  }
+
   Future<void> _markOp(SyncOutboxData op, String state) => (_db.update(
     _db.syncOutbox,
   )..where((t) => t.seq.equals(op.seq))).write(SyncOutboxCompanion(state: Value(state), lastError: const Value(null)));
 
-  /// Thử lại thao tác bị lỗi hoặc xung đột (sau khi người dùng xem ở WF-18).
-  Future<void> retry(int seq) async {
+  /// Thử lại thao tác bị lỗi hoặc xung đột (sau khi người dùng xem ở WF-18). Phải đổi op_id: máy chủ nhớ
+  /// kết quả theo op_id nên gửi lại mã cũ luôn nhận lại đúng lỗi cũ. Thao tác chưa được ghi nên không bị trùng.
+  Future<void> retry(int seq) => _requeue(seq);
+
+  /// Giữ bản trên máy: gửi lại với version hiện tại của máy chủ, ghi đè bản kia.
+  Future<void> keepMine(int seq) => _requeue(seq, overwrite: true);
+
+  Future<void> _requeue(int seq, {bool overwrite = false}) => _db.transaction(() async {
+    final op = await (_db.select(_db.syncOutbox)..where((t) => t.seq.equals(seq))).getSingleOrNull();
+    if (op == null) return;
+    final p = jsonDecode(op.payload) as Map<String, dynamic>;
+    final version = ((p['server_row'] as Map?)?['version'] as num?)?.toInt();
+    if (overwrite && version != null) p['base_version'] = version;
+    p
+      ..remove('server_row')
+      ..remove('error_code');
+    await _setEntityState(op.entityType, op.entityId, SyncState.pending);
     await (_db.update(_db.syncOutbox)..where((t) => t.seq.equals(seq))).write(
-      SyncOutboxCompanion(state: Value(SyncState.pending.code), lastError: const Value(null)),
+      SyncOutboxCompanion(
+        state: Value(SyncState.pending.code),
+        lastError: const Value(null),
+        idempotencyKey: Value(const Uuid().v4()),
+        payload: Value(jsonEncode(p)),
+      ),
     );
+  });
+
+  /// Tải lại bản hiện tại trên máy chủ trước khi so sánh: từ lúc xung đột, máy khác có thể đã sửa tiếp,
+  /// mà lượt kéo về bỏ qua bản ghi đang xung đột. Mất mạng thì dùng bản đã nhận lúc xung đột.
+  Future<void> refreshConflict(int seq) async {
+    final op = await (_db.select(_db.syncOutbox)..where((t) => t.seq.equals(seq))).getSingleOrNull();
+    if (op == null || op.state != SyncState.conflict.code) return;
+    final p = jsonDecode(op.payload) as Map<String, dynamic>;
+    if (p['server_row'] == null) return;
+    final Map<String, dynamic> row;
+    try {
+      row = await _api.get(p['path'] as String);
+    } on ApiException {
+      return;
+    }
+    if (row['id'] != op.entityId) return;
+    p['server_row'] = row;
+    await (_db.update(_db.syncOutbox)..where((t) => t.seq.equals(seq) & t.state.equals(SyncState.conflict.code)))
+        .write(SyncOutboxCompanion(payload: Value(jsonEncode(p))));
   }
 
   /// Bỏ thay đổi trên máy, giữ bản trên server (giải quyết xung đột ở WF-18).

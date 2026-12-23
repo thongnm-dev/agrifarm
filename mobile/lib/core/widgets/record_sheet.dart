@@ -38,7 +38,7 @@ Future<void> showRecordSheet(
             Row(
               children: [
                 Expanded(
-                  child: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                  child: Text(title, style: const TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w700)),
                 ),
                 StatusBadge(status: status),
               ],
@@ -189,7 +189,7 @@ class StatusBadge extends StatelessWidget {
       decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(8)),
       child: Text(
         label,
-        style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 12),
+        style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: AppText.caption),
       ),
     );
   }

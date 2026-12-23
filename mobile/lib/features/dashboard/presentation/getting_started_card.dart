@@ -136,7 +136,7 @@ class GettingStartedCard extends ConsumerWidget {
                           ),
                         ),
                         if (!s.done)
-                          Text(s.hint, style: const TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                          Text(s.hint, style: AppText.muted),
                       ]),
                     ),
                     if (!s.done) const Icon(Icons.chevron_right, color: AppColors.textSecondary),

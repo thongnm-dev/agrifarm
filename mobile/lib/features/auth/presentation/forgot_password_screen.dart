@@ -126,7 +126,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
                 keyboardType: TextInputType.number,
                 autofillHints: const [AutofillHints.oneTimeCode],
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(6)],
-                style: const TextStyle(fontSize: 20, letterSpacing: 6, fontWeight: FontWeight.w600),
+                style: const TextStyle(fontSize: AppText.headline, letterSpacing: 6, fontWeight: FontWeight.w600),
                 decoration: const InputDecoration(labelText: 'Mã 6 số'),
                 validator: (v) => (v ?? '').length != 6 ? 'Vui lòng nhập đủ 6 số' : null,
               ),

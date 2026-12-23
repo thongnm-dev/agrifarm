@@ -42,7 +42,7 @@ class OrchardCard extends StatelessWidget {
           const SizedBox(width: 12),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(o.name, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+              Text(o.name, style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
               const SizedBox(height: 2),
               Text(
                 [
@@ -57,12 +57,12 @@ class OrchardCard extends StatelessWidget {
               if (profit != null) ...[
                 const SizedBox(height: 4),
                 Text.rich(TextSpan(children: [
-                  const TextSpan(text: 'Lợi nhuận vụ: ', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+                  const TextSpan(text: 'Lợi nhuận vụ: ', style: AppText.muted),
                   TextSpan(
                     text: formatVnd(profit!),
                     style: TextStyle(
                       fontWeight: FontWeight.w700,
-                      fontSize: 13,
+                      fontSize: AppText.caption,
                       color: profit! < 0 ? AppColors.error : AppColors.textPrimary,
                     ),
                   ),
@@ -113,7 +113,7 @@ class PendingSyncLabel extends ConsumerWidget {
     return Row(children: [
       Icon(icon, size: 14, color: color),
       const SizedBox(width: 4),
-      Text(text, style: TextStyle(fontSize: 12, color: color)),
+      Text(text, style: TextStyle(fontSize: AppText.caption, color: color)),
     ]);
   }
 }

@@ -138,7 +138,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                     padding: const EdgeInsets.all(16),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       const Text('Tiền hàng đang có trong kho', style: TextStyle(color: AppColors.textSecondary)),
-                      Text(formatVnd(value), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 22)),
+                      Text(formatVnd(value), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.headline)),
                     ]),
                   ),
                 ),
@@ -188,7 +188,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                               ),
                             ),
                           if (p.pendingSync && !guest)
-                            const Text('Chờ đồng bộ', style: TextStyle(color: AppColors.warningText, fontSize: 12)),
+                            const Text('Chờ đồng bộ', style: TextStyle(color: AppColors.warningText, fontSize: AppText.caption)),
                         ],
                       ),
                   ),
@@ -217,7 +217,7 @@ class _WarehouseStock extends ConsumerWidget {
                 title: const Text('Giá trị tồn của kho'),
                 trailing: Text(
                   formatVnd(money(st['total_value'])),
-                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.title),
                 ),
               ),
             ),

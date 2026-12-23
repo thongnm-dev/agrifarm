@@ -163,7 +163,7 @@ class _QuickAction extends StatelessWidget {
             child: Row(children: [
               Icon(icon, color: AppColors.primary),
               const SizedBox(width: 10),
-              Expanded(child: Text(label, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600))),
+              Expanded(child: Text(label, style: const TextStyle(fontSize: AppText.label, fontWeight: FontWeight.w600))),
             ]),
           ),
         ),

@@ -117,7 +117,7 @@ void showSnack(BuildContext context, String message, {bool success = false}) {
               content: Row(children: [
                 const Icon(Icons.check_circle, color: Colors.white),
                 const SizedBox(width: 12),
-                Expanded(child: Text(message, style: const TextStyle(fontSize: 16, color: Colors.white))),
+                Expanded(child: Text(message, style: const TextStyle(fontSize: AppText.titleSmall, color: Colors.white))),
               ]),
             )
           : SnackBar(content: Text(message)),

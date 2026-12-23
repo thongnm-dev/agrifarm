@@ -313,12 +313,12 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
           Row(
             children: [
               const Expanded(child: Text('Tổng tiền dự kiến', style: TextStyle(fontWeight: FontWeight.w600))),
-              Text(formatVnd(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+              Text(formatVnd(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.title)),
             ],
           ),
           const Text(
             'Đơn đặt chưa ghi kho hay tiền. Khi nhận hàng, app tạo phiếu nhập kho tương ứng.',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            style: AppText.muted,
           ),
         ],
       ),
@@ -365,7 +365,7 @@ class PurchaseOrderDetailScreen extends ConsumerWidget {
           return ListView(
             padding: pagePadding(context, top: 8, bottom: 32),
             children: [
-              Text(o['supplier_name'] as String? ?? '', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+              Text(o['supplier_name'] as String? ?? '', style: const TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w800)),
               Text(
                 [
                   'Đặt ${formatDate(o['ordered_on'] as String)}',
@@ -397,7 +397,7 @@ class PurchaseOrderDetailScreen extends ConsumerWidget {
               Row(
                 children: [
                   const Expanded(child: Text('Tổng', style: TextStyle(fontWeight: FontWeight.w800))),
-                  Text(formatVnd(money(o['total_vnd'])), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18)),
+                  Text(formatVnd(money(o['total_vnd'])), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.title)),
                 ],
               ),
               const SizedBox(height: 16),
