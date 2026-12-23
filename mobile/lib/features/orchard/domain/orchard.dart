@@ -146,7 +146,19 @@ class OrchardDraft {
   return (lat: lat.toStringAsFixed(6), lon: lon.toStringAsFixed(6));
 }
 
-/// Dữ liệu form WF-20 (thêm, sửa khu vực).
+/// Giống và số cây nhập ngay trên form vườn.
+class TreeInfo {
+  const TreeInfo({this.varietyName, this.plantedYear, this.treeCount, this.bearingCount});
+
+  final String? varietyName;
+  final int? plantedYear;
+  final int? treeCount;
+  final int? bearingCount;
+
+  bool get isEmpty => varietyName == null && plantedYear == null && treeCount == null && bearingCount == null;
+}
+
+/// Dữ liệu một khu vực. Mỗi vườn có một khu ngầm giữ giống và số cây; app không cho chia thêm khu.
 class BlockDraft {
   const BlockDraft({
     required this.name,

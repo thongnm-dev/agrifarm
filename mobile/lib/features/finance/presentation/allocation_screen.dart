@@ -19,7 +19,7 @@ final allocationProvider = FutureProvider.autoDispose<Map<String, dynamic>>((ref
 
 const allocationMethods = {
   'AREA': ('Theo diện tích', 'Vườn rộng hơn chịu phần lớn hơn. Mặc định.'),
-  'TREES': ('Theo số cây', 'Theo tổng số cây hiện tại của các khu vực.'),
+  'TREES': ('Theo số cây', 'Theo tổng số cây hiện tại của từng vườn.'),
   'MANUAL': ('Tỷ lệ nhập tay', 'Tự nhập % cho từng vườn, tổng bằng 100%.'),
 };
 

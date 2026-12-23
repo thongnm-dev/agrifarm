@@ -34,21 +34,88 @@ class OrchardRepository {
     final q = _db.select(_db.orchardBlocks)
       ..where((t) => t.orchardId.equals(orchardId))
       ..orderBy([(t) => OrderingTerm.asc(t.name)]);
-    return q.watch().map((rows) => rows
-        .map((r) => OrchardBlock(
-              id: r.id,
-              orchardId: r.orchardId,
-              name: r.name,
-              syncState: SyncState.fromCode(r.syncState),
-              varietyName: r.varietyName,
-              areaHa: r.areaHa,
-              plantedYear: r.plantedYear,
-              treeCount: r.treeCount,
-              bearingCount: r.bearingCount,
-              serverVersion: r.serverVersion,
-            ))
-        .toList());
+    return q.watch().map((rows) => rows.map(_toBlock).toList());
   }
+
+  OrchardBlock _toBlock(db.OrchardBlock r) => OrchardBlock(
+        id: r.id,
+        orchardId: r.orchardId,
+        name: r.name,
+        syncState: SyncState.fromCode(r.syncState),
+        varietyName: r.varietyName,
+        areaHa: r.areaHa,
+        plantedYear: r.plantedYear,
+        treeCount: r.treeCount,
+        bearingCount: r.bearingCount,
+        serverVersion: r.serverVersion,
+      );
+
+  /// Lưu form vườn gồm cả giống và số cây. Trên server số cây nằm ở khu vực (để giữ lịch sử số cây),
+  /// nên mỗi vườn có một khu ngầm "Cả vườn" mà người dùng không thấy.
+  /// Vườn cũ đang có từ hai khu trở lên thì không đụng tới các khu đó.
+  Future<String> saveOrchard(String farmId, OrchardDraft d,
+      {Orchard? current, TreeInfo? trees}) {
+    return _db.transaction(() async {
+      final String id;
+      if (current == null) {
+        id = await createOrchard(farmId, d);
+      } else {
+        id = current.id;
+        if (!_sameOrchard(current, d)) await updateOrchard(current, d);
+      }
+      if (trees == null) return id;
+      final blocks = await (_db.select(_db.orchardBlocks)..where((t) => t.orchardId.equals(id))).get();
+      if (blocks.length > 1) return id;
+      if (blocks.isEmpty) {
+        // Server đã có khu nhưng máy chưa tải về: tạo thêm sẽ thành hai khu, cộng đôi số cây.
+        if (trees.isEmpty || (current?.blockCount ?? 0) > 0) return id;
+        await createBlock(
+          farmId,
+          id,
+          BlockDraft(
+            name: 'Cả vườn',
+            varietyName: trees.varietyName,
+            areaHa: d.areaHa,
+            plantedYear: trees.plantedYear,
+            treeCount: trees.treeCount,
+            bearingCount: trees.bearingCount,
+          ),
+          // Id tính từ id vườn: hai máy cùng nhập khi mất mạng vẫn chỉ ra một khu.
+          id: const Uuid().v5(Namespace.oid.value, 'agrifarm:whole-orchard:$id'),
+        );
+        return id;
+      }
+      final b = _toBlock(blocks.single);
+      await updateBlock(
+        farmId,
+        b,
+        BlockDraft(
+          name: b.name,
+          varietyName: trees.varietyName,
+          areaHa: d.areaHa == null || _sameNumber(d.areaHa, b.areaHa) ? b.areaHa : d.areaHa,
+          plantedYear: trees.plantedYear,
+          treeCount: trees.treeCount,
+          bearingCount: trees.bearingCount,
+        ),
+      );
+      return id;
+    });
+  }
+
+  /// "1.0000" của server và "1" người dùng thấy là một.
+  static bool _sameNumber(String? a, String? b) =>
+      a == b || (a != null && b != null && num.tryParse(a) != null && num.tryParse(a) == num.tryParse(b));
+
+  static bool _sameOrchard(Orchard o, OrchardDraft d) =>
+      o.name == d.name &&
+      o.code == d.code &&
+      o.plantingAreaCode == d.plantingAreaCode &&
+      o.plantedOn == d.plantedOn &&
+      o.address == d.address &&
+      o.notes == d.notes &&
+      _sameNumber(o.areaHa, d.areaHa) &&
+      _sameNumber(o.latitude, d.latitude) &&
+      _sameNumber(o.longitude, d.longitude);
 
   /// Tạo vườn trên máy với UUID do client sinh; không cần mạng.
   Future<String> createOrchard(String farmId, OrchardDraft d) async {
@@ -127,11 +194,11 @@ class OrchardRepository {
   }
 
   Future<String> createBlock(
-      String farmId, String orchardId, BlockDraft d) async {
-    final id = const Uuid().v4();
+      String farmId, String orchardId, BlockDraft d, {String? id}) async {
+    final blockId = id ?? const Uuid().v4();
     await _db.transaction(() async {
       await _db.into(_db.orchardBlocks).insert(db.OrchardBlocksCompanion.insert(
-            id: id,
+            id: blockId,
             farmId: farmId,
             orchardId: orchardId,
             name: d.name,
@@ -156,17 +223,17 @@ class OrchardRepository {
       await _db.enqueue(
         farmId: farmId,
         entityType: 'orchard_block',
-        entityId: id,
+        entityId: blockId,
         operation: OutboxOps.create,
         path: '/farms/$farmId/orchards/$orchardId/blocks',
-        body: {'id': id, ...d.toJson()},
+        body: {'id': blockId, ...d.toJson()},
       );
     });
-    return id;
+    return blockId;
   }
 
-  /// Sửa khu vực. Số cây đổi thì ghi thành một mốc mới (kèm lý do), không ghi đè lịch sử số cây trên server.
-  Future<void> updateBlock(String farmId, OrchardBlock b, BlockDraft d, {String? treeCountReason}) async {
+  /// Sửa khu vực. Số cây đổi thì ghi thành một mốc mới, không ghi đè lịch sử số cây trên server.
+  Future<void> updateBlock(String farmId, OrchardBlock b, BlockDraft d) async {
     final trees = d.treeCount ?? 0, bearing = d.bearingCount ?? 0;
     final countsChanged = trees != b.treeCount || bearing != b.bearingCount;
     final infoChanged =
@@ -227,7 +294,6 @@ class OrchardRepository {
             'effective_date': isoDate(DateTime.now()),
             'tree_count': trees,
             'bearing_count': bearing,
-            'reason': treeCountReason,
           },
         );
       }

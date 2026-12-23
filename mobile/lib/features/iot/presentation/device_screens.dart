@@ -23,7 +23,7 @@ String _err(Object e) => e is ApiException ? e.message : '$e';
 void _snack(BuildContext context, String text) =>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
-/// Chọn vườn và khu vực (tùy chọn) để gán thiết bị hoặc cảm biến.
+/// Chọn vườn (và khu, nếu vườn cũ đang chia khu) để gán thiết bị hoặc cảm biến.
 class LocationPicker extends ConsumerWidget {
   const LocationPicker({
     super.key,
@@ -50,7 +50,7 @@ class LocationPicker extends ConsumerWidget {
         noneLabel: noneLabel,
         onChanged: (v) => onChanged(v, null),
       ),
-      if (blocks.isNotEmpty) ...[
+      if (blocks.length > 1) ...[
         const SizedBox(height: 12),
         DropdownButtonFormField<String?>(
                   isExpanded: true,

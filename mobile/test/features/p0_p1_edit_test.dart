@@ -86,7 +86,7 @@ void main() {
 
       await repo.updateBlock('f1', await block(), draft());
       expect(await outbox(), isEmpty, reason: 'không đổi gì thì không gửi');
-      await repo.updateBlock('f1', await block(), draft(trees: 97), treeCountReason: 'Cây chết');
+      await repo.updateBlock('f1', await block(), draft(trees: 97));
       expect((await block()).syncState.code, 'SYNCED');
       await repo.updateBlock('f1', await block(), draft(variety: 'Dona', trees: 97));
       final ops = await outbox();
@@ -94,7 +94,7 @@ void main() {
         ('POST', '/farms/f1/orchards/o1/blocks/b1/tree-counts'),
         ('PUT', '/farms/f1/orchards/o1/blocks/b1'),
       ]);
-      expect(ops[0]['body'], containsPair('reason', 'Cây chết'));
+      expect(ops[0]['body'], containsPair('tree_count', 97));
       expect(ops[1]['body'], {'name': 'Khu 1', 'variety_name': 'Dona', 'area_ha': '1.0000', 'planted_year': 2018});
       expect(ops[1]['base_version'], 7);
       expect((await db.select(db.orchards).getSingle()).treeCount, 97);

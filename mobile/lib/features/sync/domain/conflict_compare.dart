@@ -10,6 +10,9 @@ class ConflictField {
   final String server;
 
   bool get differs => mine != server;
+
+  /// Cả hai bản đều để trống: không cần nhắc tới.
+  bool get bothEmpty => mine == _empty && server == _empty;
 }
 
 const _empty = 'Để trống';
@@ -100,7 +103,8 @@ List<ConflictField> compareVersions({
           ? _empty
           : '${money(r['latitude'])}, ${money(r['longitude'])}');
     case 'orchard_block':
-      field('Tên khu vực', 'name', text);
+      // Vườn không chia khu: khu ngầm "Cả vườn" chỉ để lưu giống và số cây, người dùng không biết tới tên này.
+      if (mine['name'] != 'Cả vườn' || server['name'] != 'Cả vườn') field('Tên khu vực', 'name', text);
       field('Giống', 'variety_name', text);
       field('Diện tích (ha)', 'area_ha', qty);
       field('Năm trồng', 'planted_year', text);

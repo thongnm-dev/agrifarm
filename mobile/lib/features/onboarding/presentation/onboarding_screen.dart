@@ -79,12 +79,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       if (!_orchardForm.currentState!.validate()) return;
       final repo = ref.read(orchardRepositoryProvider);
       final area = parseDecimalInput(_area.text);
-      _orchardId = await repo.createOrchard(_farmId!, OrchardDraft(name: _orchardName.text.trim(), areaHa: area));
-      // Số cây nằm ở khu vực: tạo sẵn một khu vực "Cả vườn" để Tổng quan không hiện "0 cây".
       final trees = int.tryParse(_trees.text.trim());
-      if (trees != null && trees > 0) {
-        await repo.createBlock(_farmId!, _orchardId!, BlockDraft(name: 'Cả vườn', areaHa: area, treeCount: trees));
-      }
+      _orchardId = await repo.saveOrchard(
+        _farmId!,
+        OrchardDraft(name: _orchardName.text.trim(), areaHa: area),
+        trees: trees != null && trees > 0 ? TreeInfo(treeCount: trees) : null,
+      );
       setState(() => _step = 2);
       return;
     }
@@ -273,7 +273,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         Text('Vườn đầu tiên', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         const Text(
-          'Chia vườn thành nhiều khu vực, ghi giống cây sau ở màn chi tiết vườn.',
+          'Giống cây, năm trồng và các thông tin khác bổ sung sau ở màn Sửa vườn.',
           style: TextStyle(color: AppColors.textSecondary),
         ),
         const SizedBox(height: 24),

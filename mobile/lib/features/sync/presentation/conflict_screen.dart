@@ -181,7 +181,7 @@ class _Compare extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final diff = view.fields.where((f) => f.differs).toList();
-    final same = view.fields.where((f) => !f.differs).toList();
+    final same = view.fields.where((f) => !f.differs && !f.bothEmpty).toList();
     final serverAt = DateTime.tryParse('${view.server['updated_at'] ?? ''}');
     String at(DateTime d) => DateFormat('HH:mm dd/MM').format(d.toLocal());
     final reason = locked
