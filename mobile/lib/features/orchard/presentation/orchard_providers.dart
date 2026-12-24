@@ -13,6 +13,12 @@ final orchardsProvider = StreamProvider<List<Orchard>>((ref) {
   return ref.watch(orchardRepositoryProvider).watchOrchards(farm.id);
 });
 
+/// Vườn đã lưu trữ: không còn trong danh sách, bộ lọc và form, chỉ xem lại được.
+final archivedOrchardsProvider = StreamProvider<List<Orchard>>((ref) {
+  final farm = ref.watch(currentFarmProvider);
+  return ref.watch(orchardRepositoryProvider).watchOrchards(farm.id, archived: true);
+});
+
 final orchardProvider = StreamProvider.family<Orchard?, String>((ref, id) =>
     ref.watch(orchardRepositoryProvider).watchOrchard(id));
 

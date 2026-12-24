@@ -44,6 +44,7 @@ import '../features/orchard/presentation/block_form_screen.dart';
 import '../features/orchard/presentation/orchard_detail_screen.dart';
 import '../features/orchard/presentation/orchard_form_screen.dart';
 import '../features/orchard/presentation/orchard_list_screen.dart';
+import '../features/orchard/presentation/orchard_status_actions.dart';
 import '../features/drafts/presentation/drafts_screen.dart';
 import '../features/sales/presentation/sale_detail_screen.dart';
 import '../features/sales/presentation/sale_form_screen.dart';
@@ -122,6 +123,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/tasks/new', builder: (_, s) => TaskFormScreen(orchardId: s.uri.queryParameters['orchard'])),
       GoRoute(path: '/tasks/:id/edit', builder: (_, s) => TaskFormScreen(taskId: s.pathParameters['id'])),
       GoRoute(path: '/orchards/new', builder: (_, _) => const OrchardFormScreen()),
+      GoRoute(path: '/orchards/archived', builder: (_, _) => const ArchivedOrchardsScreen()),
       GoRoute(
         path: '/orchards/:id/edit',
         builder: (_, s) => OrchardFormScreen(orchardId: s.pathParameters['id']),

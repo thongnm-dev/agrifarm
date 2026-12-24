@@ -249,7 +249,7 @@ class HeroGradientCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: gradient,
         borderRadius: r,
-        boxShadow: const [BoxShadow(color: Color(0x331E7A2E), blurRadius: 16, offset: Offset(0, 6))],
+        boxShadow: AppColors.heroShadow,
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -492,7 +492,7 @@ class _LinePainter extends CustomPainter {
     final plotH = size.height - _labelH;
     final plotW = size.width - axisW;
     final grid = Paint()
-      ..color = const Color(0xFFE9ECE6)
+      ..color = AppColors.track
       ..strokeWidth = 1;
     for (var i = 0; i <= 4; i++) {
       final y = plotH * (1 - i / 4) + 2;
@@ -679,7 +679,7 @@ class _DonutPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke;
     if (total <= 0) {
-      canvas.drawArc(rect, 0, 2 * math.pi, false, p..color = const Color(0xFFE6EAE4));
+      canvas.drawArc(rect, 0, 2 * math.pi, false, p..color = AppColors.track);
       return;
     }
     var start = -math.pi / 2;

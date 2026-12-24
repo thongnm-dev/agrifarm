@@ -1,4 +1,5 @@
 import '../../../core/sync/sync_state.dart';
+import '../../catalog/domain/catalog.dart';
 
 /// Dòng sản phẩm trên form hoạt động.
 class ActivityProductDraft {
@@ -15,6 +16,7 @@ class ActivityProductDraft {
     this.waterLiters,
     this.dosageNote,
     this.phiDays,
+    this.conversions = const [],
   });
 
   final String productId;
@@ -31,6 +33,9 @@ class ActivityProductDraft {
   final double? waterLiters;
   final String? dosageNote;
   final int? phiDays;
+  final List<UnitConversion> conversions;
+
+  String stockLabel(double qty) => formatStock(qty, baseUnitCode, conversions);
 
   /// Chi phí tạm tính (server chốt giá khi đồng bộ, ADR-017).
   double get provisionalCost => (baseQuantity * avgCost).roundToDouble();

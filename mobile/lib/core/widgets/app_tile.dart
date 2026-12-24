@@ -102,6 +102,6 @@ class AppTile extends StatelessWidget {
   static final _radius = BorderRadius.circular(14);
   static final _shape = RoundedRectangleBorder(
     borderRadius: _radius,
-    side: const BorderSide(color: Color(0xFFF0F2EE)),
+    side: const BorderSide(color: AppColors.surfaceMuted),
   );
 }

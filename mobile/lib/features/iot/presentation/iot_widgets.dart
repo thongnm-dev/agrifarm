@@ -204,7 +204,7 @@ class _GaugePainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
         ..strokeCap = StrokeCap.round
-        ..color = const Color(0xFFE6EAE4),
+        ..color = AppColors.track,
     );
     if (fraction <= 0) return;
     final fg = Paint()
@@ -313,6 +313,28 @@ class SensorLineChart extends StatelessWidget {
   }
 }
 
+/// Trục của biểu đồ cảm biến: mốc tròn (1, 2, 5, 10, 20, 50…) và tối đa năm khoảng,
+/// để ước lượng được giá trị trên đường. Trước đây trục ghi 46,8 / 64,9 / 83.
+({double min, double max, double step}) sensorAxis(double lo, double hi) {
+  var step = 1.0;
+  for (final m in _steps()) {
+    step = m;
+    if ((hi / m).ceil() - (lo / m).floor() <= 5) break;
+  }
+  final min = (lo / step).floor() * step;
+  var max = (hi / step).ceil() * step;
+  if (max <= min) max = min + step;
+  return (min: min, max: max, step: step);
+}
+
+Iterable<double> _steps() sync* {
+  for (var p = 1.0; ; p *= 10) {
+    yield p;
+    yield 2 * p;
+    yield 5 * p;
+  }
+}
+
 class _LinePainter extends CustomPainter {
   _LinePainter({required this.points, required this.low, required this.high, required this.label});
   final List<ReadingPoint> points;
@@ -333,13 +355,9 @@ class _LinePainter extends CustomPainter {
         hi = math.max(hi, t);
       }
     }
-    if (hi - lo < 1) {
-      hi += 1;
-      lo -= 1;
-    }
-    final pad = (hi - lo) * 0.1;
-    lo -= pad;
-    hi += pad;
+    final axis = sensorAxis(lo, hi);
+    lo = axis.min;
+    hi = axis.max;
     final t0 = points.first.t.millisecondsSinceEpoch.toDouble();
     final t1 = points.last.t.millisecondsSinceEpoch.toDouble();
     double x(DateTime t) => left + (t1 == t0 ? w / 2 : (t.millisecondsSinceEpoch - t0) / (t1 - t0) * w);
@@ -355,8 +373,7 @@ class _LinePainter extends CustomPainter {
     final grid = Paint()
       ..color = AppColors.outline
       ..strokeWidth = 1;
-    for (var i = 0; i <= 2; i++) {
-      final v = lo + (hi - lo) * i / 2;
+    for (var v = lo; v <= hi + axis.step / 2; v += axis.step) {
       canvas.drawLine(Offset(left, y(v)), Offset(size.width, y(v)), grid);
       drawText(formatSensorNumber(v), Offset(left - 4, y(v)), right: true);
     }

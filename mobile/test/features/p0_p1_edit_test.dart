@@ -212,14 +212,14 @@ void main() {
             stockQty: const Value('-200'), conversionsJson: const Value('[{"unit_id":"goi","unit_code":"goi","factor_to_base":"100"}]')));
       });
       await open(tester, '/count');
-      expect(find.text('-200 g'), findsOneWidget);
+      expect(find.text('-200 g (-2 gói)'), findsOneWidget);
       expect(find.text('Nhập kho bù'), findsOneWidget);
       await tester.enterText(find.byType(TextField).first, '3');
       await tester.tap(find.text('g').last);
       await settle(tester);
       await tester.tap(find.text('gói').last);
       await settle(tester);
-      expect(find.text('Thừa 500 g so với sổ'), findsOneWidget);
+      expect(find.text('Thừa 500 g (5 gói) so với sổ'), findsOneWidget);
       await tester.tap(find.widgetWithText(FilledButton, 'Lưu'));
       await settle(tester);
       expect(find.text('Chọn một lý do'), findsOneWidget);

@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:agrifarm/core/database/app_database.dart';
+import 'package:agrifarm/core/database/app_database.dart' hide Orchard;
 import 'package:agrifarm/core/network/api_client.dart';
 import 'package:agrifarm/core/storage/token_storage.dart';
 import 'package:agrifarm/core/sync/sync_state.dart';
@@ -57,6 +57,54 @@ void main() {
     for (final o in await db.select(db.syncOutbox).get())
       {'type': o.entityType, ...jsonDecode(o.payload) as Map<String, dynamic>},
   ];
+  group('tạm ngưng, lưu trữ, mở lại', () {
+    Future<Orchard> only(String id) async => (await repo.watchOrchard(id).first)!;
+
+    test('lưu trữ đưa vườn khỏi danh sách, mở lại đưa về; chỉ gửi trạng thái cuối', () async {
+      final id = await repo.createOrchard('farm-1', const OrchardDraft(name: 'Vườn A', areaHa: '2'));
+      await repo.setStatus(await only(id), 'ARCHIVED');
+      expect(await repo.watchOrchards('farm-1').first, isEmpty);
+      final archived = (await repo.watchOrchards('farm-1', archived: true).first).single;
+      expect(archived.displayStatus, OrchardDisplayStatus.archived);
+      // Vườn chưa gửi lên server: gộp vào thao tác tạo, server nhận luôn trạng thái.
+      var ops = await outbox();
+      expect(ops, hasLength(1));
+      expect(ops.single['body']['status'], 'ARCHIVED');
+      expect(ops.single['body']['id'], id);
+
+      await repo.setStatus(archived, 'ACTIVE');
+      expect((await repo.watchOrchards('farm-1').first).single.displayStatus, OrchardDisplayStatus.preparing);
+      ops = await outbox();
+      expect(ops.single['body'], isNot(contains('status')));
+    });
+
+    test('vườn đã có trên server gửi PUT kèm đủ thông tin; sửa tên sau đó giữ trạng thái', () async {
+      await repo.saveServerOrchard({
+        'id': 'o1', 'farm_id': 'farm-1', 'name': 'Vườn A', 'status': 'ACTIVE', 'display_status': 'ACTIVE',
+        'area_ha': '1.5', 'block_count': 1, 'tree_count': 10, 'bearing_count': 5, 'version': 7,
+      });
+      await repo.setStatus(await only('o1'), 'PAUSED');
+      final paused = await only('o1');
+      expect(paused.displayStatus, OrchardDisplayStatus.paused);
+      expect(paused.treeCount, 10);
+      await repo.updateOrchard(paused, const OrchardDraft(name: 'Vườn B', areaHa: '1.5'));
+      final op = (await outbox()).single;
+      expect(op['method'], 'PUT');
+      expect(op['body'], containsPair('status', 'PAUSED'));
+      expect(op['body'], containsPair('name', 'Vườn B'));
+      expect(op['body'], containsPair('area_ha', '1.5'));
+    });
+
+    test('mở lại vườn đang có mùa vụ thì về "Đang hoạt động"', () async {
+      final id = await repo.createOrchard('farm-1', const OrchardDraft(name: 'Vườn A'));
+      await db.into(db.cropCycles).insert(CropCyclesCompanion.insert(
+          id: 'c1', farmId: 'farm-1', orchardId: id, name: 'Vụ 2026', startDate: '2026-01-01'));
+      await repo.setStatus(await only(id), 'PAUSED');
+      await repo.setStatus(await only(id), 'ACTIVE');
+      expect((await only(id)).displayStatus, OrchardDisplayStatus.active);
+    });
+  });
+
   Future<void> seedServer({List<String> blocks = const ['b1'], int? blockCount}) async {
     await repo.saveServerOrchard({
       'id': 'o1', 'farm_id': 'farm-1', 'name': 'Vườn A', 'status': 'ACTIVE', 'area_ha': '2.0000', //

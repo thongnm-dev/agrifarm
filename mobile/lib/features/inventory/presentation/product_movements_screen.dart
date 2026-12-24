@@ -61,7 +61,8 @@ class ProductMovementsScreen extends ConsumerWidget {
                       Expanded(
                         child: _Figure(
                           'Đang có',
-                          '${formatQty(product.stockQty)} $unit',
+                          formatBigQty(product.stockQty, product.baseUnitCode),
+                          note: formatPacks(product.stockQty, product.conversions),
                           color: product.stockQty < 0 ? AppColors.error : null,
                         ),
                       ),
@@ -94,7 +95,7 @@ class ProductMovementsScreen extends ConsumerWidget {
                         message: 'Nhập kho hoặc ghi nhật ký có dùng vật tư này thì sẽ hiện ở đây.',
                       ),
                     ]
-                  : [for (final m in items) _MovementRow(m: m, unit: unit)],
+                  : [for (final m in items) _MovementRow(m: m, product: product)],
             ),
           ],
         ),
@@ -142,23 +143,25 @@ class _ProductDetails extends StatelessWidget {
 }
 
 class _Figure extends StatelessWidget {
-  const _Figure(this.label, this.value, {this.color});
+  const _Figure(this.label, this.value, {this.color, this.note});
   final String label;
   final String value;
   final Color? color;
+  final String? note;
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Text(label, style: const TextStyle(color: AppColors.textSecondary)),
         Text(value, style: TextStyle(fontSize: AppText.title, fontWeight: FontWeight.w800, color: color)),
+        if (note != null) Text(note!, style: AppText.muted),
       ]);
 }
 
 /// Một dòng thẻ kho: loại + nơi dùng, ngày, số lượng có dấu (+ nhập, − xuất).
 class _MovementRow extends StatelessWidget {
-  const _MovementRow({required this.m, required this.unit});
+  const _MovementRow({required this.m, required this.product});
   final Map<String, dynamic> m;
-  final String unit;
+  final ProductInfo? product;
 
   @override
   Widget build(BuildContext context) {
@@ -179,6 +182,7 @@ class _MovementRow extends StatelessWidget {
       if (m['reason'] is String && (m['reason'] as String).isNotEmpty) m['reason'] as String,
     ].join(' · ');
     final inflow = qty >= 0;
+    final packs = formatPacks(qty.abs(), product?.conversions ?? const []);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: AppColors.outline))),
@@ -191,10 +195,13 @@ class _MovementRow extends StatelessWidget {
             Text(details, style: AppText.muted),
           ]),
         ),
-        Text(
-          '${inflow ? '+' : '−'}${formatQty(qty.abs())} $unit',
-          style: TextStyle(fontWeight: FontWeight.w700, color: inflow ? AppColors.successText : AppColors.textPrimary),
-        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text(
+            '${inflow ? '+' : '−'}${formatBigQty(qty.abs(), product?.baseUnitCode)}',
+            style: TextStyle(fontWeight: FontWeight.w700, color: inflow ? AppColors.successText : AppColors.textPrimary),
+          ),
+          if (packs != null) Text(packs, style: AppText.muted),
+        ]),
       ]),
     );
   }

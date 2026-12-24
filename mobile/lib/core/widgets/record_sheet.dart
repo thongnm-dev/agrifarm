@@ -2,8 +2,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../network/api_exception.dart';
-import 'form_widgets.dart';
 import 'controller_scope.dart';
+import 'form_widgets.dart';
 
 /// Bảng chi tiết một bản ghi đã lưu (hoạt động, thu hoạch, khoản thu/chi) với hai thao tác
 /// người quản lý cần: xác nhận bản nháp và hủy bản ghi ghi sai.
@@ -74,7 +74,7 @@ Future<void> showRecordSheet(
             if (isDraft && onEdit != null) ...[
               const SizedBox(height: 16),
               OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+                style: OutlinedButton.styleFrom(minimumSize: AppButtons.form),
                 onPressed: () {
                   Navigator.pop(ctx);
                   onEdit();
@@ -93,7 +93,7 @@ Future<void> showRecordSheet(
                       await onConfirm();
                       if (context.mounted) showSnack(context, 'Đã xác nhận', success: true);
                     } catch (e) {
-                      if (context.mounted) showSnack(context, _errorText(e));
+                      if (context.mounted) showSnack(context, _errorText(e), error: true);
                     }
                   },
                   icon: const Icon(Icons.check),
@@ -101,16 +101,16 @@ Future<void> showRecordSheet(
                 ),
               const SizedBox(height: 8),
               TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: AppColors.error, minimumSize: const Size.fromHeight(48)),
+                style: TextButton.styleFrom(foregroundColor: AppColors.error, minimumSize: AppButtons.form),
                 onPressed: () async {
                   final reason = await askCancelReason(ctx, needReason: !isDraft);
                   if (reason == null) return;
                   if (ctx.mounted) Navigator.pop(ctx);
                   try {
                     await onCancel(reason.isEmpty ? null : reason);
-                    if (context.mounted) showSnack(context, 'Đã hủy bản ghi');
+                    if (context.mounted) showSnack(context, 'Đã hủy bản ghi', success: true);
                   } catch (e) {
-                    if (context.mounted) showSnack(context, _errorText(e));
+                    if (context.mounted) showSnack(context, _errorText(e), error: true);
                   }
                 },
                 icon: const Icon(Icons.delete_outline),
@@ -161,7 +161,7 @@ Future<String?> askCancelReason(BuildContext context, {required bool needReason}
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Không')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error, minimumSize: const Size(96, 44)),
+            style: AppButtons.danger,
             onPressed: needReason && reason.text.trim().isEmpty ? null : () => Navigator.pop(ctx, reason.text.trim()),
             child: Text(needReason ? 'Hủy bản ghi' : 'Xóa'),
           ),

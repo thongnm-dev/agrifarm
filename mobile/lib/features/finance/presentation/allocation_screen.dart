@@ -104,7 +104,7 @@ class _AllocationScreenState extends ConsumerState<AllocationScreen> {
         Navigator.pop(context);
       }
     } on ApiException catch (e) {
-      if (mounted) showSnack(context, e.message);
+      if (mounted) showSnack(context, e.message, error: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }

@@ -91,7 +91,7 @@ class NeedOrchardCard extends ConsumerWidget {
         if (manage) ...[
           const SizedBox(height: 10),
           FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size(140, 48)),
+            style: AppButtons.filled,
             onPressed: () => context.push('/orchards/new'),
             icon: const Icon(Icons.add),
             label: const Text('Thêm vườn'),

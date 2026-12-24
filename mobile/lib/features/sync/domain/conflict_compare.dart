@@ -94,6 +94,11 @@ List<ConflictField> compareVersions({
       field('Nội dung', 'description', text);
     case 'orchard':
       field('Tên vườn', 'name', text);
+      field('Trạng thái', 'status', (v) => switch (v) {
+        'PAUSED' => 'Tạm ngưng',
+        'ARCHIVED' => 'Đã lưu trữ',
+        _ => 'Đang hoạt động',
+      });
       field('Mã vườn', 'code', text);
       field('Mã số vùng trồng', 'planting_area_code', text);
       field('Diện tích (ha)', 'area_ha', qty);

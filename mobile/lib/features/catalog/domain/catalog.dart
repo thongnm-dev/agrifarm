@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../../../core/util/formatters.dart';
+
 class CatalogEntry {
   const CatalogEntry({required this.id, required this.name, this.code, this.sortOrder = 0});
   final String id;
@@ -36,6 +38,26 @@ class UnitConversion {
       .toList();
 }
 
+/// Số lượng trong kho theo cách người mua hình dung: "5 kg (50 gói)" thay vì "5.000 g".
+/// Từ 1.000 g hay 1.000 ml thì đổi sang kg, lít; có quy cách đóng gói thì kèm số gói, bao, chai.
+String formatStock(double qty, String? baseUnitCode, [List<UnitConversion> conversions = const []]) {
+  final pack = formatPacks(qty, conversions);
+  final main = formatBigQty(qty, baseUnitCode);
+  return pack == null ? main : '$main ($pack)';
+}
+
+/// Số gói, bao... tương ứng; null khi không có quy cách hoặc chưa đủ một gói.
+String? formatPacks(double qty, List<UnitConversion> conversions) {
+  // Đủ một bao thì đếm bằng bao, không đủ thì xuống gói nhỏ hơn.
+  final packs = conversions.where((c) => c.factorToBase > 0 && qty.abs() >= c.factorToBase).toList()
+    ..sort((a, b) => b.factorToBase.compareTo(a.factorToBase));
+  if (packs.isEmpty) return null;
+  final n = qty / packs.first.factorToBase;
+  final shown = (n * 10).round() / 10;
+  final approx = (n - shown).abs() > 1e-6 ? 'khoảng ' : '';
+  return '$approx${formatQty(shown)} ${unitLabel(packs.first.unitCode)}';
+}
+
 class ProductInfo {
   const ProductInfo({
     required this.id,
@@ -68,6 +90,10 @@ class ProductInfo {
   final String? activeIngredient;
   final int? serverVersion;
   final bool pendingSync;
+
+  /// "5 kg (50 gói)".
+  String get stockText => qtyText(stockQty);
+  String qtyText(double qty) => formatStock(qty, baseUnitCode, conversions);
 
   bool get isPesticide => categoryCode == 'PESTICIDE';
 

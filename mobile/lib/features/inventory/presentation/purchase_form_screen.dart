@@ -99,7 +99,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
       });
     } catch (e) {
       if (!mounted) return;
-      showSnack(context, 'Không mở được phiếu nháp này. Hãy thử lại khi có mạng.');
+      showSnack(context, 'Không mở được phiếu nháp này. Hãy thử lại khi có mạng.', error: true);
       context.pop();
     }
   }
@@ -139,7 +139,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
     } on ApiException catch (e) {
       if (!mounted) return;
       setState(() => _saving = false);
-      showSnack(context, e.isNetwork ? 'Không có mạng. Hãy thử lại khi có mạng.' : e.message);
+      showSnack(context, e.isNetwork ? 'Không có mạng. Hãy thử lại khi có mạng.' : e.message, error: true);
       return;
     }
     ref.invalidate(purchasesProvider);
@@ -170,7 +170,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
     if (!mounted) return null;
     final units = unitsForProduct(p, allUnits);
     if (units.isEmpty) {
-      showSnack(context, unitsMissingText);
+      showSnack(context, unitsMissingText, error: true);
       return null;
     }
     var unit = units.firstWhere((u) => u.id == (old?.unitId ?? p.baseUnitId), orElse: () => units.first);
@@ -245,7 +245,7 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
+              style: AppButtons.filled,
               onPressed: () {
                 // Không đóng hộp thoại khi nhập sai, tránh mất dòng mà không biết.
                 final q = parseDecimalInput(qty.text);
@@ -282,14 +282,12 @@ class _PurchaseFormScreenState extends ConsumerState<PurchaseFormScreen> {
 
   Future<void> _save(bool confirm) async {
     if (_lines.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Vui lòng thêm ít nhất một sản phẩm')));
+      showSnack(context, 'Vui lòng thêm ít nhất một sản phẩm');
       return;
     }
     final credit = _credit && !_opening;
     if (credit && _supplier == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Mua chịu cần chọn nhà cung cấp để theo dõi công nợ')));
+      showSnack(context, 'Mua chịu cần chọn nhà cung cấp để theo dõi công nợ');
       return;
     }
     final edit = _edit;

@@ -39,9 +39,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
     try {
       await ref.read(authRepositoryProvider).changePassword(current: _current.text, newPassword: _next.text);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Đã đổi mật khẩu. Các máy khác cần đăng nhập lại.')),
-      );
+      showSnack(context, 'Đã đổi mật khẩu. Các máy khác cần đăng nhập lại.', success: true);
       context.pop();
     } catch (e) {
       if (mounted) setState(() => _error = accountError(e));

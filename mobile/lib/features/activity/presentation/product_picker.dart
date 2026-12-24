@@ -93,7 +93,7 @@ class _ProductPickerState extends ConsumerState<_ProductPicker> {
                     margin: AppTile.inset,
                     title: Text(p.name, style: const TextStyle(fontWeight: FontWeight.w600)),
                     subtitle: Text(
-                      'Đang có ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)}'
+                      'Đang có ${p.stockText}'
                       '${p.avgCost > 0 ? ' · giá TB ${formatVnd(p.avgCost)}/${unitLabel(p.baseUnitCode)}' : ''}',
                       style: TextStyle(color: p.stockQty < 0 ? AppColors.error : AppColors.textSecondary),
                     ),
@@ -236,7 +236,7 @@ class _NewProductDialogState extends ConsumerState<_NewProductDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
+          style: AppButtons.filled,
           onPressed: () async {
             final name = _name.text.trim();
             if (name.isEmpty || _category == null || _unitId == null) return;

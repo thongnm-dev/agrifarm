@@ -158,7 +158,7 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
     try {
       await ensureSeasonOpen(ref, [_orchardId!], isoDate(_date));
     } on ApiException catch (e) {
-      if (mounted) showSnack(context, e.message);
+      if (mounted) showSnack(context, e.message, error: true);
       return;
     }
     final farm = ref.read(currentFarmProvider);

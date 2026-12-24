@@ -74,7 +74,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       ref.read(activityRepositoryProvider).editPayload(farm.id, widget.editId!).then((data) {
         if (!mounted) return;
         if (data == null) {
-          showSnack(context, 'Không mở được bản nháp này. Hãy thử lại khi có mạng.');
+          showSnack(context, 'Không mở được bản nháp này. Hãy thử lại khi có mạng.', error: true);
           context.pop();
           return;
         }
@@ -173,7 +173,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                 ],
                 const SizedBox(height: 8),
                 Text(
-                  'Đang có: ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)}',
+                  'Đang có: ${p.stockText}',
                   style: const TextStyle(color: AppColors.textSecondary),
                 ),
               ],
@@ -182,7 +182,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
+              style: AppButtons.filled,
               onPressed: () {
                 // Không đóng hộp thoại khi số lượng sai, tránh mất dòng sản phẩm mà không biết.
                 final q = parseDecimalInput(qty.text);
@@ -211,6 +211,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       unitCode: unit.code,
       baseQuantity: quantity * factor,
       baseUnitCode: p.baseUnitCode ?? unit.code,
+      conversions: p.conversions,
       avgCost: p.avgCost,
       stockQty: p.stockQty,
       waterLiters: w == null ? null : double.parse(w),
@@ -225,7 +226,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     try {
       last = await ref.read(activityRepositoryProvider).lastPayload(farm.id, _typeCode);
     } on ApiException catch (e) {
-      if (mounted) _snack(e.isNetwork ? 'Cần có mạng để lấy lần ghi trước' : e.message);
+      if (mounted) showSnack(context, e.isNetwork ? 'Cần có mạng để lấy lần ghi trước' : e.message, error: true);
       return;
     }
     final units = await loadUnits(ref);
@@ -267,6 +268,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           unitCode: u.code,
           baseQuantity: qty * (p.factorFor(u.id, units) ?? 1),
           baseUnitCode: p.baseUnitCode ?? u.code,
+          conversions: p.conversions,
           avgCost: p.avgCost,
           stockQty: p.stockQty,
           waterLiters: raw['water_liters'] == null ? null : double.tryParse('${raw['water_liters']}'),
@@ -304,7 +306,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     try {
       await ensureSeasonOpen(ref, _orchardIds, isoDate(_date));
     } on ApiException catch (e) {
-      if (mounted) showSnack(context, e.message);
+      if (mounted) showSnack(context, e.message, error: true);
       return;
     }
     final stages = await growthStages(ref);
@@ -425,7 +427,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
             Expanded(
               child: Container(
                 padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(color: const Color(0xFFF1F4EF), borderRadius: BorderRadius.circular(24)),
+                decoration: BoxDecoration(color: AppColors.surfaceMuted, borderRadius: BorderRadius.circular(24)),
                 child: Row(children: [
                   for (final t in types.where((t) => _tabTypes.contains(t.code)))
                     Expanded(
@@ -474,7 +476,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
                   constraints: const BoxConstraints(minWidth: 48),
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
-                    color: others.any((t) => t.code == _typeCode) ? AppColors.primary : const Color(0xFFF1F4EF),
+                    color: others.any((t) => t.code == _typeCode) ? AppColors.primary : AppColors.surfaceMuted,
                     borderRadius: BorderRadius.circular(24),
                   ),
                   child: others.any((t) => t.code == _typeCode)
@@ -729,8 +731,8 @@ class _ProductLineTile extends StatelessWidget {
                     ),
                   Text(
                     negative
-                        ? 'Kho chỉ còn ${formatQty(l.stockQty)} ${unitLabel(l.baseUnitCode)}: tồn sẽ âm'
-                        : 'Còn sau khi dùng: ${formatQty(l.stockAfter)} ${unitLabel(l.baseUnitCode)}',
+                        ? 'Kho chỉ còn ${l.stockLabel(l.stockQty)}: tồn sẽ âm'
+                        : 'Còn sau khi dùng: ${l.stockLabel(l.stockAfter)}',
                     style: TextStyle(color: negative ? AppColors.warningText : AppColors.textSecondary, fontSize: AppText.caption),
                   ),
                 ],

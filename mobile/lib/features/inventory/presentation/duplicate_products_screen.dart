@@ -122,7 +122,7 @@ class _GroupCardState extends ConsumerState<_GroupCard> {
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-          FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('Gộp')),
+          FilledButton(style: AppButtons.filled, onPressed: () => Navigator.pop(ctx, true), child: const Text('Gộp')),
         ],
       ),
     );
@@ -140,8 +140,11 @@ class _GroupCardState extends ConsumerState<_GroupCard> {
     }
     if (!mounted) return;
     setState(() => _busy = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(failed.isEmpty ? 'Đã gộp vào "${keep.name}"' : 'Chưa gộp được ${failed.join('; ')}')),
+    showSnack(
+      context,
+      failed.isEmpty ? 'Đã gộp vào "${keep.name}"' : 'Chưa gộp được ${failed.join('; ')}',
+      success: failed.isEmpty,
+      error: failed.isNotEmpty,
     );
     // Kéo thay đổi về máy: sản phẩm bị gộp biến mất, tồn kho bản giữ lại cập nhật.
     await syncNow(ref, context);

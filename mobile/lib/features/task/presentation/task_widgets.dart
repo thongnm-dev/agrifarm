@@ -10,6 +10,7 @@ import '../../finance/domain/finance.dart' show canConfirm, canWrite;
 import '../domain/task.dart';
 import 'task_providers.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/form_widgets.dart';
 
 const _muted = AppText.muted;
 
@@ -59,7 +60,7 @@ Future<void> completeWithUndo(BuildContext context, WidgetRef ref, FarmTask t) a
         onPressed: () async {
           final ok = await repo.undoComplete(t);
           if (!ok) {
-            messenger.showSnackBar(const SnackBar(content: Text('Việc đã gửi lên máy chủ nên không hoàn tác được')));
+            showSnackOn(messenger, 'Việc đã gửi lên máy chủ nên không hoàn tác được');
           }
         },
       ),
@@ -198,7 +199,7 @@ class TaskTile extends ConsumerWidget {
       subtitle: Text(taskSubtitle(t), maxLines: 2, overflow: TextOverflow.ellipsis),
       trailing: showRecord
           ? OutlinedButton(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(80, 36)),
+              style: AppButtons.outlined,
               onPressed: () => recordFromTask(context, ref, t),
               child: Text(t.activityTypeCode == null ? 'Xong' : 'Ghi nhận'),
             )

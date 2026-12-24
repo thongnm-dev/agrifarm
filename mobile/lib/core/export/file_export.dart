@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../network/api_exception.dart';
 import '../providers.dart';
 import '../widgets/app_tile.dart';
+import '../widgets/form_widgets.dart';
 
 /// Định dạng xuất file (Phase 1b).
 enum ExportFormat {
@@ -39,7 +40,7 @@ Future<void> downloadAndShare(
   required String fallbackName,
 }) async {
   final messenger = ScaffoldMessenger.of(context);
-  messenger.showSnackBar(SnackBar(content: Text('Đang tạo file ${format.label}...')));
+  showSnackOn(messenger, 'Đang tạo file ${format.label}...');
   try {
     final res = await ref.read(apiClientProvider).getBytes(path, query: {...query, 'format': format.code});
     final dir = await getTemporaryDirectory();
@@ -48,8 +49,7 @@ Future<void> downloadAndShare(
     messenger.hideCurrentSnackBar();
     await SharePlus.instance.share(ShareParams(files: [XFile(file.path)], subject: p.basename(file.path)));
   } on ApiException catch (e) {
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(content: Text(e.isNetwork ? 'Cần kết nối mạng để xuất file.' : e.message)));
+    showSnackOn(messenger, e.isNetwork ? 'Cần kết nối mạng để xuất file.' : e.message, error: true);
   }
 }
 

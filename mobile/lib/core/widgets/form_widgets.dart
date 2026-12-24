@@ -104,18 +104,22 @@ Future<bool> confirmDiscard(BuildContext context) async {
 
 /// Thông báo ngắn ở đáy màn hình. Ẩn thông báo đang hiện trước khi hiện cái mới: thông báo
 /// "Đã lưu" của màn trước không được che mất lỗi người dùng vừa gặp (các SnackBar xếp hàng).
-/// [success]: báo đã lưu xong, nền xanh có dấu tích và hiện lâu hơn để người ít dùng điện thoại
-/// kịp thấy là việc đã được ghi lại.
-void showSnack(BuildContext context, String message, {bool success = false}) {
-  ScaffoldMessenger.of(context)
+/// [success]: báo đã lưu xong, nền xanh có dấu tích. [error]: việc vừa làm không thành, nền đỏ.
+/// Cả hai hiện lâu hơn để người ít dùng điện thoại kịp đọc. Không đặt gì: câu nhắc thường.
+void showSnack(BuildContext context, String message, {bool success = false, bool error = false}) =>
+    showSnackOn(ScaffoldMessenger.of(context), message, success: success, error: error);
+
+/// Như [showSnack], cho việc chạy lâu mà màn hình có thể đã đóng khi xong: lấy [messenger] từ trước.
+void showSnackOn(ScaffoldMessengerState messenger, String message, {bool success = false, bool error = false}) {
+  messenger
     ..hideCurrentSnackBar()
     ..showSnackBar(
-      success
+      success || error
           ? SnackBar(
-              backgroundColor: AppColors.primary,
+              backgroundColor: error ? AppColors.error : AppColors.primary,
               duration: const Duration(seconds: 5),
               content: Row(children: [
-                const Icon(Icons.check_circle, color: Colors.white),
+                Icon(error ? Icons.error_outline : Icons.check_circle, color: Colors.white),
                 const SizedBox(width: 12),
                 Expanded(child: Text(message, style: const TextStyle(fontSize: AppText.titleSmall, color: Colors.white))),
               ]),
@@ -123,10 +127,6 @@ void showSnack(BuildContext context, String message, {bool success = false}) {
           : SnackBar(content: Text(message)),
     );
 }
-
-/// Nút chính trong AlertDialog. Theme cho FilledButton cao 52 và rộng hết dòng (hợp với form),
-/// nhưng trong hộp thoại thì nút rộng hết dòng đẩy "Hủy" lên một dòng riêng, trông lệch.
-final dialogButtonStyle = FilledButton.styleFrom(minimumSize: const Size(96, 44));
 
 /// Kiểm tra form; có ô sai thì cuộn tới ô sai đầu tiên, vì nút Lưu cố định nên ô đó có thể đang khuất.
 bool validateAndReveal(GlobalKey<FormState> form) {

@@ -36,12 +36,12 @@ IconData activityIcon(String code) => switch (code) {
 
 /// Màu biểu tượng theo loại hoạt động (mockup Nhật ký chăm sóc).
 Color activityColor(String code) => switch (code) {
-  'SPRAY' => const Color(0xFF2E9E5B),
-  'FERTILIZE' => const Color(0xFF6A9E1F),
-  'ROOT_TREATMENT' => const Color(0xFF8D6E63),
-  'PRUNE' => const Color(0xFF1E7A2E),
-  'IRRIGATE' => const Color(0xFF3D8BD9),
-  'FLOWERING_PREPARATION' || 'FLOWER_INDUCTION' => const Color(0xFFD9728A),
+  'SPRAY' => AppColors.spray,
+  'FERTILIZE' => AppColors.fertilize,
+  'ROOT_TREATMENT' => AppColors.root,
+  'PRUNE' => AppColors.primary,
+  'IRRIGATE' => AppColors.water,
+  'FLOWERING_PREPARATION' || 'FLOWER_INDUCTION' => AppColors.flower,
   _ => AppColors.primary,
 };
 
@@ -128,7 +128,7 @@ class _TimelineRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const line = Color(0xFFDCE8D9);
+    const line = AppColors.timeline;
     return InkWell(
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
@@ -467,7 +467,7 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
                         title: 'Không có bản ghi nào',
                         message: 'Không có việc nào khớp với bộ lọc đang chọn.',
                         action: OutlinedButton(
-                          style: OutlinedButton.styleFrom(minimumSize: const Size(140, 48)),
+                          style: AppButtons.outlined,
                           onPressed: _clearFilters,
                           child: const Text('Bỏ lọc'),
                         ),
@@ -483,7 +483,7 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
                       message: 'Ghi lại mỗi lần phun thuốc, bón phân để tính chi phí và thời gian cách ly.',
                       action: canWrite(ref.watch(currentFarmProvider).role)
                           ? FilledButton.icon(
-                              style: FilledButton.styleFrom(minimumSize: const Size(180, 48)),
+                              style: AppButtons.filled,
                               onPressed: () => context.push(
                                 Uri(path: '/activities/new', queryParameters: query.isEmpty ? null : query).toString(),
                               ),

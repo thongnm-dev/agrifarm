@@ -5,7 +5,7 @@ enum OrchardDisplayStatus {
   active('ACTIVE', 'Đang hoạt động'),
   preparing('PREPARING', 'Chuẩn bị'),
   paused('PAUSED', 'Tạm ngưng'),
-  archived('ARCHIVED', 'Ngừng');
+  archived('ARCHIVED', 'Đã lưu trữ');
 
   const OrchardDisplayStatus(this.code, this.label);
   final String code;
@@ -55,6 +55,9 @@ class Orchard {
   final int treeCount;
   final int bearingCount;
   final int? serverVersion;
+
+  bool get archived => status == 'ARCHIVED';
+  bool get paused => status == 'PAUSED';
 
   bool get hasLocation => latitude != null && longitude != null;
 }

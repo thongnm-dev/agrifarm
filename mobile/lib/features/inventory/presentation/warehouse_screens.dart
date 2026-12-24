@@ -18,13 +18,11 @@ import '../../../core/widgets/chip_scroll_row.dart';
 import '../../../core/widgets/controller_scope.dart';
 import '../../../core/widgets/load_error.dart';
 import '../../../core/widgets/page_width.dart';
+import '../../../core/widgets/form_widgets.dart';
 
 String apiErrorText(Object e) => e is ApiException
     ? (e.isNetwork ? 'Cần kết nối mạng để thực hiện thao tác này.' : e.message)
     : 'Đã có lỗi xảy ra, vui lòng thử lại.';
-
-void showSnack(BuildContext context, String text) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
 /// Danh sách kho: kho chung + kho đặt tại vườn. Vật tư dùng cho vườn có kho riêng được xuất từ kho đó.
 class WarehousesScreen extends ConsumerWidget {
@@ -124,7 +122,7 @@ Future<void> editWarehouse(BuildContext context, WidgetRef ref, {Map<String, dyn
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
+            style: AppButtons.filled,
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Lưu'),
           ),
@@ -147,7 +145,7 @@ Future<void> editWarehouse(BuildContext context, WidgetRef ref, {Map<String, dyn
         );
     ref.invalidate(warehousesProvider);
   } catch (e) {
-    if (context.mounted) showSnack(context, apiErrorText(e));
+    if (context.mounted) showSnack(context, apiErrorText(e), error: true);
   }
 }
 
@@ -243,7 +241,7 @@ class LotTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text(
-              '${formatQty(qtyOf(lot['quantity']))} ${unitLabel(lot['base_unit_code'] as String?)}',
+              formatBigQty(qtyOf(lot['quantity']), lot['base_unit_code'] as String?),
               style: const TextStyle(fontWeight: FontWeight.w700),
             ),
             Text(
@@ -265,7 +263,7 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
   try {
     whs = (await repo.warehouses(farm.id)).where((w) => w['archived'] != true).toList();
   } catch (e) {
-    if (context.mounted) showSnack(context, apiErrorText(e));
+    if (context.mounted) showSnack(context, apiErrorText(e), error: true);
     return;
   }
   if (!context.mounted) return;
@@ -347,7 +345,7 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
                             [
                               l['lot_code'] ?? 'Không mã',
                               if (l['expires_on'] != null) 'HSD ${formatDate(l['expires_on'] as String)}',
-                              '${formatQty(qtyOf(l['quantity']))} ${unitLabel(l['base_unit_code'] as String?)}',
+                              formatBigQty(qtyOf(l['quantity']), l['base_unit_code'] as String?),
                             ].join(' · '),
                           ),
                         ),
@@ -382,7 +380,7 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
+              style: AppButtons.filled,
               onPressed: () => Navigator.pop(ctx, true),
               child: const Text('Chuyển'),
             ),
@@ -409,8 +407,8 @@ Future<void> showTransferDialog(BuildContext context, WidgetRef ref, {String? fr
       lotId: lotId,
       notes: note.isEmpty ? null : note,
     );
-    if (context.mounted) showSnack(context, 'Đã chuyển ${formatQty(q)} ${unitLabel(product.baseUnitCode)}');
+    if (context.mounted) showSnack(context, 'Đã chuyển ${product.qtyText(q)}', success: true);
   } catch (e) {
-    if (context.mounted) showSnack(context, apiErrorText(e));
+    if (context.mounted) showSnack(context, apiErrorText(e), error: true);
   }
 }

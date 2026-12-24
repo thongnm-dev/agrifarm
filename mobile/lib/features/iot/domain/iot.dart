@@ -12,6 +12,26 @@ abstract final class SensorType {
   static const rain = 'RAIN';
 }
 
+/// Tên đầu nối cho người dùng: "pump1" → "Bơm 1", "soil2" → "Cảm biến đất 2".
+/// Mã gốc chỉ hiện ở chi tiết thiết bị, cho người lắp đặt đối chiếu với tủ. Mã lạ giữ nguyên.
+String channelLabel(String channel) {
+  final m = RegExp(r'^([a-z_]+?)_?(\d*)$').firstMatch(channel);
+  final name = switch (m?.group(1)) {
+    'pump' => 'Bơm',
+    'valve' => 'Van',
+    'soil' => 'Cảm biến đất',
+    'soil_t' => 'Nhiệt độ đất',
+    'air_t' => 'Nhiệt độ không khí',
+    'air_h' => 'Độ ẩm không khí',
+    'rain' => 'Đo mưa',
+    'flow' => 'Đo lưu lượng',
+    _ => null,
+  };
+  if (name == null) return channel;
+  final n = m!.group(2)!;
+  return n.isEmpty ? name : '$name $n';
+}
+
 /// Mức so với ngưỡng của chủ vườn. App không gợi ý ngưỡng tưới (ADR-009 quy tắc 1).
 enum SensorLevel {
   low('Thấp'),
@@ -156,7 +176,7 @@ class IotSensor {
     channel: j['channel'] as String,
     type: j['type'] as String,
     unit: j['unit'] as String? ?? '',
-    name: j['name'] as String? ?? j['channel'] as String,
+    name: j['name'] as String? ?? channelLabel(j['channel'] as String),
     stale: j['stale'] != false,
     level: SensorLevel.parse(j['level']),
     staleAfterSec: (j['stale_after_sec'] as num?)?.toInt() ?? 900,

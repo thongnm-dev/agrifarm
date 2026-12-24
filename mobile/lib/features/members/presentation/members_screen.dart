@@ -130,9 +130,9 @@ class MembersScreen extends ConsumerWidget {
     try {
       await action();
       ref.invalidate(membersProvider);
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(done)));
+      if (context.mounted) showSnack(context, done, success: true);
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_err(e))));
+      if (context.mounted) showSnack(context, _err(e), error: true);
     }
   }
 
@@ -144,7 +144,7 @@ class MembersScreen extends ConsumerWidget {
           content: Text(body),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-            FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
+            FilledButton(style: AppButtons.filled, onPressed: () => Navigator.pop(ctx, true), child: Text(action)),
           ],
         ),
       ) ==
@@ -226,7 +226,7 @@ class MembersScreen extends ConsumerWidget {
       await ref.read(authControllerProvider.notifier).refreshFarm();
       if (context.mounted) Navigator.of(context).popUntil((r) => r.isFirst);
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_err(e))));
+      if (context.mounted) showSnack(context, _err(e), error: true);
     }
   }
 }
@@ -305,7 +305,7 @@ class _InviteDialogState extends State<_InviteDialog> {
     actions: [
       TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
       FilledButton(
-        style: dialogButtonStyle,
+        style: AppButtons.filled,
         onPressed: () {
           if (!_form.currentState!.validate()) return;
           Navigator.pop(context, _InviteResult(_phone.text.trim(), _name.text.trim(), _role));

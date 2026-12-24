@@ -117,10 +117,10 @@ class _ConflictScreenState extends ConsumerState<ConflictScreen> {
       setState(() => _busy = false);
       if (op.state == SyncState.conflict.code) {
         ref.invalidate(conflictProvider(widget.seq));
-        showSnack(context, 'Chưa lưu được: ${op.lastError ?? 'bản ghi vừa đổi tiếp'}');
+        showSnack(context, 'Chưa lưu được: ${op.lastError ?? 'bản ghi vừa đổi tiếp'}', error: true);
         return;
       }
-      showSnack(context, 'Chưa lưu được: ${op.lastError ?? 'máy chủ từ chối'}');
+      showSnack(context, 'Chưa lưu được: ${op.lastError ?? 'máy chủ từ chối'}', error: true);
       context.pop();
       return;
     }

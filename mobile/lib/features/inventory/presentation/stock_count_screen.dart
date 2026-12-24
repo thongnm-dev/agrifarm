@@ -148,7 +148,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
               child: Row(children: [
                 const Expanded(child: Text('Trên sổ đang có')),
                 Text(
-                  current == null ? '…' : '${formatQty(current)} $unit',
+                  current == null ? '…' : p.qtyText(current),
                   style: TextStyle(
                     fontSize: AppText.title,
                     fontWeight: FontWeight.w800,
@@ -191,7 +191,7 @@ class _StockCountScreenState extends ConsumerState<StockCountScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 8),
               child: Text(
-                '${diff > 0 ? 'Thừa' : 'Thiếu'} ${formatQty(diff.abs())} $unit so với sổ',
+                '${diff > 0 ? 'Thừa' : 'Thiếu'} ${p.qtyText(diff.abs())} so với sổ',
                 style: TextStyle(fontWeight: FontWeight.w700, color: diff > 0 ? AppColors.info : AppColors.warningText),
               ),
             ),

@@ -63,7 +63,7 @@ class _SensorHistoryScreenState extends ConsumerState<SensorHistoryScreen> {
           return ListView(padding: pagePadding(context), children: [
             Text(s.name, style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
             Text(
-              [s.deviceName, if (s.orchardName != null) s.orchardName!, s.channel].join(' · '),
+              [s.deviceName, if (s.orchardName != null) s.orchardName!, if (channelLabel(s.channel) != s.name) channelLabel(s.channel)].join(' · '),
               style: const TextStyle(color: AppColors.textSecondary),
             ),
             const SizedBox(height: 12),
@@ -76,7 +76,7 @@ class _SensorHistoryScreenState extends ConsumerState<SensorHistoryScreen> {
               const Padding(
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
-                  'Cảm biến chưa hiệu chuẩn: biểu đồ hiển thị giá trị thô, chưa phải độ ẩm thể tích (VWC %).',
+                  'Cảm biến chưa hiệu chuẩn: biểu đồ hiển thị giá trị thô, chưa phải phần trăm độ ẩm đất.',
                   style: TextStyle(color: AppColors.warningText),
                 ),
               ),
@@ -196,21 +196,19 @@ class _SensorSettingsScreenState extends ConsumerState<SensorSettingsScreen> {
     }
   }
 
-  void _snack(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-
   Future<void> _save() async {
     final low = _low.text.trim().isEmpty ? null : parseDecimalInput(_low.text);
     final high = _high.text.trim().isEmpty ? null : parseDecimalInput(_high.text);
     if ((_low.text.trim().isNotEmpty && low == null) || (_high.text.trim().isNotEmpty && high == null)) {
-      _snack('Ngưỡng không hợp lệ');
+      showSnack(context, 'Ngưỡng không hợp lệ');
       return;
     }
     if (low != null && high != null && double.parse(low) >= double.parse(high)) {
-      _snack('Ngưỡng thấp phải nhỏ hơn ngưỡng cao');
+      showSnack(context, 'Ngưỡng thấp phải nhỏ hơn ngưỡng cao');
       return;
     }
     if (_ownLocation && _orchardId == null) {
-      _snack('Chọn vườn đặt cảm biến');
+      showSnack(context, 'Chọn vườn đặt cảm biến');
       return;
     }
     setState(() => _busy = true);
@@ -228,9 +226,9 @@ class _SensorSettingsScreenState extends ConsumerState<SensorSettingsScreen> {
             blockId: _ownLocation ? _blockId : null,
           );
       ref.invalidate(iotOverviewProvider);
-      if (mounted) _snack('Đã lưu cài đặt cảm biến');
+      if (mounted) showSnack(context, 'Đã lưu cài đặt cảm biến', success: true);
     } catch (e) {
-      if (mounted) _snack(_err(e));
+      if (mounted) showSnack(context, _err(e), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -239,7 +237,7 @@ class _SensorSettingsScreenState extends ConsumerState<SensorSettingsScreen> {
   Future<void> _calibrate() async {
     final vals = [_rawDry, _vwcDry, _rawWet, _vwcWet].map((c) => parseDecimalInput(c.text)).toList();
     if (vals.any((v) => v == null)) {
-      _snack('Nhập đủ 4 giá trị hiệu chuẩn');
+      showSnack(context, 'Nhập đủ 4 giá trị hiệu chuẩn');
       return;
     }
     setState(() => _busy = true);
@@ -255,9 +253,9 @@ class _SensorSettingsScreenState extends ConsumerState<SensorSettingsScreen> {
             vwcWet: vals[3]!,
           );
       ref.invalidate(iotOverviewProvider);
-      if (mounted) _snack('Đã lưu hiệu chuẩn phiên bản ${s.calibrationVersion}. Độ ẩm hiện tại: ${s.valueLabel}');
+      if (mounted) showSnack(context, 'Đã lưu hiệu chuẩn phiên bản ${s.calibrationVersion}. Độ ẩm hiện tại: ${s.valueLabel}', success: true);
     } catch (e) {
-      if (mounted) _snack(_err(e));
+      if (mounted) showSnack(context, _err(e), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -279,7 +277,7 @@ class _SensorSettingsScreenState extends ConsumerState<SensorSettingsScreen> {
           return ScrollWithActionBar(
             action: FilledButton(onPressed: _busy ? null : _save, child: const Text('Lưu cài đặt')),
             child: ListView(padding: pagePadding(context), children: [
-            Text('${s.deviceName} · kênh ${s.channel}', style: const TextStyle(color: AppColors.textSecondary)),
+            Text('${s.deviceName} · ${channelLabel(s.channel)}', style: const TextStyle(color: AppColors.textSecondary)),
             const SizedBox(height: 12),
             TextField(controller: _name, decoration: const InputDecoration(labelText: 'Tên cảm biến')),
             const SizedBox(height: 16),
@@ -338,7 +336,7 @@ class _SensorSettingsScreenState extends ConsumerState<SensorSettingsScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700)),
               const SizedBox(height: 4),
               Text(
-                'Cắm đầu dò vào đất khô, đọc giá trị thô rồi nhập độ ẩm thể tích tương ứng; làm lại với đất bão hòa nước. '
+                'Cắm đầu dò vào đất khô, đọc giá trị thô rồi nhập phần trăm độ ẩm tương ứng; làm lại với đất bão hòa nước. '
                 'Giá trị thô hiện tại: ${s.lastRaw == null ? '—' : formatSensorNumber(s.lastRaw!)} (${timeAgo(s.lastReadingAt)}).',
                 style: AppText.muted,
               ),
@@ -392,7 +390,7 @@ class _CalRow extends StatelessWidget {
         child: TextField(
           controller: vwc,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'VWC', suffixText: '%'),
+          decoration: const InputDecoration(labelText: 'Độ ẩm', suffixText: '%'),
         ),
       ),
     ]),

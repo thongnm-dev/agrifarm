@@ -6,6 +6,7 @@ import '../../../core/network/api_exception.dart';
 import '../../auth/presentation/auth_controller.dart';
 import '../../finance/domain/finance.dart';
 import '../domain/member.dart';
+import '../../../core/widgets/form_widgets.dart';
 
 /// Lời mời đang chờ gửi tới số điện thoại của người dùng.
 final myInvitationsProvider = FutureProvider.autoDispose<List<Invitation>>(
@@ -37,8 +38,7 @@ class _InvitationsCardState extends ConsumerState<InvitationsCard> {
       ref.invalidate(myInvitationsProvider);
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e is ApiException ? e.message : '$e')));
+        showSnack(context, e is ApiException ? e.message : '$e', error: true);
       }
     } finally {
       if (mounted) setState(() => _busy = null);
