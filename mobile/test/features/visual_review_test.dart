@@ -10,6 +10,8 @@ import 'package:agrifarm/core/sync/sync_state.dart';
 import 'package:agrifarm/core/widgets/chip_scroll_row.dart';
 import 'package:agrifarm/core/widgets/collapsing_fab.dart';
 import 'package:agrifarm/core/widgets/load_error.dart';
+import 'package:agrifarm/core/widgets/form_widgets.dart';
+import 'package:agrifarm/core/util/formatters.dart';
 import 'package:agrifarm/features/activity/data/activity_repository.dart';
 import 'package:agrifarm/features/activity/presentation/activity_form_screen.dart';
 import 'package:agrifarm/features/auth/presentation/auth_controller.dart';
@@ -89,6 +91,25 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(AlertDialog), findsNothing);
       expect(find.text('Ridomil'), findsOneWidget);
+    });
+
+    testWidgets('UX-30: gõ công và tiền công thì tổng tạm tính đổi ngay, rời form thì được hỏi', (tester) async {
+      phone(tester, size: const Size(390, 1600));
+      await tester.pumpWidget(app(orchards: const [orchard], units: const [kg]));
+      await tester.pumpAndSettle();
+      final guard = find.byType(DiscardGuard);
+      expect(find.text('Tổng chi phí'), findsNothing);
+      expect(tester.widget<DiscardGuard>(guard).dirty, isFalse);
+      await tester.enterText(find.widgetWithText(TextField, 'Số công'), '2');
+      await tester.enterText(find.widgetWithText(TextField, 'Tiền 1 công'), '300000');
+      await tester.pump();
+      expect(find.text(formatVnd(600000)), findsOneWidget);
+      expect(tester.widget<DiscardGuard>(guard).dirty, isTrue);
+      await tester.enterText(find.widgetWithText(TextField, 'Số công'), '');
+      await tester.enterText(find.widgetWithText(TextField, 'Tiền 1 công'), '');
+      await tester.pump();
+      expect(find.text('Tổng chi phí'), findsNothing);
+      expect(tester.widget<DiscardGuard>(guard).dirty, isFalse);
     });
 
     testWidgets('chưa đồng bộ đơn vị tính: báo cho người dùng thay vì im lặng', (tester) async {

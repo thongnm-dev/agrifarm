@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/database/app_database.dart' show LedgerRecord;
 import '../../../core/network/api_exception.dart';
 import '../../../core/util/formatters.dart';
 import '../../../core/util/vnd_input_formatter.dart';
@@ -55,6 +56,9 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
   final _notes = TextEditingController();
   bool _prefilled = false;
   bool _saving = false;
+
+  /// Tăng khi gõ vào ô chữ: chỉ phần tổng và chốt "bỏ thông tin đang nhập" dựng lại, không phải cả form.
+  final _typed = ValueNotifier(0);
   late bool _editLoading = widget.editId != null;
   String? _editSig;
 
@@ -106,6 +110,7 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
 
   @override
   void dispose() {
+    _typed.dispose();
     for (final c in [..._kg.values, ..._price.values, _lump, _deposit, _notes]) {
       c.dispose();
     }
@@ -237,6 +242,11 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
 
   void _snack(String m) => showSnack(context, m);
 
+  bool get _dirty => widget.editId != null
+      ? !_editLoading && _sig() != _editSig
+      : _buyer != null ||
+          [..._kg.values, ..._price.values, _lump, _deposit, _notes].any((c) => c.text.trim().isNotEmpty);
+
   @override
   Widget build(BuildContext context) {
     final farm = ref.watch(currentFarmProvider);
@@ -249,15 +259,9 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
       _prefilled = true;
       _prefillFromHarvests(harvestData);
     }
-    final lines = _lines(grades);
-    final total = _lumpSum ? (parseVndInput(_lump.text) ?? 0) : saleTotal(lines);
-    final deposit = _paid + (parseVndInput(_deposit.text) ?? 0);
-
-    final dirty = widget.editId != null ? !_editLoading && _sig() != _editSig : _buyer != null ||
-        [..._kg.values, ..._price.values, _lump, _deposit, _notes].any((c) => c.text.trim().isNotEmpty);
-
-    return DiscardGuard(
-      dirty: dirty && !_saving,
+    return ValueListenableBuilder(
+      valueListenable: _typed,
+      builder: (_, _, child) => DiscardGuard(dirty: _dirty && !_saving, child: child!),
       child: Scaffold(
       appBar: AppBar(title: Text(widget.editId == null ? 'Phiếu bán' : 'Sửa phiếu bán nháp')),
       body: _editLoading
@@ -296,88 +300,19 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
             onSelectionChanged: (v) => setState(() => _lumpSum = v.first),
           ),
           const SizedBox(height: 12),
-          if (unsold.isNotEmpty) ...[
-            const Text('Thu hoạch', style: TextStyle(fontWeight: FontWeight.w700)),
-            for (var i = 0; i < unsold.length; i++)
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _harvestIds.contains(unsold[i].id),
-                title: Text('${formatDate(unsold[i].occurredOn)} · ${unsold[i].subtitle}'),
-                subtitle: Text('${formatQty(money(unsold[i].quantity))} kg'),
-                onChanged: (v) => setState(() {
-                  v == true ? _harvestIds.add(unsold[i].id) : _harvestIds.remove(unsold[i].id);
-                  if (!_lumpSum) _prefillFromHarvests(harvestData);
-                }),
-              ),
-            const Divider(),
-          ],
-          if (_lumpSum)
-            TextField(
-              controller: _lump,
-              onChanged: (_) => setState(() {}),
-              keyboardType: TextInputType.number,
-              inputFormatters: const [VndInputFormatter()],
-              decoration: const InputDecoration(labelText: 'Tổng giá trị trọn gói', suffixText: 'đ'),
-            )
-          else
-            for (final g in grades)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    SizedBox(width: 82, child: Text(g.name)),
-                    Expanded(
-                      child: TextField(
-                        controller: _c(_kg, g.id),
-                        onChanged: (_) => setState(() {}),
-                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        // Nhãn luôn hiện để không nhập nhầm giá vào ô kg.
-                        decoration: const InputDecoration(labelText: 'Số kg', isDense: true),
-                      ),
-                    ),
-                    const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('×')),
-                    Expanded(
-                      child: TextField(
-                        controller: _c(_price, g.id),
-                        onChanged: (_) => setState(() {}),
-                        keyboardType: TextInputType.number,
-                        inputFormatters: const [VndInputFormatter()],
-              decoration: const InputDecoration(labelText: 'Giá/kg', isDense: true),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+          ..._harvestFields(unsold, harvestData),
+          ..._priceFields(grades),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              const Expanded(child: Text('Tổng giá trị', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.titleSmall))),
-              Text(formatVnd(total), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.title)),
-            ],
+          ValueListenableBuilder(
+            valueListenable: _typed,
+            builder: (_, _, _) => _AmountRow('Tổng giá trị', _total(grades)),
           ),
           const SizedBox(height: 16),
-          const Text('Thanh toán', style: TextStyle(fontWeight: FontWeight.w700)),
-          if (widget.editId != null)
-            Text(
-              _paid > 0
-                  ? 'Đã nhận ${formatVnd(_paid)}. Ghi thêm hoặc xóa ở màn chi tiết phiếu.'
-                  : 'Chưa nhận tiền. Ghi thanh toán ở màn chi tiết phiếu.',
-              style: const TextStyle(color: AppColors.textSecondary),
-            )
-          else
-          TextField(
-            controller: _deposit,
-            onChanged: (_) => setState(() {}),
-            keyboardType: TextInputType.number,
-            inputFormatters: const [VndInputFormatter()],
-              decoration: const InputDecoration(labelText: 'Tiền cọc / đã nhận', suffixText: 'đ'),
-          ),
-          const SizedBox(height: 4),
-          Text('Còn phải thu: ${formatVnd(total - deposit)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+          ..._paymentFields(grades),
           const SizedBox(height: 12),
           TextField(
             controller: _notes,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => _typed.value++,
             decoration: const InputDecoration(labelText: 'Ghi chú'),
           ),
         ],
@@ -394,4 +329,104 @@ class _SaleFormScreenState extends ConsumerState<SaleFormScreen> {
       ),
     );
   }
+
+  double _total(List<CatalogEntry> grades) => _lumpSum ? (parseVndInput(_lump.text) ?? 0) : saleTotal(_lines(grades));
+
+  /// Các lần thu hoạch chưa bán: tích vào thì điền sẵn số kg.
+  List<Widget> _harvestFields(List<LedgerRecord> unsold, List<Map<String, dynamic>> harvestData) => [
+      if (unsold.isNotEmpty) ...[
+        const Text('Thu hoạch', style: TextStyle(fontWeight: FontWeight.w700)),
+        for (var i = 0; i < unsold.length; i++)
+          CheckboxListTile(
+            contentPadding: EdgeInsets.zero,
+            value: _harvestIds.contains(unsold[i].id),
+            title: Text('${formatDate(unsold[i].occurredOn)} · ${unsold[i].subtitle}'),
+            subtitle: Text('${formatQty(money(unsold[i].quantity))} kg'),
+            onChanged: (v) => setState(() {
+              v == true ? _harvestIds.add(unsold[i].id) : _harvestIds.remove(unsold[i].id);
+              if (!_lumpSum) _prefillFromHarvests(harvestData);
+            }),
+          ),
+        const Divider(),
+      ],
+      ];
+
+  List<Widget> _priceFields(List<CatalogEntry> grades) => [
+      if (_lumpSum)
+        TextField(
+          controller: _lump,
+          onChanged: (_) => _typed.value++,
+          keyboardType: TextInputType.number,
+          inputFormatters: const [VndInputFormatter()],
+          decoration: const InputDecoration(labelText: 'Tổng giá trị trọn gói', suffixText: 'đ'),
+        )
+      else
+        for (final g in grades)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                SizedBox(width: 82, child: Text(g.name)),
+                Expanded(
+                  child: TextField(
+                    controller: _c(_kg, g.id),
+                    onChanged: (_) => _typed.value++,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    // Nhãn luôn hiện để không nhập nhầm giá vào ô kg.
+                    decoration: const InputDecoration(labelText: 'Số kg', isDense: true),
+                  ),
+                ),
+                const Padding(padding: EdgeInsets.symmetric(horizontal: 6), child: Text('×')),
+                Expanded(
+                  child: TextField(
+                    controller: _c(_price, g.id),
+                    onChanged: (_) => _typed.value++,
+                    keyboardType: TextInputType.number,
+                    inputFormatters: const [VndInputFormatter()],
+                    decoration: const InputDecoration(labelText: 'Giá/kg', isDense: true),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ];
+
+  List<Widget> _paymentFields(List<CatalogEntry> grades) => [
+      const Text('Thanh toán', style: TextStyle(fontWeight: FontWeight.w700)),
+      if (widget.editId != null)
+        Text(
+          _paid > 0
+              ? 'Đã nhận ${formatVnd(_paid)}. Ghi thêm hoặc xóa ở màn chi tiết phiếu.'
+              : 'Chưa nhận tiền. Ghi thanh toán ở màn chi tiết phiếu.',
+          style: const TextStyle(color: AppColors.textSecondary),
+        )
+      else
+      TextField(
+        controller: _deposit,
+        onChanged: (_) => _typed.value++,
+        keyboardType: TextInputType.number,
+        inputFormatters: const [VndInputFormatter()],
+          decoration: const InputDecoration(labelText: 'Tiền cọc / đã nhận', suffixText: 'đ'),
+      ),
+      const SizedBox(height: 4),
+      ValueListenableBuilder(
+        valueListenable: _typed,
+        builder: (_, _, _) => Text(
+          'Còn phải thu: ${formatVnd(_total(grades) - _paid - (parseVndInput(_deposit.text) ?? 0))}',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
+      ),
+      ];
+}
+
+class _AmountRow extends StatelessWidget {
+  const _AmountRow(this.label, this.amount);
+  final String label;
+  final double amount;
+
+  @override
+  Widget build(BuildContext context) => Row(children: [
+        Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.titleSmall))),
+        Text(formatVnd(amount), style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.title)),
+      ]);
 }

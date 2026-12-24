@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../catalog/domain/catalog.dart';
 import '../../guest/presentation/guest_providers.dart';
 import '../../../app/theme.dart';
 import '../../../core/database/app_database.dart' show LedgerRecord;
@@ -378,7 +379,6 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
       _shown = merged.take(_limit).toList();
     }
     final list = _shown;
-    final filtered = _range != null || _orchardId != widget.orchardId || _type != null;
     return Scaffold(
       // Nhật ký của một vườn: ghi tên vườn lên tiêu đề vì các dòng không lặp lại tên vườn nữa.
       appBar: AppBar(
@@ -391,143 +391,147 @@ class _ActivityLogScreenState extends ConsumerState<ActivityLogScreen> {
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: ChipScrollRow(
-              padding: pagePadding(context, top: 0, bottom: 0),
-              children: [
-                ChoiceChip(label: const Text('Tất cả'), selected: _type == null, onSelected: (_) => _setType(null)),
-                for (final t in types)
-                  ChoiceChip(label: Text(t.name), selected: _type == t.code, onSelected: (_) => _setType(t.code)),
-                ChoiceChip(
-                  label: const Text('Thu hoạch'),
-                  selected: _type == _harvestType,
-                  onSelected: (_) => _setType(_harvestType),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: pagePadding(context, top: 0, bottom: 6),
-            child: Row(children: [
-              if (widget.orchardId == null && orchards.length > 1) ...[
-                Expanded(
-                  child: _FilterMenu(
-                    icon: Icons.park_outlined,
-                    label: orchards.where((o) => o.id == _orchardId).firstOrNull?.name ?? 'Tất cả vườn',
-                    active: _orchardId != null,
-                    options: [('', 'Tất cả vườn'), for (final o in orchards) (o.id, o.name)],
-                    onSelected: (v) => setState(() {
-                      _orchardId = v.isEmpty ? null : v;
-                      _limit = _page;
-                    }),
-                  ),
-                ),
-                const SizedBox(width: 8),
-              ],
-              Expanded(
-                child: _FilterMenu(
-                  icon: Icons.calendar_today_outlined,
-                  label: _range?.label ?? 'Mọi ngày',
-                  active: _range != null,
-                  options: const [
-                    ('', 'Mọi ngày'),
-                    ('30', '30 ngày qua'),
-                    ('month', 'Tháng này'),
-                    ('last', 'Tháng trước'),
-                    ('custom', 'Chọn khoảng ngày'),
-                  ],
-                  onSelected: _pickRange,
-                ),
-              ),
-            ]),
-          ),
+          _typeChips(types),
+          _filters(orchards),
           Expanded(
-            child: Builder(
-              builder: (context) {
-                if (list == null) {
-                  final error = items.error ?? harvests.error;
-                  return error != null
-                      ? LoadError(
-                          what: 'nhật ký',
-                          error: error,
-                          onRetry: () {
-                            ref.invalidate(diaryHarvestsProvider(query));
-                            return ref.refresh(diaryActivitiesProvider(query).future);
-                          },
-                        )
-                      : const Center(child: CircularProgressIndicator());
-                }
-                if (list.isEmpty) {
-                  // Lọc theo vườn, ngày hoặc thu hoạch mà trống: chỉ cách bỏ lọc, không nói là chưa từng ghi.
-                  if (filtered && (_range != null || _orchardId != widget.orchardId || _type == _harvestType)) {
-                    return SingleChildScrollView(
-                      child: EmptyState(
-                        icon: Icons.filter_alt_off_outlined,
-                        title: 'Không có bản ghi nào',
-                        message: 'Không có việc nào khớp với bộ lọc đang chọn.',
-                        action: OutlinedButton(
-                          style: AppButtons.outlined,
-                          onPressed: _clearFilters,
-                          child: const Text('Bỏ lọc'),
-                        ),
-                      ),
-                    );
-                  }
-                  final typeName = types.where((t) => t.code == _type).firstOrNull?.name;
-                  final query = {'type': ?_type, 'orchard': ?widget.orchardId};
-                  return SingleChildScrollView(
-                    child: EmptyState(
-                      icon: Icons.event_note_outlined,
-                      title: typeName == null ? 'Chưa có hoạt động' : 'Chưa ghi lần ${typeName.toLowerCase()} nào',
-                      message: 'Ghi lại mỗi lần phun thuốc, bón phân để tính chi phí và thời gian cách ly.',
-                      action: canWrite(ref.watch(currentFarmProvider).role)
-                          ? FilledButton.icon(
-                              style: AppButtons.filled,
-                              onPressed: () => context.push(
-                                Uri(path: '/activities/new', queryParameters: query.isEmpty ? null : query).toString(),
-                              ),
-                              icon: const Icon(Icons.add),
-                              label: const Text('Ghi hoạt động'),
-                            )
-                          : null,
-                    ),
-                  );
-                }
-                // Đủ một trang thì có thể còn bản cũ hơn: thêm nút tải tiếp ở cuối.
-                final hasMore = list.length >= _limit;
-                // Dựng dần khi cuộn (builder) thay vì dựng sẵn cả trăm thẻ.
-                return ListView.builder(
-                  padding: pagePadding(context, top: 8, bottom: 96),
-                  itemCount: list.length + (hasMore ? 1 : 0),
-                  itemBuilder: (context, i) => i < list.length
-                      ? switch (list[i]) {
-                          final LedgerRecord r => HarvestTimelineRow(
-                            record: r,
-                            showOrchard: widget.orchardId == null,
-                            first: i == 0,
-                            last: i == list.length - 1 && !hasMore,
-                          ),
-                          final e => ActivityTimelineRow(
-                            entry: e as ActivityEntry,
-                            showOrchard: widget.orchardId == null,
-                            first: i == 0,
-                            last: i == list.length - 1 && !hasMore,
-                          ),
-                        }
-                      : Center(
-                          child: TextButton.icon(
-                            onPressed: () => setState(() => _limit += _page),
-                            icon: const Icon(Icons.expand_more),
-                            label: const Text('Xem bản cũ hơn'),
-                          ),
-                        ),
-                );
-              },
-            ),
+            child: list == null
+                ? _pending(query, items.error ?? harvests.error)
+                : list.isEmpty
+                ? SingleChildScrollView(child: _empty(types))
+                : _timeline(list),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _typeChips(List<CatalogEntry> types) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: ChipScrollRow(
+        padding: pagePadding(context, top: 0, bottom: 0),
+        children: [
+          ChoiceChip(label: const Text('Tất cả'), selected: _type == null, onSelected: (_) => _setType(null)),
+          for (final t in types)
+            ChoiceChip(label: Text(t.name), selected: _type == t.code, onSelected: (_) => _setType(t.code)),
+          ChoiceChip(
+            label: const Text('Thu hoạch'),
+            selected: _type == _harvestType,
+            onSelected: (_) => _setType(_harvestType),
+          ),
+        ],
+      ),
+    );
+
+  Widget _filters(List<Orchard> orchards) => Padding(
+      padding: pagePadding(context, top: 0, bottom: 6),
+      child: Row(children: [
+        if (widget.orchardId == null && orchards.length > 1) ...[
+          Expanded(
+            child: _FilterMenu(
+              icon: Icons.park_outlined,
+              label: orchards.where((o) => o.id == _orchardId).firstOrNull?.name ?? 'Tất cả vườn',
+              active: _orchardId != null,
+              options: [('', 'Tất cả vườn'), for (final o in orchards) (o.id, o.name)],
+              onSelected: (v) => setState(() {
+                _orchardId = v.isEmpty ? null : v;
+                _limit = _page;
+              }),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+        Expanded(
+          child: _FilterMenu(
+            icon: Icons.calendar_today_outlined,
+            label: _range?.label ?? 'Mọi ngày',
+            active: _range != null,
+            options: const [
+              ('', 'Mọi ngày'),
+              ('30', '30 ngày qua'),
+              ('month', 'Tháng này'),
+              ('last', 'Tháng trước'),
+              ('custom', 'Chọn khoảng ngày'),
+            ],
+            onSelected: _pickRange,
+          ),
+        ),
+      ]),
+    );
+
+  /// Chưa có dữ liệu lần đầu: đang tải hoặc tải lỗi.
+  Widget _pending(DiaryQuery query, Object? error) => error == null
+      ? const Center(child: CircularProgressIndicator())
+      : LoadError(
+          what: 'nhật ký',
+          error: error,
+          onRetry: () {
+            ref.invalidate(diaryHarvestsProvider(query));
+            return ref.refresh(diaryActivitiesProvider(query).future);
+          },
+        );
+
+  Widget _empty(List<CatalogEntry> types) {
+    // Lọc theo vườn, ngày hoặc thu hoạch mà trống: chỉ cách bỏ lọc, không nói là chưa từng ghi.
+    if (_range != null || _orchardId != widget.orchardId || _type == _harvestType) {
+      return EmptyState(
+        icon: Icons.filter_alt_off_outlined,
+        title: 'Không có bản ghi nào',
+        message: 'Không có việc nào khớp với bộ lọc đang chọn.',
+        action: OutlinedButton(
+          style: AppButtons.outlined,
+          onPressed: _clearFilters,
+          child: const Text('Bỏ lọc'),
+        ),
+      );
+    }
+    final typeName = types.where((t) => t.code == _type).firstOrNull?.name;
+    final query = {'type': ?_type, 'orchard': ?widget.orchardId};
+    return EmptyState(
+      icon: Icons.event_note_outlined,
+      title: typeName == null ? 'Chưa có hoạt động' : 'Chưa ghi lần ${typeName.toLowerCase()} nào',
+      message: 'Ghi lại mỗi lần phun thuốc, bón phân để tính chi phí và thời gian cách ly.',
+      action: canWrite(ref.watch(currentFarmProvider).role)
+          ? FilledButton.icon(
+              style: AppButtons.filled,
+              onPressed: () => context.push(
+                Uri(path: '/activities/new', queryParameters: query.isEmpty ? null : query).toString(),
+              ),
+              icon: const Icon(Icons.add),
+              label: const Text('Ghi hoạt động'),
+            )
+          : null,
+    );
+  }
+
+  Widget _timeline(List<Object> list) {
+    // Đủ một trang thì có thể còn bản cũ hơn: thêm nút tải tiếp ở cuối.
+    final hasMore = list.length >= _limit;
+    // Dựng dần khi cuộn (builder) thay vì dựng sẵn cả trăm thẻ.
+    return ListView.builder(
+      padding: pagePadding(context, top: 8, bottom: 96),
+      itemCount: list.length + (hasMore ? 1 : 0),
+      itemBuilder: (context, i) => i < list.length
+          ? switch (list[i]) {
+              final LedgerRecord r => HarvestTimelineRow(
+                record: r,
+                showOrchard: widget.orchardId == null,
+                first: i == 0,
+                last: i == list.length - 1 && !hasMore,
+              ),
+              final e => ActivityTimelineRow(
+                entry: e as ActivityEntry,
+                showOrchard: widget.orchardId == null,
+                first: i == 0,
+                last: i == list.length - 1 && !hasMore,
+              ),
+            }
+          : Center(
+              child: TextButton.icon(
+                onPressed: () => setState(() => _limit += _page),
+                icon: const Icon(Icons.expand_more),
+                label: const Text('Xem bản cũ hơn'),
+              ),
+            ),
     );
   }
 }
