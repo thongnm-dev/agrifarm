@@ -60,6 +60,9 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
   final _rate = TextEditingController();
   bool _saving = false;
 
+  /// Tăng khi gõ vào ô chữ: chỉ phần tổng tiền và chốt "bỏ thông tin đang nhập" dựng lại, không phải cả form.
+  final _typed = ValueNotifier(0);
+
   /// Sửa bản nháp: dữ liệu cũ chờ danh mục sản phẩm, đơn vị tải xong mới điền vào form.
   Map<String, dynamic>? _editData;
   bool _editLoading = false;
@@ -85,6 +88,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
 
   @override
   void dispose() {
+    _typed.dispose();
     for (final c in [_targetNote, _notes, _workdays, _rate]) {
       c.dispose();
     }
@@ -372,12 +376,27 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
     for (final c in [_targetNote, _notes, _workdays, _rate]) c.text.trim(),
   ].join('|');
 
+  bool get _dirty => widget.editId != null
+      ? !_editLoading && _sig() != _editSig
+      : _products.isNotEmpty || [_targetNote, _notes, _workdays, _rate].any((c) => c.text.trim().isNotEmpty);
+
+  /// Bản tạm chỉ để tính tổng tiền và thời gian cách ly.
+  ActivityDraft get _draft => ActivityDraft(
+        activityTypeId: '',
+        activityTypeCode: _typeCode,
+        activityTypeName: '',
+        performedOn: '',
+        orchardIds: const [],
+        orchardNames: const [],
+        products: _products,
+        labors: _labors,
+      );
+
   @override
   Widget build(BuildContext context) {
     final types = ref.watch(catalogKindProvider('activity_type')).value ?? const <CatalogEntry>[];
     final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
     final cycles = ref.watch(openCyclesProvider).value ?? const {};
-    final others = types.where((t) => !_tabTypes.contains(t.code)).toList();
     // Chọn sẵn vườn: vườn đang xem trên Tổng quan, hoặc vườn duy nhất của trang trại.
     if (!_orchardTouched && _orchardIds.isEmpty && orchards.isNotEmpty) {
       final scope = ref.read(dashboardScopeProvider);
@@ -394,25 +413,14 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
       _editSig = _sig();
     }
     final firstCycle = _orchardIds.isEmpty ? null : cycles[_orchardIds.first];
-    final draft = ActivityDraft(
-      activityTypeId: '',
-      activityTypeCode: _typeCode,
-      activityTypeName: '',
-      performedOn: '',
-      orchardIds: const [],
-      orchardNames: const [],
-      products: _products,
-      labors: _labors,
-    );
+    final phiDays = _draft.phiDays;
     final showTarget = _typeCode == 'SPRAY' || _typeCode == 'ROOT_TREATMENT';
 
-    final dirty = widget.editId != null
-        ? !_editLoading && _sig() != _editSig
-        : _products.isNotEmpty || [_targetNote, _notes, _workdays, _rate].any((c) => c.text.trim().isNotEmpty);
     final manage = canConfirm(ref.watch(currentFarmProvider).role);
 
-    return DiscardGuard(
-      dirty: dirty && !_saving,
+    return ValueListenableBuilder(
+      valueListenable: _typed,
+      builder: (_, _, child) => DiscardGuard(dirty: _dirty && !_saving, child: child!),
       child: Scaffold(
       appBar: AppBar(
         title: Text(widget.editId == null ? 'Ghi hoạt động' : 'Sửa bản nháp'),
@@ -422,76 +430,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           : ListView(
         padding: pagePadding(context, top: 8, bottom: 24),
         children: [
-          // Thanh chọn loại việc dạng tab như mockup: ba việc hay làm nhất, việc khác trong nút "Khác".
-          Row(children: [
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(color: AppColors.surfaceMuted, borderRadius: BorderRadius.circular(24)),
-                child: Row(children: [
-                  for (final t in types.where((t) => _tabTypes.contains(t.code)))
-                    Expanded(
-                      child: Semantics(
-                        container: true,
-                        button: true,
-                        inMutuallyExclusiveGroup: true,
-                        selected: _typeCode == t.code,
-                        child: Material(
-                        color: _typeCode == t.code ? AppColors.primary : Colors.transparent,
-                        borderRadius: BorderRadius.circular(20),
-                        child: InkWell(
-                          borderRadius: BorderRadius.circular(20),
-                          onTap: () => setState(() => _typeCode = t.code!),
-                          child: Container(
-                            height: 40,
-                            alignment: Alignment.center,
-                            padding: const EdgeInsets.symmetric(horizontal: 4),
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                t.name,
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontWeight: _typeCode == t.code ? FontWeight.w700 : FontWeight.w500,
-                                  color: _typeCode == t.code ? Colors.white : AppColors.textPrimary,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      )),
-                    ),
-                ]),
-              ),
-            ),
-            if (others.isNotEmpty) ...[
-              const SizedBox(width: 8),
-              PopupMenuButton<String>(
-                tooltip: 'Việc khác',
-                onSelected: (c) => setState(() => _typeCode = c),
-                itemBuilder: (_) => [for (final t in others) PopupMenuItem(value: t.code, child: Text(t.name))],
-                // Chưa chọn việc khác: chỉ là nút "⋯" gọn để ba tab chính đủ chỗ cho chữ.
-                child: Container(
-                  height: 48,
-                  constraints: const BoxConstraints(minWidth: 48),
-                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                  decoration: BoxDecoration(
-                    color: others.any((t) => t.code == _typeCode) ? AppColors.primary : AppColors.surfaceMuted,
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                  child: others.any((t) => t.code == _typeCode)
-                      ? Row(mainAxisSize: MainAxisSize.min, children: [
-                          Text(
-                            others.firstWhere((t) => t.code == _typeCode).name,
-                            style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
-                          ),
-                          const Icon(Icons.arrow_drop_down, color: Colors.white),
-                        ])
-                      : const Icon(Icons.more_horiz, color: AppColors.textPrimary),
-                ),
-              ),
-            ],
-          ]),
+          _TypeBar(types: types, selected: _typeCode, onSelected: (c) => setState(() => _typeCode = c)),
           // Nút điền lại lần ghi trước đặt ngay trong form (trước đây là chữ nhỏ trên thanh tiêu đề, ít người thấy):
           // phun thuốc, bón phân thường lặp lại cùng thuốc, cùng liều.
           if (widget.editId == null)
@@ -505,43 +444,7 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
           ),
           const SizedBox(height: 4),
           const _Label('Vườn'),
-          if (orchards.isEmpty) const NeedOrchardCard() else
-          ChipScrollRow(
-            children: [
-              for (final o in orchards)
-                FilterChip(
-                  label: Text(o.name),
-                  selected: _orchardIds.contains(o.id),
-                  onSelected: (v) => setState(() {
-                    _orchardTouched = true;
-                    _orchardMissing = false;
-                    v ? _orchardIds.add(o.id) : _orchardIds.remove(o.id);
-                    _blockIds.clear();
-                  }),
-                ),
-            ],
-          ),
-          if (_orchardMissing && _orchardIds.isEmpty)
-            const Padding(
-              padding: EdgeInsets.only(top: 4),
-              child: Text('Chọn ít nhất một vườn', style: TextStyle(color: AppColors.error, fontSize: AppText.caption)),
-            ),
-          if (_orchardIds.length > 1)
-            const Padding(
-              padding: EdgeInsets.only(top: 4),
-              child: Text(
-                'Số lượng và chi phí được chia theo diện tích các vườn.',
-                style: AppText.muted,
-              ),
-            ),
-          if (_orchardIds.length == 1)
-            _BlockChips(
-              orchardId: _orchardIds.first,
-              selected: _blockIds,
-              onChanged: (ids) => setState(() => _blockIds
-                ..clear()
-                ..addAll(ids)),
-            ),
+          ..._orchardFields(orchards),
           const SizedBox(height: 12),
           QuickDateField(label: 'Ngày làm', value: _date, onChanged: (d) => setState(() => _date = d)),
           if (_orchardIds.isNotEmpty) ...[
@@ -554,90 +457,36 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
             ),
           ],
           const SizedBox(height: 20),
-          Row(
-            children: [
-              const Expanded(child: _Label('Thuốc, phân đã dùng')),
-              TextButton.icon(onPressed: _addProduct, icon: const Icon(Icons.add), label: const Text('Thêm')),
-            ],
-          ),
-          for (var i = 0; i < _products.length; i++)
-            _ProductLineTile(line: _products[i], onRemove: () => setState(() => _products.removeAt(i))),
-          if (_products.isEmpty)
-            const Text(
-              'Bấm "Thêm" để chọn thuốc, phân lấy từ kho. Không dùng gì thì bỏ qua.',
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
+          ..._productFields(),
           const SizedBox(height: 16),
           if (showTarget) ...[
             TextField(
               controller: _targetNote,
-              onChanged: (_) => setState(() {}),
+              onChanged: (_) => _typed.value++,
               decoration: const InputDecoration(labelText: 'Trị sâu bệnh gì', hintText: 'Ví dụ: nấm hồng, rầy xanh'),
             ),
             const SizedBox(height: 8),
           ],
-          if (draft.phiDays != null)
+          if (phiDays != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
-              child: Text('Thời gian cách ly: ${draft.phiDays} ngày (theo thông tin thuốc)'),
+              child: Text('Thời gian cách ly: $phiDays ngày (theo thông tin thuốc)'),
             ),
-          const _Label('Thuê người làm (nếu có)'),
-          Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: TextField(
-                  controller: _workdays,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: const InputDecoration(labelText: 'Số công', hintText: 'Ví dụ: 2'),
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-              const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('×')),
-              Expanded(
-                flex: 3,
-                child: TextField(
-                  controller: _rate,
-                  keyboardType: TextInputType.number,
-                  inputFormatters: const [VndInputFormatter()],
-                  decoration: const InputDecoration(labelText: 'Tiền 1 công', suffixText: 'đ'),
-                  onChanged: (_) => setState(() {}),
-                ),
-              ),
-            ],
-          ),
+          ..._laborFields(),
           const SizedBox(height: 12),
           TextField(
             controller: _notes,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => _typed.value++,
             minLines: 2,
             maxLines: 5,
             // Chừa chỗ cho thanh nút Lưu nằm trên bàn phím, để dòng đang gõ không bị che.
             scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 160),
             decoration: const InputDecoration(labelText: 'Ghi chú', alignLabelWithHint: true),
           ),
-          // Chưa dùng thuốc phân, chưa thuê người: không hiện "0đ (tạm tính)" gây khó hiểu.
-          if (draft.provisionalCost > 0) ...[
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(color: AppColors.greenSoft, borderRadius: BorderRadius.circular(14)),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text('Tổng chi phí', style: TextStyle(fontWeight: FontWeight.w700)),
-                    Text('Tạm tính theo giá kho', style: AppText.muted),
-                  ]),
-                ),
-                Text(
-                  formatVnd(draft.provisionalCost),
-                  style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.headline),
-                ),
-              ],
-            ),
+          ValueListenableBuilder(
+            valueListenable: _typed,
+            builder: (_, _, _) => _CostTotal(_draft.provisionalCost),
           ),
-          ],
         ],
       ),
       bottomNavigationBar: FormActionBar(
@@ -651,6 +500,203 @@ class _ActivityFormScreenState extends ConsumerState<ActivityFormScreen> {
             FilledButton(onPressed: _saving ? null : () => _save(confirm: false), child: const Text('Lưu')),
         ],
       ),
+      ),
+    );
+  }
+
+  /// Chọn vườn (một hoặc nhiều) và khu vực, nếu vườn cũ đang chia khu.
+  List<Widget> _orchardFields(List<Orchard> orchards) => [
+      if (orchards.isEmpty) const NeedOrchardCard() else
+      ChipScrollRow(
+        children: [
+          for (final o in orchards)
+            FilterChip(
+              label: Text(o.name),
+              selected: _orchardIds.contains(o.id),
+              onSelected: (v) => setState(() {
+                _orchardTouched = true;
+                _orchardMissing = false;
+                v ? _orchardIds.add(o.id) : _orchardIds.remove(o.id);
+                _blockIds.clear();
+              }),
+            ),
+        ],
+      ),
+      if (_orchardMissing && _orchardIds.isEmpty)
+        const Padding(
+          padding: EdgeInsets.only(top: 4),
+          child: Text('Chọn ít nhất một vườn', style: TextStyle(color: AppColors.error, fontSize: AppText.caption)),
+        ),
+      if (_orchardIds.length > 1)
+        const Padding(
+          padding: EdgeInsets.only(top: 4),
+          child: Text(
+            'Số lượng và chi phí được chia theo diện tích các vườn.',
+            style: AppText.muted,
+          ),
+        ),
+      if (_orchardIds.length == 1)
+        _BlockChips(
+          orchardId: _orchardIds.first,
+          selected: _blockIds,
+          onChanged: (ids) => setState(() => _blockIds
+            ..clear()
+            ..addAll(ids)),
+        ),
+      ];
+
+  List<Widget> _productFields() => [
+      Row(
+        children: [
+          const Expanded(child: _Label('Thuốc, phân đã dùng')),
+          TextButton.icon(onPressed: _addProduct, icon: const Icon(Icons.add), label: const Text('Thêm')),
+        ],
+      ),
+      for (var i = 0; i < _products.length; i++)
+        _ProductLineTile(line: _products[i], onRemove: () => setState(() => _products.removeAt(i))),
+      if (_products.isEmpty)
+        const Text(
+          'Bấm "Thêm" để chọn thuốc, phân lấy từ kho. Không dùng gì thì bỏ qua.',
+          style: TextStyle(color: AppColors.textSecondary),
+        ),
+      ];
+
+  List<Widget> _laborFields() => [
+      const _Label('Thuê người làm (nếu có)'),
+      Row(
+        children: [
+          Expanded(
+            flex: 2,
+            child: TextField(
+              controller: _workdays,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              decoration: const InputDecoration(labelText: 'Số công', hintText: 'Ví dụ: 2'),
+              onChanged: (_) => _typed.value++,
+            ),
+          ),
+          const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: Text('×')),
+          Expanded(
+            flex: 3,
+            child: TextField(
+              controller: _rate,
+              keyboardType: TextInputType.number,
+              inputFormatters: const [VndInputFormatter()],
+              decoration: const InputDecoration(labelText: 'Tiền 1 công', suffixText: 'đ'),
+              onChanged: (_) => _typed.value++,
+            ),
+          ),
+        ],
+      ),
+      ];
+}
+
+/// Thanh chọn loại việc dạng tab như mockup: ba việc hay làm nhất, việc khác trong nút "Khác".
+class _TypeBar extends StatelessWidget {
+  const _TypeBar({required this.types, required this.selected, required this.onSelected});
+  final List<CatalogEntry> types;
+  final String selected;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final others = types.where((t) => !_tabTypes.contains(t.code)).toList();
+    return Row(children: [
+      Expanded(
+        child: Container(
+          padding: const EdgeInsets.all(4),
+          decoration: BoxDecoration(color: AppColors.surfaceMuted, borderRadius: BorderRadius.circular(24)),
+          child: Row(children: [
+            for (final t in types.where((t) => _tabTypes.contains(t.code)))
+              Expanded(
+                child: Semantics(
+                  container: true,
+                  button: true,
+                  inMutuallyExclusiveGroup: true,
+                  selected: selected == t.code,
+                  child: Material(
+                  color: selected == t.code ? AppColors.primary : Colors.transparent,
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(20),
+                    onTap: () => onSelected(t.code!),
+                    child: Container(
+                      height: 40,
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          t.name,
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontWeight: selected == t.code ? FontWeight.w700 : FontWeight.w500,
+                            color: selected == t.code ? Colors.white : AppColors.textPrimary,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )),
+              ),
+          ]),
+        ),
+      ),
+      if (others.isNotEmpty) ...[
+        const SizedBox(width: 8),
+        PopupMenuButton<String>(
+          tooltip: 'Việc khác',
+          onSelected: onSelected,
+          itemBuilder: (_) => [for (final t in others) PopupMenuItem(value: t.code, child: Text(t.name))],
+          // Chưa chọn việc khác: chỉ là nút "⋯" gọn để ba tab chính đủ chỗ cho chữ.
+          child: Container(
+            height: 48,
+            constraints: const BoxConstraints(minWidth: 48),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              color: others.any((t) => t.code == selected) ? AppColors.primary : AppColors.surfaceMuted,
+              borderRadius: BorderRadius.circular(24),
+            ),
+            child: others.any((t) => t.code == selected)
+                ? Row(mainAxisSize: MainAxisSize.min, children: [
+                    Text(
+                      others.firstWhere((t) => t.code == selected).name,
+                      style: const TextStyle(fontWeight: FontWeight.w600, color: Colors.white),
+                    ),
+                    const Icon(Icons.arrow_drop_down, color: Colors.white),
+                  ])
+                : const Icon(Icons.more_horiz, color: AppColors.textPrimary),
+          ),
+        ),
+      ],
+    ]);
+  }
+}
+
+/// Tổng tạm tính. Chưa dùng thuốc phân, chưa thuê người thì ẩn: "0đ (tạm tính)" gây khó hiểu.
+class _CostTotal extends StatelessWidget {
+  const _CostTotal(this.amount);
+  final double amount;
+
+  @override
+  Widget build(BuildContext context) {
+    if (amount <= 0) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 20),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: AppColors.greenSoft, borderRadius: BorderRadius.circular(14)),
+        child: Row(children: [
+          const Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('Tổng chi phí', style: TextStyle(fontWeight: FontWeight.w700)),
+              Text('Tạm tính theo giá kho', style: AppText.muted),
+            ]),
+          ),
+          Text(
+            formatVnd(amount),
+            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: AppText.headline),
+          ),
+        ]),
       ),
     );
   }

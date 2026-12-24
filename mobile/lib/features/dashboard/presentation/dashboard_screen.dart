@@ -78,9 +78,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final area = inScope.fold<double>(0, (sum, o) => sum + (double.tryParse(o.areaHa ?? '') ?? 0));
     final trees = inScope.fold<int>(0, (sum, o) => sum + o.treeCount);
     final cycles = ref.watch(openCyclesProvider).value ?? const <String, CropCycleInfo>{};
-    bool hasStage(Orchard o) => cycles[o.id]?.currentStageName != null;
-    final staged = inScope.where(hasStage).toList();
-    final unstaged = inScope.where((o) => !hasStage(o)).toList();
     final localRecent = ref.watch(activitiesProvider((orchardId: scope, typeCode: null, limit: 5))).value ?? const [];
     final dash = ref.watch(dashboardDataProvider((orchardId: scope, chart: _chart)));
     final data = dash.value;
@@ -130,44 +127,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ),
           if (!firstLoad) ...[
             const SizedBox(height: 12),
-            StatGrid(children: [
-              if (withMoney) ...[
-                StatTile(
-                  icon: Icons.eco,
-                  label: 'Tổng thu vụ này',
-                  value: summaryJson == null ? '—' : formatVnd(money(summaryJson['revenue_vnd'])),
-                  onTap: () => context.push('/reports'),
-                ),
-                StatTile(
-                  icon: Icons.bar_chart,
-                  label: 'Lợi nhuận vụ này',
-                  value: summaryJson == null ? '—' : formatVnd(money(summaryJson['profit_vnd'])),
-                  valueColor: summaryJson != null && money(summaryJson['profit_vnd']) < 0 ? AppColors.error : AppColors.textPrimary,
-                  onTap: () => context.push('/reports'),
-                ),
-              ],
-              StatTile(
-                icon: Icons.park,
-                label: 'Diện tích',
-                value: area == 0 ? '—' : '${formatNumber(area)} ha',
-                onTap: () => context.go('/orchards'),
-              ),
-              if (!withMoney)
-                StatTile(
-                  icon: Icons.forest_outlined,
-                  label: 'Số cây',
-                  value: formatNumber(trees),
-                  onTap: () => context.go('/orchards'),
-                ),
-              StatTile(
-                icon: Icons.inventory_2,
-                label: 'Sản lượng vụ này',
-                iconColor: AppColors.warning,
-                iconBackground: AppColors.warningSoft,
-                value: harvestKg == null ? '—' : _tons(harvestKg),
-                onTap: () => context.push('/harvests'),
-              ),
-            ]),
+            _SeasonStats(summary: summaryJson, area: area, trees: trees, harvestKg: harvestKg, withMoney: withMoney),
           ],
           // Lần đầu đăng nhập trên máy này: dữ liệu chưa tải về, đừng hiện "0 vườn", "Chưa có việc".
           if (firstLoad)
@@ -178,33 +138,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           // Thứ tự: việc hôm nay/quá hạn trước (việc cần làm ngay), rồi lối tắt, thời tiết, cảm biến, tiền.
           UpcomingTasksCard(orchardId: scope),
           const SizedBox(height: 8),
-          // Lối tắt; khi đang chọn một vườn thì mở đúng phần của vườn đó.
-          if (!simple)
-          ChipScrollRow(
-            children: [
-              ActionChip(
-                avatar: const Icon(Icons.event_note, size: 18),
-                label: const Text('Nhật ký'),
-                onPressed: () => context.push(scope == null ? '/activities' : '/orchards/$scope/activities'),
-              ),
-              ActionChip(
-                avatar: const Icon(Icons.timeline, size: 18),
-                label: const Text('Mùa vụ'),
-                onPressed: () => scope == null ? context.go('/orchards') : context.push('/orchards/$scope'),
-              ),
-              if (withMoney)
-                ActionChip(
-                  avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
-                  label: const Text('Thu chi'),
-                  onPressed: () => context.go('/finance'),
-                ),
-              ActionChip(
-                avatar: const Icon(Icons.inventory_2_outlined, size: 18),
-                label: const Text('Kho'),
-                onPressed: () => context.push('/stock'),
-              ),
-            ],
-          ),
+          if (!simple) _Shortcuts(scope: scope, withMoney: withMoney),
           const SizedBox(height: 4),
           if (scope == null)
             const FarmWeatherCard()
@@ -228,86 +162,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               compact: true,
             ),
           const SectionHeader('Giai đoạn hiện tại'),
-          // Vườn chưa ghi giai đoạn gom thành một dòng nhắc: trước đây mỗi vườn một dòng
-          // "Chưa ghi giai đoạn", chiếm nửa màn hình mà không có thông tin.
-          CollapsibleRows(
-            children: [
-              for (final o in staged)
-                AppTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.spa_outlined, color: AppColors.primary),
-                  title: Text(o.name),
-                  subtitle: Text(_stageLine(cycles[o.id])),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => context.push('/orchards/${o.id}'),
-                ),
-            ],
-          ),
-          if (unstaged.length == 1)
-            AppTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.spa_outlined, color: AppColors.textSecondary),
-              title: Text(unstaged.first.name),
-              subtitle: Text(_stageLine(cycles[unstaged.first.id])),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/orchards/${unstaged.first.id}'),
-            )
-          else if (unstaged.length > 1)
-            AppTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.edit_calendar_outlined, color: AppColors.warning),
-              title: Text(
-                staged.isEmpty ? 'Chưa vườn nào ghi giai đoạn' : '${unstaged.length} vườn chưa ghi giai đoạn',
-              ),
-              subtitle: Text(
-                unstaged.map((o) => o.name).join(', '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.go('/orchards'),
-            ),
-          if (unstaged.length > 1)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 4),
-              child: Text(
-                'Mở từng vườn, bấm "Chuyển giai đoạn" để ghi cây đang ở giai đoạn nào.',
-                style: AppText.muted,
-              ),
-            ),
+          _StageRows(orchards: inScope, cycles: cycles),
           if (orchards.isEmpty && canConfirm(farm.role))
             AppTile(
               leading: const Icon(Icons.add_circle_outline, color: AppColors.primary),
               title: const Text('Thêm vườn đầu tiên'),
               onTap: () => context.push('/orchards/new'),
             ),
-          if (withMoney && months.isNotEmpty) ...[
-            SectionHeader(
-              'Thống kê nhanh',
-              action: 'Xem chi tiết',
-              onAction: () => context.push('/reports'),
-            ),
-            Row(
-              children: [
-                const Spacer(),
-                SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  style: const ButtonStyle(visualDensity: VisualDensity.compact),
-                  segments: const [
-                    ButtonSegment(value: '6m', label: OneLineLabel('6 tháng')),
-                    ButtonSegment(value: 'season', label: OneLineLabel('Vụ')),
-                  ],
-                  selected: {_chart},
-                  onSelectionChanged: (v) => setState(() => _chart = v.first),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SoftCard(child: MonthBars(points: months)),
-          ],
+          if (withMoney && months.isNotEmpty)
+            _QuickChart(months: months, chart: _chart, onChanged: (v) => setState(() => _chart = v)),
           SectionHeader(
             'Hoạt động gần đây',
             action: 'Xem tất cả',
@@ -328,9 +191,110 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       ),
     );
   }
+}
+
+/// Bốn ô số liệu vụ này. Không xem được tiền thì thay thu và lợi nhuận bằng số cây.
+class _SeasonStats extends StatelessWidget {
+  const _SeasonStats({
+    required this.summary,
+    required this.area,
+    required this.trees,
+    required this.harvestKg,
+    required this.withMoney,
+  });
+  final Map<String, dynamic>? summary;
+  final double area;
+  final int trees;
+  final double? harvestKg;
+  final bool withMoney;
 
   /// Sản lượng: dưới 1 tấn ghi kg, từ 1 tấn ghi tấn (2,8 tấn).
   static String _tons(double kg) => kg < 1000 ? '${formatNumber(kg.round())} kg' : '${formatNumber((kg / 100).round() / 10)} tấn';
+
+  @override
+  Widget build(BuildContext context) {
+    final s = summary;
+    final kg = harvestKg;
+    return StatGrid(children: [
+      if (withMoney) ...[
+        StatTile(
+          icon: Icons.eco,
+          label: 'Tổng thu vụ này',
+          value: s == null ? '—' : formatVnd(money(s['revenue_vnd'])),
+          onTap: () => context.push('/reports'),
+        ),
+        StatTile(
+          icon: Icons.bar_chart,
+          label: 'Lợi nhuận vụ này',
+          value: s == null ? '—' : formatVnd(money(s['profit_vnd'])),
+          valueColor: s != null && money(s['profit_vnd']) < 0 ? AppColors.error : AppColors.textPrimary,
+          onTap: () => context.push('/reports'),
+        ),
+      ],
+      StatTile(
+        icon: Icons.park,
+        label: 'Diện tích',
+        value: area == 0 ? '—' : '${formatNumber(area)} ha',
+        onTap: () => context.go('/orchards'),
+      ),
+      if (!withMoney)
+        StatTile(
+          icon: Icons.forest_outlined,
+          label: 'Số cây',
+          value: formatNumber(trees),
+          onTap: () => context.go('/orchards'),
+        ),
+      StatTile(
+        icon: Icons.inventory_2,
+        label: 'Sản lượng vụ này',
+        iconColor: AppColors.warning,
+        iconBackground: AppColors.warningSoft,
+        value: kg == null ? '—' : _tons(kg),
+        onTap: () => context.push('/harvests'),
+      ),
+    ]);
+  }
+}
+
+/// Lối tắt; khi đang chọn một vườn thì mở đúng phần của vườn đó.
+class _Shortcuts extends StatelessWidget {
+  const _Shortcuts({required this.scope, required this.withMoney});
+  final String? scope;
+  final bool withMoney;
+
+  @override
+  Widget build(BuildContext context) => ChipScrollRow(
+      children: [
+        ActionChip(
+          avatar: const Icon(Icons.event_note, size: 18),
+          label: const Text('Nhật ký'),
+          onPressed: () => context.push(scope == null ? '/activities' : '/orchards/$scope/activities'),
+        ),
+        ActionChip(
+          avatar: const Icon(Icons.timeline, size: 18),
+          label: const Text('Mùa vụ'),
+          onPressed: () => scope == null ? context.go('/orchards') : context.push('/orchards/$scope'),
+        ),
+        if (withMoney)
+          ActionChip(
+            avatar: const Icon(Icons.account_balance_wallet_outlined, size: 18),
+            label: const Text('Thu chi'),
+            onPressed: () => context.go('/finance'),
+          ),
+        ActionChip(
+          avatar: const Icon(Icons.inventory_2_outlined, size: 18),
+          label: const Text('Kho'),
+          onPressed: () => context.push('/stock'),
+        ),
+      ],
+    );
+}
+
+/// Giai đoạn cây của từng vườn; vườn chưa ghi gom thành một dòng nhắc.
+class _StageRows extends StatelessWidget {
+  const _StageRows({required this.orchards, required this.cycles});
+  final List<Orchard> orchards;
+  final Map<String, CropCycleInfo> cycles;
 
   static String _stageLine(CropCycleInfo? c) {
     if (c == null) return 'Chuẩn bị vào vụ';
@@ -338,6 +302,102 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final end = c.currentStageExpectedEnd;
     return end == null ? stage : '$stage · đến ${formatDate(end)}';
   }
+
+  @override
+  Widget build(BuildContext context) {
+    bool hasStage(Orchard o) => cycles[o.id]?.currentStageName != null;
+    final staged = orchards.where(hasStage).toList();
+    final unstaged = orchards.where((o) => !hasStage(o)).toList();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      // Vườn chưa ghi giai đoạn gom thành một dòng nhắc: trước đây mỗi vườn một dòng
+      // "Chưa ghi giai đoạn", chiếm nửa màn hình mà không có thông tin.
+      CollapsibleRows(
+        children: [
+          for (final o in staged)
+            AppTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.spa_outlined, color: AppColors.primary),
+              title: Text(o.name),
+              subtitle: Text(_stageLine(cycles[o.id])),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/orchards/${o.id}'),
+            ),
+        ],
+      ),
+      if (unstaged.length == 1)
+        AppTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.spa_outlined, color: AppColors.textSecondary),
+          title: Text(unstaged.first.name),
+          subtitle: Text(_stageLine(cycles[unstaged.first.id])),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.push('/orchards/${unstaged.first.id}'),
+        )
+      else if (unstaged.length > 1)
+        AppTile(
+          dense: true,
+          contentPadding: EdgeInsets.zero,
+          leading: const Icon(Icons.edit_calendar_outlined, color: AppColors.warning),
+          title: Text(
+            staged.isEmpty ? 'Chưa vườn nào ghi giai đoạn' : '${unstaged.length} vườn chưa ghi giai đoạn',
+          ),
+          subtitle: Text(
+            unstaged.map((o) => o.name).join(', '),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => context.go('/orchards'),
+        ),
+      if (unstaged.length > 1)
+        const Padding(
+          padding: EdgeInsets.only(bottom: 4),
+          child: Text(
+            'Mở từng vườn, bấm "Chuyển giai đoạn" để ghi cây đang ở giai đoạn nào.',
+            style: AppText.muted,
+          ),
+        ),
+    ]);
+  }
+}
+
+/// Biểu đồ thu chi 6 tháng hoặc theo vụ.
+class _QuickChart extends StatelessWidget {
+  const _QuickChart({required this.months, required this.chart, required this.onChanged});
+  final List<MonthPoint> months;
+  final String chart;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionHeader(
+            'Thống kê nhanh',
+            action: 'Xem chi tiết',
+            onAction: () => context.push('/reports'),
+          ),
+          Row(
+            children: [
+              const Spacer(),
+              SegmentedButton<String>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                segments: const [
+                  ButtonSegment(value: '6m', label: OneLineLabel('6 tháng')),
+                  ButtonSegment(value: 'season', label: OneLineLabel('Vụ')),
+                ],
+                selected: {chart},
+                onSelectionChanged: (v) => onChanged(v.first),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SoftCard(child: MonthBars(points: months)),
+        ],
+      );
 }
 
 /// Dòng hoạt động gần đây từ server: hoạt động (chi phí đã ghi nhận), phiếu bán (+), khoản thu/chi.

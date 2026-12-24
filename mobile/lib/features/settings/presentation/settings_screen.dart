@@ -111,58 +111,11 @@ class SettingsScreen extends ConsumerWidget {
       padding: pagePadding(context, top: 8, bottom: 8) - const EdgeInsets.symmetric(horizontal: 16),
       children: [
         const Padding(padding: EdgeInsets.symmetric(horizontal: 8), child: InvitationsCard()),
-        if (guest)
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16),
-            child: SoftCard(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  IconBadge(Icons.phone_android),
-                  SizedBox(width: 14),
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text('Đang dùng không đăng nhập', style: TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
-                      SizedBox(height: 2),
-                      Text(
-                        'Dữ liệu chỉ lưu trên máy này. Đăng ký để không mất khi đổi máy; mọi thứ đã ghi được giữ nguyên.',
-                        style: TextStyle(color: AppColors.textSecondary),
-                      ),
-                    ]),
-                  ),
-                ]),
-                SizedBox(height: 14),
-                AccountButtons(),
-              ]),
-            ),
-          )
-        else
-        // Thẻ hồ sơ đầu màn (mockup): ảnh đại diện chữ cái đầu, họ tên, số điện thoại.
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: SoftCard(
-            child: Row(children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: AppColors.greenSoft,
-                child: Text(
-                  nameInitial(user?.fullName),
-                  style: const TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w700, color: AppColors.primary),
-                ),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(user?.fullName ?? '', style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
-                  Row(children: [
-                    const Icon(Icons.phone_outlined, size: 15, color: AppColors.textSecondary),
-                    const SizedBox(width: 4),
-                    Text(formatPhone(user?.phone), style: const TextStyle(color: AppColors.textSecondary)),
-                  ]),
-                ]),
-              ),
-            ]),
+        if (user != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: guest ? const _GuestCard() : _ProfileCard(user),
           ),
-        ),
         // Đặt đầu màn để người nhà dễ tìm khi cài app cho người lớn tuổi.
         const _Header('Hiển thị'),
         _Group(children: [
@@ -183,86 +136,21 @@ class SettingsScreen extends ConsumerWidget {
           onTap: guest ? null : () => _switchFarm(context, ref, farm),
         ),
         // Các mục dưới đây cần tài khoản: ẩn khi không đăng nhập để không dẫn người dùng vào ngõ cụt.
-        if (!guest)
-        _Row(
-          leading: const Icon(Icons.group_outlined),
-          title: const Text('Thành viên và phân quyền'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/settings/members'),
-        ),
-        if (!simple && !guest)
-        _Row(
-          leading: const Icon(Icons.description_outlined),
-          title: const Text('Xuất nhật ký canh tác'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/settings/diary-export'),
-        ),
-        if (canSeeMoney(farm.role) && !simple && !guest)
-          _Row(
-            leading: const Icon(Icons.pie_chart_outline),
-            title: const Text('Cách phân bổ chi phí chung'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/settings/allocation'),
-          ),
-        if (canManageFarm(farm.role) && !simple && !guest)
-          _Row(
-            leading: const Icon(Icons.merge_type),
-            title: const Text('Gộp sản phẩm trùng'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/settings/duplicates'),
-          ),
+          if (!guest) _Row.link(Icons.group_outlined, 'Thành viên và phân quyền', '/settings/members'),
+          if (!simple && !guest) _Row.link(Icons.description_outlined, 'Xuất nhật ký canh tác', '/settings/diary-export'),
+          if (canSeeMoney(farm.role) && !simple && !guest) _Row.link(Icons.pie_chart_outline, 'Cách phân bổ chi phí chung', '/settings/allocation'),
+          if (canManageFarm(farm.role) && !simple && !guest) _Row.link(Icons.merge_type, 'Gộp sản phẩm trùng', '/settings/duplicates'),
         ]),
         if (!simple) ...[
         const _Header('Kho và danh mục'),
         _Group(children: [
-        _Row(
-          leading: const Icon(Icons.inventory_2_outlined),
-          title: const Text('Kho vật tư'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/stock'),
-        ),
-        if (!guest)
-        _Row(
-          leading: const Icon(Icons.warehouse_outlined),
-          title: const Text('Danh sách kho'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/warehouses'),
-        ),
-        if (!guest)
-        _Row(
-          leading: const Icon(Icons.event_busy_outlined),
-          title: const Text('Lô và hạn dùng'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/stock/lots'),
-        ),
-        if (manage)
-        _Row(
-          leading: const Icon(Icons.inventory_outlined),
-          title: const Text('Phiếu nhập kho'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/purchases'),
-        ),
-        if (manage && !guest)
-        _Row(
-          leading: const Icon(Icons.receipt_long_outlined),
-          title: const Text('Đơn đặt hàng'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/purchase-orders'),
-        ),
-        if (manage)
-        _Row(
-          leading: const Icon(Icons.add_shopping_cart),
-          title: const Text('Nhập kho'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/purchases/new'),
-        ),
-        if (manage)
-        _Row(
-          leading: const Icon(Icons.playlist_add),
-          title: const Text('Thuốc, phân đang có sẵn'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/purchases/new?opening=1'),
-        ),
+          _Row.link(Icons.inventory_2_outlined, 'Kho vật tư', '/stock'),
+          if (!guest) _Row.link(Icons.warehouse_outlined, 'Danh sách kho', '/warehouses'),
+          if (!guest) _Row.link(Icons.event_busy_outlined, 'Lô và hạn dùng', '/stock/lots'),
+          if (manage) _Row.link(Icons.inventory_outlined, 'Phiếu nhập kho', '/purchases'),
+          if (manage && !guest) _Row.link(Icons.receipt_long_outlined, 'Đơn đặt hàng', '/purchase-orders'),
+          if (manage) _Row.link(Icons.add_shopping_cart, 'Nhập kho', '/purchases/new'),
+          if (manage) _Row.link(Icons.playlist_add, 'Thuốc, phân đang có sẵn', '/purchases/new?opening=1'),
         ]),
         ],
         const _Header('Ứng dụng'),
@@ -274,36 +162,16 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => _deleteGuestData(context, ref),
           )
         else ...[
-        _Row(
-          leading: const Icon(Icons.sync),
-          title: const Text('Trạng thái đồng bộ'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/sync'),
-        ),
+          _Row.link(Icons.sync, 'Trạng thái đồng bộ', '/sync'),
         ],
-        _Row(
-          leading: const Icon(Icons.privacy_tip_outlined),
-          title: const Text('Chính sách quyền riêng tư'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/privacy'),
-        ),
+          _Row.link(Icons.privacy_tip_outlined, 'Chính sách quyền riêng tư', '/privacy'),
         ]),
         if (!guest) ...[
         const _Header('Tài khoản'),
         _Group(children: [
-        _Row(
-          leading: const Icon(Icons.lock_outline),
-          title: const Text('Đổi mật khẩu'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/settings/password'),
-        ),
+          _Row.link(Icons.lock_outline, 'Đổi mật khẩu', '/settings/password'),
         _Row(leading: const Icon(Icons.logout), title: const Text('Đăng xuất'), onTap: () => _logout(context, ref)),
-        _Row(
-          leading: const Icon(Icons.person_remove_outlined),
-          title: const Text('Xóa tài khoản'),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: () => context.push('/settings/delete-account'),
-        ),
+          _Row.link(Icons.person_remove_outlined, 'Xóa tài khoản', '/settings/delete-account'),
         ]),
         ],
         const Padding(
@@ -313,6 +181,63 @@ class SettingsScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _GuestCard extends StatelessWidget {
+  const _GuestCard();
+
+  @override
+  Widget build(BuildContext context) => const SoftCard(
+    child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        IconBadge(Icons.phone_android),
+        SizedBox(width: 14),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('Đang dùng không đăng nhập', style: TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
+            SizedBox(height: 2),
+            Text(
+              'Dữ liệu chỉ lưu trên máy này. Đăng ký để không mất khi đổi máy; mọi thứ đã ghi được giữ nguyên.',
+              style: TextStyle(color: AppColors.textSecondary),
+            ),
+          ]),
+        ),
+      ]),
+      SizedBox(height: 14),
+      AccountButtons(),
+    ]),
+  );
+}
+
+/// Thẻ hồ sơ đầu màn (mockup): chữ cái đầu, họ tên, số điện thoại.
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard(this.user);
+  final SignedIn user;
+
+  @override
+  Widget build(BuildContext context) => SoftCard(
+    child: Row(children: [
+      CircleAvatar(
+        radius: 28,
+        backgroundColor: AppColors.greenSoft,
+        child: Text(
+          nameInitial(user.fullName),
+          style: const TextStyle(fontSize: AppText.headline, fontWeight: FontWeight.w700, color: AppColors.primary),
+        ),
+      ),
+      const SizedBox(width: 14),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(user.fullName, style: const TextStyle(fontSize: AppText.titleSmall, fontWeight: FontWeight.w700)),
+          Row(children: [
+            const Icon(Icons.phone_outlined, size: 15, color: AppColors.textSecondary),
+            const SizedBox(width: 4),
+            Text(formatPhone(user.phone), style: const TextStyle(color: AppColors.textSecondary)),
+          ]),
+        ]),
+      ),
+    ]),
+  );
 }
 
 class _Header extends StatelessWidget {
@@ -352,12 +277,17 @@ class _Group extends StatelessWidget {
 
 /// Một dòng cài đặt: biểu tượng xanh, tên, mũi tên.
 class _Row extends StatelessWidget {
-  const _Row({required this.leading, required this.title, this.subtitle, this.trailing, this.onTap});
+  const _Row({required this.leading, required this.title, this.subtitle, this.trailing, this.onTap, this.path});
+  /// Dòng mở một màn khác.
+  _Row.link(IconData icon, String text, String path)
+    : this(leading: Icon(icon), title: Text(text), trailing: const Icon(Icons.chevron_right), path: path);
+
   final Icon leading;
   final Widget title;
   final Widget? subtitle;
   final Widget? trailing;
   final VoidCallback? onTap;
+  final String? path;
 
   @override
   Widget build(BuildContext context) => ListTile(
@@ -365,6 +295,6 @@ class _Row extends StatelessWidget {
     title: title,
     subtitle: subtitle,
     trailing: trailing == null ? null : IconTheme.merge(data: const IconThemeData(color: AppColors.textTertiary), child: trailing!),
-    onTap: onTap,
+    onTap: path == null ? onTap : () => context.push(path!),
   );
 }

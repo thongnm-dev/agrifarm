@@ -88,6 +88,9 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
   final _weights = <String, TextEditingController>{};
   final _notes = TextEditingController();
   bool _saving = false;
+
+  /// Tăng khi gõ vào ô chữ: chỉ phần tổng và chốt "bỏ thông tin đang nhập" dựng lại, không phải cả form.
+  final _typed = ValueNotifier(0);
   late bool _editLoading = widget.editId != null;
   String? _editSig;
 
@@ -132,6 +135,7 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
 
   @override
   void dispose() {
+    _typed.dispose();
     for (final c in [..._weights.values, _notes]) {
       c.dispose();
     }
@@ -200,6 +204,11 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
   String? _orchardError;
   bool _itemsMissing = false;
 
+  double get _total => _items.values.fold<double>(0, (s, v) => s + v);
+
+  bool get _dirty =>
+      widget.editId != null ? !_editLoading && _sig() != _editSig : _total > 0 || _notes.text.trim().isNotEmpty;
+
   @override
   Widget build(BuildContext context) {
     final farm = ref.watch(currentFarmProvider);
@@ -211,18 +220,15 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
     final warnings = _orchardId == null
         ? null
         : ref.watch(phiWarningsProvider((orchardId: _orchardId!, blockId: _blockId, date: isoDate(_date))));
-    final total = _items.values.fold<double>(0, (s, v) => s + v);
     final confirmAllowed = canConfirm(farm.role);
     // Chọn sẵn vườn: vườn đang xem trên Tổng quan, hoặc vườn duy nhất của trang trại.
     if (!_orchardTouched && _orchardId == null && orchards.isNotEmpty) {
       final scope = ref.read(dashboardScopeProvider);
       _orchardId = orchards.length == 1 ? orchards.first.id : orchards.where((o) => o.id == scope).firstOrNull?.id;
     }
-    final dirty =
-        widget.editId != null ? !_editLoading && _sig() != _editSig : total > 0 || _notes.text.trim().isNotEmpty;
-
-    return DiscardGuard(
-      dirty: dirty && !_saving,
+    return ValueListenableBuilder(
+      valueListenable: _typed,
+      builder: (_, _, child) => DiscardGuard(dirty: _dirty && !_saving, child: child!),
       child: Scaffold(
       appBar: AppBar(title: Text(widget.editId == null ? 'Ghi thu hoạch' : 'Sửa bản nháp thu hoạch')),
       body: _editLoading
@@ -259,77 +265,16 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
             ),
           ],
           const SizedBox(height: 12),
-          if (warnings != null)
-            ...warnings.when(
-              loading: () => const [LinearProgressIndicator()],
-              error: (_, _) => const [
-                // Không kiểm tra được thì phải nói, im lặng dễ bị hiểu là đã an toàn.
-                Text(
-                  'Chưa kiểm tra được thời gian cách ly thuốc. Xem lại nhật ký phun trước khi hái.',
-                  style: TextStyle(color: AppColors.warningText),
-                ),
-              ],
-              data: (ws) => [
-                for (final w in ws)
-                  Card(
-                    color: AppColors.warning.withValues(alpha: 0.12),
-                    child: ListTile(
-                      leading: const Icon(Icons.warning_amber, color: AppColors.warning),
-                      title: Text('Phun ${w.productName} ngày ${formatDate(w.performedOn)}'),
-                      subtitle: Text('Cách ly ${w.phiDays} ngày, an toàn từ ${formatDate(w.safeFrom)}'),
-                    ),
-                  ),
-                if (ws.isNotEmpty)
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
-                    child: Text(
-                      'Cảnh báo dựa trên nhật ký đã ghi, không chặn việc lưu.',
-                      style: AppText.muted,
-                    ),
-                  ),
-              ],
-            ),
-          const Text('Số kg theo loại', style: TextStyle(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          for (final g in grades)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                children: [
-                  Expanded(child: Text(g.name, style: const TextStyle(fontSize: AppText.titleSmall))),
-                  SizedBox(
-                    width: 130,
-                    child: TextField(
-                      controller: _ctrl(g.id),
-                      onChanged: (_) => setState(() {}),
-                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                      textAlign: TextAlign.end,
-                      decoration: const InputDecoration(hintText: '0', isDense: true),
-                    ),
-                  ),
-                  // Đơn vị luôn hiện (suffixText chỉ hiện khi đã bấm vào ô).
-                  const Padding(
-                    padding: EdgeInsets.only(left: 8),
-                    child: Text('kg', style: TextStyle(fontSize: AppText.titleSmall, color: AppColors.textSecondary)),
-                  ),
-                ],
-              ),
-            ),
-          if (grades.isEmpty)
-            const Text('Chưa tải được phân loại. Hãy đồng bộ khi có mạng.'),
-          if (_itemsMissing && total <= 0)
-            const Text('Nhập số kg ít nhất một loại', style: TextStyle(color: AppColors.error, fontSize: AppText.caption)),
-          const Divider(),
-          Row(
-            children: [
-              const Expanded(child: Text('Tổng', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.titleSmall))),
-              Text('${formatQty(total)} kg', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.titleSmall)),
-            ],
+          if (warnings != null) _PhiWarnings(warnings),
+          ..._gradeFields(grades),
+          ValueListenableBuilder(
+            valueListenable: _typed,
+            builder: (_, _, _) => _TotalKg(_total, missing: _itemsMissing && _total <= 0),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _notes,
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) => _typed.value++,
             decoration: const InputDecoration(labelText: 'Ghi chú'),
           ),
         ],
@@ -355,4 +300,92 @@ class _HarvestFormScreenState extends ConsumerState<HarvestFormScreen> {
       ),
     );
   }
+
+  List<Widget> _gradeFields(List<CatalogEntry> grades) => [
+      const Text('Số kg theo loại', style: TextStyle(fontWeight: FontWeight.w700)),
+      const SizedBox(height: 8),
+      for (final g in grades)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Row(
+            children: [
+              Expanded(child: Text(g.name, style: const TextStyle(fontSize: AppText.titleSmall))),
+              SizedBox(
+                width: 130,
+                child: TextField(
+                  controller: _ctrl(g.id),
+                  onChanged: (_) => _typed.value++,
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  textAlign: TextAlign.end,
+                  decoration: const InputDecoration(hintText: '0', isDense: true),
+                ),
+              ),
+              // Đơn vị luôn hiện (suffixText chỉ hiện khi đã bấm vào ô).
+              const Padding(
+                padding: EdgeInsets.only(left: 8),
+                child: Text('kg', style: TextStyle(fontSize: AppText.titleSmall, color: AppColors.textSecondary)),
+              ),
+            ],
+          ),
+        ),
+      if (grades.isEmpty)
+        const Text('Chưa tải được phân loại. Hãy đồng bộ khi có mạng.'),
+      ];
+}
+
+/// Cảnh báo hái khi chưa hết thời gian cách ly thuốc.
+class _PhiWarnings extends StatelessWidget {
+  const _PhiWarnings(this.warnings);
+  final AsyncValue<List<PhiWarning>> warnings;
+
+  @override
+  Widget build(BuildContext context) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: warnings.when(
+          loading: () => const [LinearProgressIndicator()],
+          error: (_, _) => const [
+            // Không kiểm tra được thì phải nói, im lặng dễ bị hiểu là đã an toàn.
+            Text(
+              'Chưa kiểm tra được thời gian cách ly thuốc. Xem lại nhật ký phun trước khi hái.',
+              style: TextStyle(color: AppColors.warningText),
+            ),
+          ],
+          data: (ws) => [
+            for (final w in ws)
+              Card(
+                color: AppColors.warning.withValues(alpha: 0.12),
+                child: ListTile(
+                  leading: const Icon(Icons.warning_amber, color: AppColors.warning),
+                  title: Text('Phun ${w.productName} ngày ${formatDate(w.performedOn)}'),
+                  subtitle: Text('Cách ly ${w.phiDays} ngày, an toàn từ ${formatDate(w.safeFrom)}'),
+                ),
+              ),
+            if (ws.isNotEmpty)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'Cảnh báo dựa trên nhật ký đã ghi, không chặn việc lưu.',
+                  style: AppText.muted,
+                ),
+              ),
+          ],
+        ),
+      );
+}
+
+class _TotalKg extends StatelessWidget {
+  const _TotalKg(this.total, {required this.missing});
+  final double total;
+  final bool missing;
+
+  @override
+  Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        if (missing)
+          const Text('Nhập số kg ít nhất một loại', style: TextStyle(color: AppColors.error, fontSize: AppText.caption)),
+        const Divider(),
+        Row(children: [
+          const Expanded(child: Text('Tổng', style: TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.titleSmall))),
+          Text('${formatQty(total)} kg', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: AppText.titleSmall)),
+        ]),
+      ]);
 }
