@@ -14,12 +14,12 @@ import '../../shared_providers.dart';
 import '../data/inventory_repository.dart';
 import 'warehouse_screens.dart';
 import '../../../core/widgets/app_tile.dart';
-import '../../../core/widgets/form_widgets.dart' show FormActionBar;
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/chip_scroll_row.dart';
 import '../../../core/widgets/controller_scope.dart';
 import '../../../core/widgets/load_error.dart';
 import '../../../core/widgets/page_width.dart';
+import '../../../core/widgets/form_widgets.dart';
 
 final ordersProvider = FutureProvider.autoDispose.family<List<Map<String, dynamic>>, bool>((ref, openOnly) {
   final farm = ref.watch(currentFarmProvider);
@@ -142,7 +142,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
     if (!mounted) return;
     final units = unitsForProduct(p, allUnits);
     if (units.isEmpty) {
-      showSnack(context, unitsMissingText);
+      showSnack(context, unitsMissingText, error: true);
       return;
     }
     var unit = units.firstWhere((u) => u.id == p.baseUnitId, orElse: () => units.first);
@@ -192,7 +192,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
             FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
+              style: AppButtons.filled,
               onPressed: () {
                 // Không đóng hộp thoại khi số lượng sai, tránh mất dòng sản phẩm mà không biết.
                 final q = double.tryParse(parseDecimalInput(qty.text) ?? '');
@@ -240,7 +240,7 @@ class _PurchaseOrderFormScreenState extends ConsumerState<PurchaseOrderFormScree
     } catch (e) {
       if (mounted) {
         setState(() => _saving = false);
-        showSnack(context, apiErrorText(e));
+        showSnack(context, apiErrorText(e), error: true);
       }
     }
   }
@@ -343,7 +343,7 @@ class PurchaseOrderDetailScreen extends ConsumerWidget {
       await action();
       ref.invalidate(orderProvider(orderId));
     } catch (e) {
-      if (context.mounted) showSnack(context, apiErrorText(e));
+      if (context.mounted) showSnack(context, apiErrorText(e), error: true);
     }
   }
 
@@ -477,7 +477,7 @@ Future<void> showReceiveDialog(BuildContext context, WidgetRef ref, Map<String, 
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
+            style: AppButtons.filled,
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Nhập kho'),
           ),
@@ -501,5 +501,5 @@ Future<void> showReceiveDialog(BuildContext context, WidgetRef ref, Map<String, 
         onCredit: credit,
         dueOn: credit ? isoDate(date.add(const Duration(days: 30))) : null,
       );
-  if (context.mounted) showSnack(context, 'Đã nhập kho. Tồn kho cập nhật sau khi đồng bộ.');
+  if (context.mounted) showSnack(context, 'Đã nhập kho. Tồn kho cập nhật sau khi đồng bộ.', success: true);
 }

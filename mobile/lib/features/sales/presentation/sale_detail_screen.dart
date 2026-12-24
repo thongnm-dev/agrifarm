@@ -64,7 +64,7 @@ class SaleDetailScreen extends ConsumerWidget {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-            FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('Lưu')),
+            FilledButton(style: AppButtons.filled, onPressed: () => Navigator.pop(ctx, true), child: const Text('Lưu')),
           ],
         ),
       )),
@@ -72,7 +72,7 @@ class SaleDetailScreen extends ConsumerWidget {
     final v = parseVndInput(amount.text);
     if (ok != true || v == null) return;
     if (remaining > 0 && v > remaining && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Số tiền lớn hơn số còn phải thu')));
+      showSnack(context, 'Số tiền lớn hơn số còn phải thu');
       return;
     }
     final farm = ref.read(currentFarmProvider);
@@ -91,7 +91,7 @@ class SaleDetailScreen extends ConsumerWidget {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Không')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error, minimumSize: const Size(96, 44)),
+            style: AppButtons.danger,
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Xóa'),
           ),
@@ -110,7 +110,7 @@ class SaleDetailScreen extends ConsumerWidget {
       await ensureSeasonOpen(ref, [?orchardId], date);
       return true;
     } on ApiException catch (e) {
-      if (context.mounted) showSnack(context, e.message);
+      if (context.mounted) showSnack(context, e.message, error: true);
       return false;
     }
   }
@@ -266,7 +266,7 @@ class SaleDetailScreen extends ConsumerWidget {
           if (confirmAllowed && rec.status != 'CANCELLED') ...[
             const SizedBox(height: 24),
             TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: AppColors.error, minimumSize: const Size.fromHeight(48)),
+              style: TextButton.styleFrom(foregroundColor: AppColors.error, minimumSize: AppButtons.form),
               onPressed: () async {
                 if (rec.status == 'CONFIRMED' && !await _seasonOpen(context, ref, rec.orchardId, rec.occurredOn)) return;
                 if (!context.mounted) return;

@@ -112,7 +112,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     try {
       await ensureSeasonOpen(ref, [?_orchardId], isoDate(_occurred));
     } on ApiException catch (e) {
-      if (mounted) showSnack(context, e.message);
+      if (mounted) showSnack(context, e.message, error: true);
       return;
     }
     final farm = ref.read(currentFarmProvider);

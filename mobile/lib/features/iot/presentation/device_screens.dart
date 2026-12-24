@@ -20,9 +20,6 @@ import '../../../core/widgets/page_width.dart';
 
 String _err(Object e) => e is ApiException ? e.message : '$e';
 
-void _snack(BuildContext context, String text) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-
 /// Chọn vườn (và khu, nếu vườn cũ đang chia khu) để gán thiết bị hoặc cảm biến.
 class LocationPicker extends ConsumerWidget {
   const LocationPicker({
@@ -106,7 +103,7 @@ class DevicesScreen extends ConsumerWidget {
                 title: Text(d.name),
                 subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(d.location.isNotEmpty ? d.location : 'Chưa gán vườn'),
-                  Text('${d.serial} · ${d.sensorCount} cảm biến'),
+                  Text('${d.sensorCount} cảm biến'),
                   const SizedBox(height: 2),
                   OnlineDot(online: d.online),
                 ]),
@@ -162,10 +159,10 @@ class _DeviceClaimScreenState extends ConsumerState<DeviceClaimScreen> {
           );
       ref.invalidate(iotOverviewProvider);
       if (!mounted) return;
-      _snack(context, 'Đã thêm ${d.name}. Số đo sẽ hiện khi thiết bị kết nối.');
+      showSnack(context, 'Đã thêm ${d.name}. Số đo sẽ hiện khi thiết bị kết nối.', success: true);
       context.pop();
     } catch (e) {
-      if (mounted) _snack(context, _err(e));
+      if (mounted) showSnack(context, _err(e), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -178,14 +175,14 @@ class _DeviceClaimScreenState extends ConsumerState<DeviceClaimScreen> {
       body: Form(
         key: _form,
         child: ListView(padding: pagePadding(context), children: [
-          const Text('Nhập số serial và mã kích hoạt in trên vỏ hộp bộ điều khiển.',
+          const Text('Nhập mã thiết bị và mã kích hoạt in trên vỏ hộp bộ điều khiển.',
               style: TextStyle(color: AppColors.textSecondary)),
           const SizedBox(height: 16),
           TextFormField(
             controller: _serial,
             textCapitalization: TextCapitalization.characters,
-            decoration: const InputDecoration(labelText: 'Số serial', hintText: 'AF-XXXXXXXX'),
-            validator: (v) => (v ?? '').trim().isEmpty ? 'Nhập số serial' : null,
+            decoration: const InputDecoration(labelText: 'Mã thiết bị', hintText: 'AF-XXXXXXXX'),
+            validator: (v) => (v ?? '').trim().isEmpty ? 'Nhập mã thiết bị' : null,
           ),
           const SizedBox(height: 12),
           TextFormField(
@@ -246,7 +243,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
 
   Future<void> _save() async {
     if (_name.text.trim().isEmpty) {
-      _snack(context, 'Nhập tên thiết bị');
+      showSnack(context, 'Nhập tên thiết bị');
       return;
     }
     setState(() => _busy = true);
@@ -261,9 +258,9 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
             blockId: _blockId,
           );
       ref.invalidate(iotOverviewProvider);
-      if (mounted) _snack(context, 'Đã lưu');
+      if (mounted) showSnack(context, 'Đã lưu', success: true);
     } catch (e) {
-      if (mounted) _snack(context, _err(e));
+      if (mounted) showSnack(context, _err(e), error: true);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -281,7 +278,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error, minimumSize: const Size(96, 44)),
+            style: AppButtons.danger,
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Gỡ thiết bị'),
           ),
@@ -294,7 +291,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
       ref.invalidate(iotOverviewProvider);
       if (mounted) context.pop();
     } catch (e) {
-      if (mounted) _snack(context, _err(e));
+      if (mounted) showSnack(context, _err(e), error: true);
     }
   }
 
@@ -326,14 +323,14 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
                 padding: const EdgeInsets.all(16),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Expanded(child: Text(d.serial, style: const TextStyle(fontWeight: FontWeight.w700))),
+                    Expanded(child: Text('Mã thiết bị ${d.serial}', style: const TextStyle(fontWeight: FontWeight.w700))),
                     OnlineDot(online: d.online),
                   ]),
                   const SizedBox(height: 4),
                   Text(
                     [
                       'Cập nhật ${timeAgo(d.lastSeenAt)}',
-                      if (d.firmware != null) 'Firmware ${d.firmware}',
+                      if (d.firmware != null) 'Phần mềm ${d.firmware}',
                       'Chu kỳ đo ${(d.sampleSec / 60).round()} phút',
                     ].join(' · '),
                     style: AppText.muted,
@@ -348,7 +345,7 @@ class _DeviceDetailScreenState extends ConsumerState<DeviceDetailScreen> {
                     Text(
                       [
                         for (final o in d.outputs)
-                          '${o.isPump ? 'Bơm' : 'Van'} ${o.channel}: ${o.on == null ? 'chưa rõ' : o.on! ? 'bật' : 'tắt'}',
+                          '${channelLabel(o.channel)} (${o.channel}): ${o.on == null ? 'chưa rõ' : o.on! ? 'bật' : 'tắt'}',
                       ].join(' · '),
                       style: AppText.muted,
                     ),

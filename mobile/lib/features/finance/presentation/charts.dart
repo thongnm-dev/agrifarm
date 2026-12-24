@@ -228,7 +228,7 @@ class LegendDot extends StatelessWidget {
 }
 
 /// Màu cơ cấu chi phí: vật tư, nhân công, khác.
-const costPartColors = [Color(0xFFE8833A), Color(0xFF3F7FBF), Color(0xFF9E9E8E)];
+const costPartColors = AppColors.chartCostParts;
 
 /// Thanh 100% thể hiện cơ cấu (vd. vật tư/nhân công/khác) của mỗi dòng.
 class StackedShareBars extends StatelessWidget {

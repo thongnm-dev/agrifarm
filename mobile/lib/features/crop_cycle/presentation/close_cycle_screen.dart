@@ -39,7 +39,7 @@ class _CloseCycleScreenState extends ConsumerState<CloseCycleScreen> {
         content: Text('Sổ của $orchardName đến hết ngày ${formatDate(end)} sẽ được khóa. Chốt rồi không mở lại được.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Chưa chốt')),
-          FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('Chốt')),
+          FilledButton(style: AppButtons.filled, onPressed: () => Navigator.pop(ctx, true), child: const Text('Chốt')),
         ],
       ),
     );

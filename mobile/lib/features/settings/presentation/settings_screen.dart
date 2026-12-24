@@ -17,6 +17,7 @@ import '../../../app/theme.dart';
 import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/soft_widgets.dart';
 import '../../../core/widgets/page_width.dart';
+import '../../../core/widgets/form_widgets.dart';
 
 /// WF-17 Cài đặt (tab 5). Nhóm "Kho và danh mục" thêm cùng module kho.
 class SettingsScreen extends ConsumerWidget {
@@ -69,9 +70,7 @@ class SettingsScreen extends ConsumerWidget {
     final farms = await ref.read(farmRepositoryProvider).localFarms();
     if (!context.mounted) return;
     if (farms.length < 2) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Bạn chỉ thuộc một trang trại. Lời mời mới sẽ hiện ở đầu màn Cài đặt.')),
-      );
+      showSnack(context, 'Bạn chỉ thuộc một trang trại. Lời mời mới sẽ hiện ở đầu màn Cài đặt.');
       return;
     }
     final picked = await showModalBottomSheet<Farm>(

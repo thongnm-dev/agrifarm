@@ -48,7 +48,7 @@ class _CollapsibleRowsState extends State<CollapsibleRows> {
             child: Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: AppColors.primary, minimumSize: const Size(0, 44)),
+                style: TextButton.styleFrom(foregroundColor: AppColors.primary, minimumSize: AppButtons.inline),
                 onPressed: () => setState(() => _expanded = !_expanded),
                 icon: Icon(_expanded ? Icons.expand_less : Icons.expand_more),
                 label: Text(

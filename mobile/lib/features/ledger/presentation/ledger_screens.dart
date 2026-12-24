@@ -16,6 +16,7 @@ import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/controller_scope.dart';
 import '../../../core/widgets/load_error.dart';
 import '../../../core/widgets/page_width.dart';
+import '../../../core/widgets/form_widgets.dart';
 
 /// Hai phía của sổ công nợ, trùng tên đường dẫn API.
 abstract final class LedgerSide {
@@ -340,7 +341,7 @@ Future<void> recordPayment(
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
+            style: AppButtons.filled,
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Lưu'),
           ),
@@ -352,9 +353,7 @@ Future<void> recordPayment(
   final note = notes.text.trim();
   if (ok != true || !context.mounted) return;
   if (value == null || value <= 0 || value > outstanding) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text('Số tiền phải lớn hơn 0 và không quá ${formatVnd(outstanding)}')));
+    showSnack(context, 'Số tiền phải lớn hơn 0 và không quá ${formatVnd(outstanding)}');
     return;
   }
   final farm = ref.read(currentFarmProvider);
@@ -364,14 +363,14 @@ Future<void> recordPayment(
         .recordLedgerPayment(farm.id, side, partyId, amount: value, paidOn: isoDate(date), notes: note.isEmpty ? null : note);
   } on ApiException catch (e) {
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.isNetwork ? 'Cần có mạng để ghi thu, trả công nợ.' : e.message)));
+      showSnack(context, e.isNetwork ? 'Cần có mạng để ghi thu, trả công nợ.' : e.message, error: true);
     }
     return;
   }
   ref.invalidate(ledgerDetailProvider((side: side, partyId: partyId)));
   ref.invalidate(ledgerSummaryProvider(side));
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Đã ghi ${formatVnd(value)}')));
+  showSnack(context, 'Đã ghi ${formatVnd(value)}', success: true);
   // Phiếu bán trên máy cập nhật số đã thu sau khi đồng bộ.
   if (receivable) await syncNow(ref, context);
 }

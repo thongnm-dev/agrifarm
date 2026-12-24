@@ -19,9 +19,6 @@ import '../../orchard/presentation/orchard_chip_picker.dart';
 import '../../../core/widgets/load_error.dart';
 import '../../../core/widgets/page_width.dart';
 
-void _snack(BuildContext context, String text) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-
 Future<bool> _confirm(BuildContext context, String title, String body, String action) async =>
     await showDialog<bool>(
       context: context,
@@ -32,7 +29,7 @@ Future<bool> _confirm(BuildContext context, String title, String body, String ac
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Hủy')),
           FilledButton(
             // Hộp này chỉ dùng cho thao tác xóa.
-            style: FilledButton.styleFrom(backgroundColor: AppColors.error, minimumSize: const Size(96, 44)),
+            style: AppButtons.danger,
             onPressed: () => Navigator.pop(c, true),
             child: Text(action),
           ),
@@ -98,7 +95,7 @@ class ZoneDetailScreen extends ConsumerWidget {
                     _Row('Bộ điều khiển', '${z.deviceName}${z.deviceOnline ? '' : ' (mất kết nối)'}'),
                     _Row('Công tắc tủ điện', z.estop == true ? 'Dừng khẩn cấp' : (panelModeLabels[z.panelMode] ?? 'Chưa rõ')),
                     _Row('Máy bơm', '${z.pumpName} · ${z.pumpOn == true ? 'đang chạy' : z.pumpOn == false ? 'đang tắt' : 'chưa rõ'}'),
-                    _Row('Van', '${z.valveChannel} · ${z.valveOpen == true ? 'đang mở' : z.valveOpen == false ? 'đang đóng' : 'chưa rõ'}'),
+                    _Row('Van', '${channelLabel(z.valveChannel)} · ${z.valveOpen == true ? 'đang mở' : z.valveOpen == false ? 'đang đóng' : 'chưa rõ'}'),
                     _Row('Độ ẩm đất',
                         z.soilMoisture == null ? 'Chưa có số đo' : '${formatSensorNumber(z.soilMoisture!)}% · ${timeAgo(z.moistureAt)}'),
                     _Row('Hôm nay', z.usedTodaySec == 0
@@ -200,7 +197,7 @@ class PumpsScreen extends ConsumerWidget {
                   margin: AppTile.inset,
                   leading: const Icon(Icons.water),
                   title: Text(p.name),
-                  subtitle: Text('${p.deviceName} · ${p.channel} · tối đa ${p.maxOpenZones} vùng cùng lúc · '
+                  subtitle: Text('${p.deviceName} · ${channelLabel(p.channel)} · tối đa ${p.maxOpenZones} vùng cùng lúc · '
                       '${formatDuration(p.maxRunSec)} mỗi lần'),
                   onTap: () => context.push('/iot/pumps/${p.id}/edit'),
                 ),
@@ -225,7 +222,7 @@ class PumpsScreen extends ConsumerWidget {
                   margin: AppTile.inset,
                   leading: const Icon(Icons.water_drop_outlined),
                   title: Text(z.name),
-                  subtitle: Text('${z.location} · ${z.pumpName} · van ${z.valveChannel}'),
+                  subtitle: Text('${z.location} · ${z.pumpName} · ${channelLabel(z.valveChannel)}'),
                   onTap: () => context.push('/iot/zones/${z.id}/edit'),
                 ),
               if (items.isNotEmpty)
@@ -281,7 +278,7 @@ class _PumpFormScreenState extends ConsumerState<PumpFormScreen> {
 
   Future<void> _save() async {
     if (_deviceId == null || _channel == null) {
-      _snack(context, 'Chọn bộ điều khiển và đầu ra bơm');
+      showSnack(context, 'Chọn bộ điều khiển và đầu ra bơm');
       return;
     }
     setState(() => _saving = true);
@@ -301,7 +298,7 @@ class _PumpFormScreenState extends ConsumerState<PumpFormScreen> {
       ref.invalidate(zonesProvider);
       if (mounted) context.pop();
     } catch (e) {
-      if (mounted) _snack(context, irrigationError(e));
+      if (mounted) showSnack(context, irrigationError(e), error: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -316,7 +313,7 @@ class _PumpFormScreenState extends ConsumerState<PumpFormScreen> {
       ref.invalidate(pumpsProvider);
       if (mounted) context.pop();
     } catch (e) {
-      if (mounted) _snack(context, irrigationError(e));
+      if (mounted) showSnack(context, irrigationError(e), error: true);
     }
   }
 
@@ -362,7 +359,7 @@ class _PumpFormScreenState extends ConsumerState<PumpFormScreen> {
             key: ValueKey('pump-ch-$_deviceId'),
             initialValue: channels.contains(_channel) ? _channel : null,
             decoration: const InputDecoration(labelText: 'Đầu ra bơm'),
-            items: [for (final c in channels) DropdownMenuItem(value: c, child: Text(c))],
+            items: [for (final c in channels) DropdownMenuItem(value: c, child: Text(channelLabel(c)))],
             onChanged: (v) => setState(() => _channel = v),
           ),
         ],
@@ -445,7 +442,7 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
 
   Future<void> _save() async {
     if (_orchardId == null || _pumpId == null || _valve == null) {
-      _snack(context, 'Chọn vườn, máy bơm và van');
+      showSnack(context, 'Chọn vườn, máy bơm và van');
       return;
     }
     setState(() => _saving = true);
@@ -469,7 +466,7 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
       ref.invalidate(zoneDetailProvider);
       if (mounted) context.pop();
     } catch (e) {
-      if (mounted) _snack(context, irrigationError(e));
+      if (mounted) showSnack(context, irrigationError(e), error: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -484,7 +481,7 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
       ref.invalidate(zonesProvider);
       if (mounted) context.go('/iot');
     } catch (e) {
-      if (mounted) _snack(context, irrigationError(e));
+      if (mounted) showSnack(context, irrigationError(e), error: true);
     }
   }
 
@@ -567,7 +564,7 @@ class _ZoneFormScreenState extends ConsumerState<ZoneFormScreen> {
           key: ValueKey('valve-$_pumpId'),
           initialValue: valves.contains(_valve) ? _valve : null,
           decoration: const InputDecoration(labelText: 'Van', helperText: 'Van phải nằm trên cùng bộ điều khiển với máy bơm'),
-          items: [for (final v in valves) DropdownMenuItem(value: v, child: Text(v))],
+          items: [for (final v in valves) DropdownMenuItem(value: v, child: Text(channelLabel(v)))],
           onChanged: (v) => setState(() => _valve = v),
         ),
         const SizedBox(height: 12),

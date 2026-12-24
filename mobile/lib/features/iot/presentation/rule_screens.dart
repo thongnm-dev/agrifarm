@@ -15,9 +15,6 @@ import '../../../core/widgets/load_error.dart';
 import '../../../core/widgets/page_width.dart';
 import '../../../core/widgets/form_widgets.dart';
 
-void _snack(BuildContext context, String text) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-
 Color ruleStateColor(String state) => switch (state) {
   'ACTIVE' => AppColors.successText,
   'PAUSED' || 'NO_SENSOR' || 'PENDING' => AppColors.warningText,
@@ -54,7 +51,7 @@ Future<bool> resumeRuleFlow(BuildContext context, WidgetRef ref, String zoneId, 
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Hủy')),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(80, 40)),
+          style: AppButtons.filled,
           onPressed: () => Navigator.pop(c, true),
           child: const Text('Bật lại'),
         ),
@@ -68,10 +65,10 @@ Future<bool> resumeRuleFlow(BuildContext context, WidgetRef ref, String zoneId, 
     ref.invalidate(ruleProvider(zoneId));
     ref.invalidate(zonesProvider);
     ref.invalidate(zoneDetailProvider(zoneId));
-    if (context.mounted) _snack(context, 'Đã bật lại tưới tự động.');
+    if (context.mounted) showSnack(context, 'Đã bật lại tưới tự động.', success: true);
     return true;
   } catch (e) {
-    if (context.mounted) _snack(context, irrigationError(e));
+    if (context.mounted) showSnack(context, irrigationError(e), error: true);
     return false;
   }
 }
@@ -113,7 +110,7 @@ class ZoneRuleCard extends ConsumerWidget {
             Row(children: [
               Expanded(
                 child: OutlinedButton(
-                  style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                  style: AppButtons.outlined,
                   onPressed: () => context.push('/iot/zones/${zone.id}/rule'),
                   child: Text(r == null ? 'Cài đặt' : 'Sửa luật'),
                 ),
@@ -122,7 +119,7 @@ class ZoneRuleCard extends ConsumerWidget {
                 const SizedBox(width: 12),
                 Expanded(
                   child: FilledButton(
-                    style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                    style: AppButtons.filled,
                     onPressed: () => resumeRuleFlow(context, ref, zone.id, detail: r.pausedDetail),
                     child: const Text('Bật lại'),
                   ),
@@ -210,7 +207,7 @@ class _RuleFormState extends ConsumerState<RuleForm> {
     if (to == null) return;
     String f(TimeOfDay t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
     if (f(from) == f(to)) {
-      if (mounted) _snack(context, 'Giờ bắt đầu và kết thúc phải khác nhau');
+      if (mounted) showSnack(context, 'Giờ bắt đầu và kết thúc phải khác nhau');
       return;
     }
     setState(() => _windows = [..._windows, RuleWindow(f(from), f(to))]);
@@ -239,11 +236,11 @@ class _RuleFormState extends ConsumerState<RuleForm> {
       ref.invalidate(zonesProvider);
       ref.invalidate(zoneDetailProvider(widget.zoneId));
       if (mounted) {
-        _snack(context, 'Đã lưu. Luật chạy khi bộ điều khiển xác nhận cấu hình mới.');
+        showSnack(context, 'Đã lưu. Luật chạy khi bộ điều khiển xác nhận cấu hình mới.', success: true);
         context.pop();
       }
     } catch (e) {
-      if (mounted) _snack(context, irrigationError(e));
+      if (mounted) showSnack(context, irrigationError(e), error: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -290,7 +287,7 @@ class _RuleFormState extends ConsumerState<RuleForm> {
         subtitle: const Text('Chỉ chạy khi công tắc tủ điện ở Tự động'),
       ),
       const SizedBox(height: 8),
-      const Text('Ngưỡng độ ẩm đất (VWC %) do bạn đặt theo kinh nghiệm của vườn.',
+      const Text('Ngưỡng độ ẩm đất (%) do bạn đặt theo kinh nghiệm của vườn.',
           style: TextStyle(color: AppColors.textSecondary)),
       const SizedBox(height: 8),
       Row(children: [

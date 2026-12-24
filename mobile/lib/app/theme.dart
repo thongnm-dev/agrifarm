@@ -47,6 +47,50 @@ abstract final class AppColors {
   /// Nền ô chìm: thanh chọn dạng tab, ô tìm kiếm.
   static const surfaceMuted = Color(0xFFF3F5F1);
 
+  /// Nước: độ ẩm, mưa, tưới.
+  static const water = Color(0xFF3D8BD9);
+  static const waterSoft = Color(0xFFE6F1FC);
+  static const waterTile = Color(0xFFF3F8FE);
+
+  /// Nhiệt độ.
+  static const heat = Color(0xFFE5533D);
+  static const heatSoft = Color(0xFFFDECEA);
+  static const heatTile = Color(0xFFFFF6F5);
+
+  /// Rãnh nền của vòng đo và thanh tỷ lệ.
+  static const track = Color(0xFFE6EAE4);
+
+  /// Đường nối các mốc trong nhật ký.
+  static const timeline = Color(0xFFDCE8D9);
+
+  /// Đường kẻ ngăn giữa các dòng.
+  static const divider = Color(0xFFECEEEA);
+
+  /// Bóng của thẻ nền xanh nổi bật.
+  static const heroShadow = [BoxShadow(color: Color(0x331E7A2E), blurRadius: 16, offset: Offset(0, 6))];
+
+  /// Lớp tối dần phủ dưới chữ trắng trên ảnh vườn.
+  static const photoScrim = [Color(0x00000000), Color(0x8C000000), Color(0xB3000000)];
+
+  /// Biểu tượng loại việc trong nhật ký.
+  static const spray = Color(0xFF2E9E5B);
+  static const fertilize = Color(0xFF6A9E1F);
+  static const root = Color(0xFF8D6E63);
+  static const flower = Color(0xFFD9728A);
+
+  /// Thời tiết: nắng, mây, dông, tuyết và nền trời.
+  static const sun = Color(0xFFF5A623);
+  static const cloud = Color(0xFF7C93A6);
+  static const storm = Color(0xFF6A5ACD);
+  static const snow = Color(0xFF90A4AE);
+  static const sky = [Color(0xFFCFE8FA), Color(0xFFF2F8FD)];
+
+  /// Các phần của biểu đồ tròn, theo thứ tự.
+  static const chartSeries = [chartCost, Color(0xFF2E7D32), info, Color(0xFF8E24AA), Color(0xFF6D4C41)];
+
+  /// Cơ cấu chi phí: vật tư, nhân công, khác.
+  static const chartCostParts = [chartCost, Color(0xFF3F7FBF), Color(0xFF9E9E8E)];
+
   /// Màu chữ đọc được ứng với một màu trạng thái; màu khác giữ nguyên.
   static Color readable(Color c) => c == warning
       ? warningText
@@ -55,6 +99,20 @@ abstract final class AppColors {
       : c == chartCost
       ? costText
       : c;
+}
+
+/// Cỡ nút. Chỉ có hai chiều cao: 52 cho nút của form (theme đặt sẵn, rộng hết dòng) và 48 cho nút
+/// trong hộp thoại, trong thẻ, trong dòng. Không đặt `minimumSize` riêng ở từng màn.
+abstract final class AppButtons {
+  static const form = Size.fromHeight(52);
+  static const inline = Size(80, 48);
+
+  /// Nút nằm trong dòng, thẻ hoặc hộp thoại: theme cho nút rộng hết màn hình nên phải thu lại.
+  static final filled = FilledButton.styleFrom(minimumSize: inline);
+  static final outlined = OutlinedButton.styleFrom(minimumSize: inline);
+
+  /// Việc khó hoàn tác: xóa, hủy, gỡ.
+  static final danger = FilledButton.styleFrom(minimumSize: inline, backgroundColor: AppColors.error);
 }
 
 const _buttonPadding = EdgeInsets.symmetric(horizontal: 16);
@@ -197,13 +255,13 @@ ThemeData buildTheme() {
       side: const BorderSide(color: AppColors.outline),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     ),
-    dividerTheme: const DividerThemeData(color: Color(0xFFECEEEA), space: 1),
+    dividerTheme: const DividerThemeData(color: AppColors.divider, space: 1),
     // Vùng chạm tối thiểu ~48 logical pixel (mục 6).
     // Mọi nút giữ chữ trên một dòng (xem oneLineButtonLabel); đệm ngang 16 thay vì 24
     // để hai nút cạnh nhau trên máy 360dp còn đủ chỗ cho nhãn tiếng Việt.
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
-        minimumSize: const Size.fromHeight(52),
+        minimumSize: AppButtons.form,
         padding: _buttonPadding,
         textStyle: const TextStyle(fontFamily: appFontFamily, fontSize: AppText.titleSmall, fontWeight: FontWeight.w600),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -211,7 +269,7 @@ ThemeData buildTheme() {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(52),
+        minimumSize: AppButtons.form,
         padding: _buttonPadding,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ).copyWith(foregroundBuilder: oneLineButtonLabel),

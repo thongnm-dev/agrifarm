@@ -26,7 +26,7 @@ String compactVnd(double v) {
 }
 
 /// Bảng màu cho các nhóm chi phí; mỗi dòng đều có nhãn chữ nên vẫn đọc được khi in đen trắng.
-const _palette = [Color(0xFFE8833A), Color(0xFF2E7D32), Color(0xFF1565C0), Color(0xFF8E24AA), Color(0xFF6D4C41)];
+const _palette = AppColors.chartSeries;
 
 /// WF-26 Báo cáo tài chính: tab "Tổng hợp" của màn Báo cáo ([ReportsScreen]).
 /// Vườn và kỳ do màn cha chọn; bấm một vườn trong mục "Theo vườn" thì báo lên màn cha.

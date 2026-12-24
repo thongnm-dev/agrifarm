@@ -68,9 +68,12 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     // ẩn lối tắt, số liệu thu chi và biểu đồ.
     final simple = ref.watch(simpleModeProvider).value ?? false;
     final withMoney = canSeeMoney(farm.role) && !simple;
-    final scope = ref.watch(dashboardScopeProvider);
-    final orchards = ref.watch(orchardsProvider).value ?? const <Orchard>[];
-    final selected = orchards.where((o) => o.id == scope).firstOrNull;
+    final savedScope = ref.watch(dashboardScopeProvider);
+    final loaded = ref.watch(orchardsProvider);
+    final orchards = loaded.value ?? const <Orchard>[];
+    final selected = orchards.where((o) => o.id == savedScope).firstOrNull;
+    // Vườn đang chọn vừa được lưu trữ (có thể từ máy khác): số liệu về cả trang trại, khớp với tiêu đề.
+    final scope = loaded.hasValue ? selected?.id : savedScope;
     final inScope = selected == null ? orchards : [selected];
     final area = inScope.fold<double>(0, (sum, o) => sum + (double.tryParse(o.areaHa ?? '') ?? 0));
     final trees = inScope.fold<int>(0, (sum, o) => sum + o.treeCount);
@@ -159,8 +162,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               StatTile(
                 icon: Icons.inventory_2,
                 label: 'Sản lượng vụ này',
-                iconColor: const Color(0xFFE08A00),
-                iconBackground: const Color(0xFFFFF3DC),
+                iconColor: AppColors.warning,
+                iconBackground: AppColors.warningSoft,
                 value: harvestKg == null ? '—' : _tons(harvestKg),
                 onTap: () => context.push('/harvests'),
               ),

@@ -15,7 +15,7 @@ import 'charts.dart' show BarGroupSemantics, BarAxisFrame, niceCeil;
 import '../../../core/widgets/page_width.dart';
 
 /// Màu theo layout: chi phí cam, doanh thu xanh (WF-02).
-const expenseColor = Color(0xFFE8833A);
+const expenseColor = AppColors.chartCost;
 const revenueColor = AppColors.primary;
 
 /// Ghi chú khi đang xem bản lưu trên máy (mất mạng).

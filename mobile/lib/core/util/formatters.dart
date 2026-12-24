@@ -57,6 +57,13 @@ String formatQty(num v) {
   return formatNumber(r);
 }
 
+/// Số lượng kèm đơn vị; từ 1.000 g, 1.000 ml thì đổi sang kg, lít: "8.500 g" → "8,5 kg".
+String formatBigQty(num v, String? unitCode) => switch (unitCode) {
+  'g' when v.abs() >= 1000 => '${formatQty(v / 1000)} kg',
+  'ml' when v.abs() >= 1000 => '${formatQty(v / 1000)} lít',
+  _ => '${formatQty(v)} ${unitLabel(unitCode)}',
+};
+
 /// "2026-12-09" → "09/12/2026"
 String formatDate(String isoDate) {
   final d = DateTime.tryParse(isoDate);

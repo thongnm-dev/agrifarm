@@ -18,9 +18,11 @@ class OrchardRepository {
   final ApiClient _api;
   final db.AppDatabase _db;
 
-  Stream<List<Orchard>> watchOrchards(String farmId) {
+  /// [archived]: chỉ vườn đã lưu trữ; mặc định là các vườn còn lại.
+  Stream<List<Orchard>> watchOrchards(String farmId, {bool archived = false}) {
     final q = _db.select(_db.orchards)
-      ..where((t) => t.farmId.equals(farmId) & t.status.isNotValue('ARCHIVED'))
+      ..where((t) =>
+          t.farmId.equals(farmId) & (archived ? t.status.equals('ARCHIVED') : t.status.isNotValue('ARCHIVED')))
       ..orderBy([(t) => OrderingTerm.asc(t.name)]);
     return q.watch().map((rows) => rows.map(_toOrchard).toList());
   }
@@ -150,7 +152,24 @@ class OrchardRepository {
   /// Sửa vườn trên máy rồi đưa thao tác PUT vào hàng đợi.
   /// Nếu vườn còn thao tác chưa đẩy (tạo hoặc sửa trước đó) thì gộp vào thao tác đó,
   /// để không gửi nhiều lần sửa với cùng base_version.
-  Future<void> updateOrchard(Orchard o, OrchardDraft d) async {
+  Future<void> updateOrchard(Orchard o, OrchardDraft d) => _put(o, d, o.status);
+
+  /// Tạm ngưng, lưu trữ hoặc mở lại vườn ([status]: ACTIVE, PAUSED, ARCHIVED). Chạy được khi mất mạng;
+  /// nhật ký, thu chi của vườn giữ nguyên.
+  Future<void> setStatus(Orchard o, String status) => _db.transaction(() async {
+        await _put(o, OrchardDraft.fromOrchard(o), status);
+        final open = status != 'ACTIVE'
+            ? null
+            : await (_db.select(_db.cropCycles)
+                  ..where((t) => t.orchardId.equals(o.id) & t.status.isNotValue('CLOSED'))
+                  ..limit(1))
+                .getSingleOrNull();
+        final display = status != 'ACTIVE' ? status : open == null ? 'PREPARING' : 'ACTIVE';
+        await (_db.update(_db.orchards)..where((t) => t.id.equals(o.id)))
+            .write(db.OrchardsCompanion(status: Value(status), displayStatus: Value(display)));
+      });
+
+  Future<void> _put(Orchard o, OrchardDraft d, String status) async {
     await _db.transaction(() async {
       await (_db.update(_db.orchards)..where((t) => t.id.equals(o.id))).write(db.OrchardsCompanion(
             name: Value(d.name),
@@ -174,8 +193,9 @@ class OrchardRepository {
           .getSingleOrNull();
       if (pending != null) {
         final p = jsonDecode(pending.payload) as Map<String, dynamic>;
-        p['body'] = {...(p['body'] as Map<String, dynamic>), ...d.toJson(), 'status': o.status};
-        if (pending.operation == OutboxOps.create) (p['body'] as Map<String, dynamic>).remove('status');
+        p['body'] = {...(p['body'] as Map<String, dynamic>), ...d.toJson(), 'status': status};
+        // Vườn tạo mới mặc định đang hoạt động, server không cần nhận trạng thái.
+        if (pending.operation == OutboxOps.create && status == 'ACTIVE') (p['body'] as Map<String, dynamic>).remove('status');
         await (_db.update(_db.syncOutbox)..where((t) => t.seq.equals(pending.seq)))
             .write(db.SyncOutboxCompanion(payload: Value(jsonEncode(p))));
         return;
@@ -187,7 +207,7 @@ class OrchardRepository {
         operation: OutboxOps.update,
         method: 'PUT',
         path: '/farms/${o.farmId}/orchards/${o.id}',
-        body: {...d.toJson(), 'status': o.status},
+        body: {...d.toJson(), 'status': status},
         baseVersion: o.serverVersion,
       );
     });

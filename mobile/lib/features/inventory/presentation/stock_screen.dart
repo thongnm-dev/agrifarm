@@ -172,7 +172,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Đang có: ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)}'
+                            'Đang có: ${p.stockText}'
                             '${p.stockQty < 0 ? '  ⚠ âm: thiếu phiếu nhập' : ''}',
                             style: TextStyle(color: p.stockQty < 0 ? AppColors.error : AppColors.textPrimary),
                           ),
@@ -181,7 +181,7 @@ class _StockScreenState extends ConsumerState<StockScreen> {
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
                               child: OutlinedButton.icon(
-                                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 44)),
+                                style: AppButtons.outlined,
                                 onPressed: () => context.push('/stock/products/${p.id}/count'),
                                 icon: const Icon(Icons.fact_check_outlined, size: 20),
                                 label: const Text('Kiểm kê lại'),

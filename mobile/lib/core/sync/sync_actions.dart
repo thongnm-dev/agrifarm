@@ -6,6 +6,7 @@ import '../../features/finance/domain/finance.dart';
 import '../../features/guest/presentation/guest_providers.dart';
 import '../network/api_exception.dart';
 import 'sync_providers.dart';
+import '../widgets/form_widgets.dart';
 
 /// Chạy một lượt đồng bộ và báo kết quả ngắn gọn.
 Future<void> syncNow(WidgetRef ref, BuildContext context) async {
@@ -19,8 +20,7 @@ Future<void> syncNow(WidgetRef ref, BuildContext context) async {
   } catch (e) {
     if (context.mounted) {
       final msg = e is ApiException ? e.message : '$e';
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Đồng bộ chưa xong: $msg')));
+      showSnack(context, 'Đồng bộ chưa xong: $msg', error: true);
     }
   }
 }

@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../core/widgets/form_widgets.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/providers.dart';
@@ -29,7 +28,11 @@ class SyncStatusScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final ops = ref.watch(_outboxProvider);
     final orchardNames = {
-      for (final o in ref.watch(orchardsProvider).value ?? const <Orchard>[]) o.id: o.name,
+      for (final o in [
+        ...ref.watch(orchardsProvider).value ?? const <Orchard>[],
+        ...ref.watch(archivedOrchardsProvider).value ?? const <Orchard>[],
+      ])
+        o.id: o.name,
     };
     return Scaffold(
       appBar: AppBar(
@@ -137,7 +140,7 @@ Future<void> _resolve(BuildContext context, WidgetRef ref, int seq, String actio
       content: const Text('Thay đổi trên máy sẽ bị bỏ và không gửi lên máy chủ nữa.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
-        FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(ctx, true), child: const Text('Đồng ý')),
+        FilledButton(style: AppButtons.filled, onPressed: () => Navigator.pop(ctx, true), child: const Text('Đồng ý')),
       ],
     ),
   );

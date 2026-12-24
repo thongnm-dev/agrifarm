@@ -16,6 +16,7 @@ import '../../finance/presentation/finance_providers.dart';
 import '../../settings/data/simple_mode.dart';
 import 'orchard_card.dart';
 import 'orchard_providers.dart';
+import 'orchard_status_actions.dart';
 import '../../../core/widgets/load_error.dart';
 import '../../../core/widgets/page_width.dart';
 
@@ -60,6 +61,7 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
                       )
                     : null,
               ),
+              const Center(child: ArchivedOrchardsLink()),
             ]);
           }
           final q = _fold(_query.trim());
@@ -80,7 +82,7 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
                       hintText: 'Tìm vườn…',
                       prefixIcon: const Icon(Icons.search),
                       isDense: true,
-                      fillColor: const Color(0xFFF3F5F2),
+                      fillColor: AppColors.surfaceMuted,
                       contentPadding: const EdgeInsets.symmetric(vertical: 12),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
                       enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(24), borderSide: BorderSide.none),
@@ -91,7 +93,7 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
                   const SizedBox(width: 10),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size(0, 46),
+                      minimumSize: AppButtons.inline,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                     ),
                     onPressed: () => context.push('/orchards/new'),
@@ -148,6 +150,7 @@ class _OrchardListScreenState extends ConsumerState<OrchardListScreen> {
                   const Icon(Icons.chevron_right, color: AppColors.primary),
                 ]),
               ),
+              const Center(child: ArchivedOrchardsLink()),
               const SizedBox(height: 12),
               const TodayRemindersCard(),
             ],

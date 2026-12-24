@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../../app/theme.dart';
+
 /// Dự báo thời tiết theo vườn do backend chuẩn hóa (ADR-013). Mã thời tiết theo chuẩn WMO.
 
 double? _d(Object? v) => (v as num?)?.toDouble();
@@ -253,11 +255,11 @@ class WeatherOverview {
 
 /// Màu biểu tượng thời tiết như mockup: nắng vàng, mây xám xanh, mưa xanh dương, dông tím.
 Color weatherIconColor(int code) => switch (code) {
-      0 || 1 => const Color(0xFFF5A623),
-      2 || 3 || 45 || 48 => const Color(0xFF7C93A6),
-      95 || 96 || 99 => const Color(0xFF6A5ACD),
-      71 || 73 || 75 || 77 || 85 || 86 => const Color(0xFF90A4AE),
-      _ => const Color(0xFF3D8BD9),
+      0 || 1 => AppColors.sun,
+      2 || 3 || 45 || 48 => AppColors.cloud,
+      95 || 96 || 99 => AppColors.storm,
+      71 || 73 || 75 || 77 || 85 || 86 => AppColors.snow,
+      _ => AppColors.water,
     };
 
 /// "Th 2", "CN"...

@@ -61,7 +61,7 @@ class _LoadErrorState extends ConsumerState<LoadError> {
       _ => Icons.error_outline,
     };
     final button = OutlinedButton.icon(
-      style: OutlinedButton.styleFrom(minimumSize: const Size(140, 48)),
+      style: AppButtons.outlined,
       onPressed: _busy ? null : _retry,
       icon: _busy
           ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2))

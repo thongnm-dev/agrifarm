@@ -29,6 +29,7 @@ import '../../../core/widgets/app_tile.dart';
 import '../../../core/widgets/soft_widgets.dart';
 import 'orchard_card.dart';
 import 'orchard_providers.dart';
+import 'orchard_status_actions.dart';
 import '../../../core/widgets/load_error.dart';
 import '../../../core/widgets/collapsing_fab.dart';
 import '../../../core/widgets/page_width.dart';
@@ -49,7 +50,7 @@ class OrchardDetailScreen extends ConsumerWidget {
     final role = ref.watch(currentFarmProvider).role;
     final withMoney = canSeeMoney(role) && !(ref.watch(simpleModeProvider).value ?? false);
     return CollapsingFab(builder: (context, extended) => Scaffold(
-      floatingActionButton: canWrite(role)
+      floatingActionButton: canWrite(role) && orchard.value?.archived != true
           ? FloatingActionButton.extended(
               isExtended: extended,
               tooltip: 'Ghi nhận',
@@ -98,7 +99,12 @@ class OrchardDetailScreen extends ConsumerWidget {
                           SliverOverlapInjector(handle: NestedScrollView.sliverOverlapAbsorberHandleFor(context)),
                           SliverPadding(
                             padding: pagePadding(context, top: 12, bottom: 96),
-                            sliver: SliverToBoxAdapter(child: views[i]),
+                            sliver: SliverToBoxAdapter(
+                              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                OrchardStatusBanner(orchard: o),
+                                views[i],
+                              ]),
+                            ),
                           ),
                         ],
                       ),
@@ -114,22 +120,20 @@ class OrchardDetailScreen extends ConsumerWidget {
 }
 
 /// Đầu trang có ảnh vườn: thu lại thành thanh tiêu đề khi cuộn, thanh tab luôn ghim.
-class _CoverAppBar extends StatelessWidget {
+class _CoverAppBar extends ConsumerWidget {
   const _CoverAppBar({required this.orchard, required this.canEdit});
   final Orchard orchard;
   final bool canEdit;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final o = orchard;
-    Widget roundButton(IconData icon, String tip, VoidCallback onTap) => Padding(
+    Widget round(Widget child) => Padding(
       padding: const EdgeInsets.all(6),
-      child: Material(
-        color: Colors.black.withValues(alpha: 0.28),
-        shape: const CircleBorder(),
-        child: IconButton(tooltip: tip, icon: Icon(icon, color: Colors.white), onPressed: onTap),
-      ),
+      child: Material(color: Colors.black.withValues(alpha: 0.28), shape: const CircleBorder(), child: child),
     );
+    Widget roundButton(IconData icon, String tip, VoidCallback onTap) =>
+        round(IconButton(tooltip: tip, icon: Icon(icon, color: Colors.white), onPressed: onTap));
     // Chữ lớn: khối tên, diện tích, trạng thái cao hơn nên ảnh cũng cao theo; tab trượt ngang thay vì cắt chữ.
     final scale = MediaQuery.textScalerOf(context).scale(10) / 10;
     final largeText = scale > 1.15;
@@ -151,7 +155,19 @@ class _CoverAppBar extends StatelessWidget {
       automaticallyImplyLeading: false,
       leading: roundButton(Icons.arrow_back, 'Quay lại', () => Navigator.of(context).maybePop()),
       actions: [
-        if (canEdit) roundButton(Icons.edit_outlined, 'Sửa vườn', () => context.push('/orchards/${o.id}/edit')),
+        if (canEdit && !o.archived)
+          roundButton(Icons.edit_outlined, 'Sửa vườn', () => context.push('/orchards/${o.id}/edit')),
+        if (canEdit)
+          round(PopupMenuButton<Future<void> Function(BuildContext, WidgetRef, Orchard)>(
+            tooltip: 'Thao tác khác',
+            icon: const Icon(Icons.more_vert, color: Colors.white),
+            onSelected: (run) => run(context, ref, o),
+            itemBuilder: (_) => [
+              if (o.archived || o.paused) const PopupMenuItem(value: reopenOrchard, child: Text('Mở lại vườn')),
+              if (!o.archived && !o.paused) const PopupMenuItem(value: pauseOrchard, child: Text('Tạm ngưng vườn')),
+              if (!o.archived) const PopupMenuItem(value: archiveOrchard, child: Text('Lưu trữ vườn')),
+            ],
+          )),
       ],
       flexibleSpace: FlexibleSpaceBar(
         collapseMode: CollapseMode.pin,
@@ -168,7 +184,7 @@ class _CoverAppBar extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [Color(0x00000000), Color(0x8C000000), Color(0xB3000000)],
+                  colors: AppColors.photoScrim,
                   stops: [0, 0.4, 1],
                 ),
               ),
@@ -245,9 +261,9 @@ class _OverviewTab extends ConsumerWidget {
         if (iot?.soilMoisture != null)
           StatTile(
             icon: Icons.water_drop,
-            iconColor: const Color(0xFF3D8BD9),
-            iconBackground: const Color(0xFFE6F1FC),
-            color: const Color(0xFFF3F8FE),
+            iconColor: AppColors.water,
+            iconBackground: AppColors.waterSoft,
+            color: AppColors.waterTile,
             label: 'Độ ẩm đất',
             value: '${formatSensorNumber(iot!.soilMoisture!)}%',
             onTap: () => context.go('/iot?orchard=${o.id}'),
@@ -257,9 +273,9 @@ class _OverviewTab extends ConsumerWidget {
         if (temp != null)
           StatTile(
             icon: Icons.thermostat,
-            iconColor: const Color(0xFFE5533D),
-            iconBackground: const Color(0xFFFDECEA),
-            color: const Color(0xFFFFF6F5),
+            iconColor: AppColors.heat,
+            iconBackground: AppColors.heatSoft,
+            color: AppColors.heatTile,
             label: iot?.airTemp != null ? 'Nhiệt độ' : 'Nhiệt độ (dự báo)',
             value: '${formatSensorNumber(temp)}°C',
           )

@@ -109,21 +109,20 @@ class _OrchardFormScreenState extends ConsumerState<OrchardFormScreen> {
     setState(() => _locating = true);
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
-        messenger.showSnackBar(const SnackBar(content: Text('Hãy bật định vị (GPS) trên điện thoại')));
+        showSnackOn(messenger, 'Hãy bật định vị (GPS) trên điện thoại');
         return;
       }
       var perm = await Geolocator.checkPermission();
       if (perm == LocationPermission.denied) perm = await Geolocator.requestPermission();
       if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
-        messenger.showSnackBar(const SnackBar(
-            content: Text('Chưa được phép dùng vị trí. Bạn có thể dán tọa độ từ Google Maps')));
+        showSnackOn(messenger, 'Chưa được phép dùng vị trí. Bạn có thể dán tọa độ từ Google Maps');
         return;
       }
       final p = await Geolocator.getCurrentPosition(
           locationSettings: const LocationSettings(accuracy: LocationAccuracy.high, timeLimit: Duration(seconds: 20)));
       _location.text = '${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}';
     } catch (_) {
-      messenger.showSnackBar(const SnackBar(content: Text('Không lấy được vị trí, vui lòng thử lại')));
+      showSnackOn(messenger, 'Không lấy được vị trí, vui lòng thử lại', error: true);
     } finally {
       if (mounted) setState(() => _locating = false);
     }

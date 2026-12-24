@@ -166,9 +166,9 @@ class _Monitor extends ConsumerWidget {
         child: IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             for (final (i, m) in [
-              (Icons.thermostat, 'Nhiệt độ', summary?.airTemp == null ? '—' : '${formatSensorNumber(summary!.airTemp!)}°C', const Color(0xFFE5533D)),
-              (Icons.water_drop_outlined, 'Độ ẩm KK', summary?.airHumidity == null ? '—' : '${formatSensorNumber(summary!.airHumidity!)}%', const Color(0xFF3D8BD9)),
-              (Icons.umbrella_outlined, 'Mưa hôm nay', summary?.rainToday == null ? '—' : '${formatSensorNumber(summary!.rainToday!)} mm', const Color(0xFF3D8BD9)),
+              (Icons.thermostat, 'Nhiệt độ', summary?.airTemp == null ? '—' : '${formatSensorNumber(summary!.airTemp!)}°C', AppColors.heat),
+              (Icons.water_drop_outlined, 'Độ ẩm KK', summary?.airHumidity == null ? '—' : '${formatSensorNumber(summary!.airHumidity!)}%', AppColors.water),
+              (Icons.umbrella_outlined, 'Mưa hôm nay', summary?.rainToday == null ? '—' : '${formatSensorNumber(summary!.rainToday!)} mm', AppColors.water),
             ].indexed) ...[
               if (i > 0) const SizedBox(width: 8),
               Expanded(
@@ -290,7 +290,7 @@ class ConnectDeviceView extends StatelessWidget {
     const steps = [
       'Lắp bộ điều khiển và cảm biến độ ẩm đất tại vườn.',
       'Cấp nguồn và kết nối Wi-Fi hoặc 4G cho thiết bị.',
-      'Thêm thiết bị vào trang trại bằng số serial và mã kích hoạt trên vỏ hộp.',
+      'Thêm thiết bị vào trang trại bằng mã thiết bị và mã kích hoạt trên vỏ hộp.',
       'Gán thiết bị cho vườn cần theo dõi.',
     ];
     return ListView(padding: pagePadding(context, top: 8, bottom: 32), children: [

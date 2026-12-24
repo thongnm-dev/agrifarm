@@ -251,7 +251,7 @@ Future<void> showCreateCycleDialog(BuildContext context, WidgetRef ref, String o
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
+            style: AppButtons.filled,
             onPressed: () => Navigator.pop(ctx, name.text.trim().isNotEmpty),
             child: const Text('Tạo'),
           ),
@@ -328,7 +328,7 @@ Future<void> showChangeStageDialog(BuildContext context, WidgetRef ref, CropCycl
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
           FilledButton(
-            style: FilledButton.styleFrom(minimumSize: const Size(96, 44)),
+            style: AppButtons.filled,
             onPressed: () => Navigator.pop(ctx, stage != null),
             child: const Text('Lưu'),
           ),

@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../core/sync/sync_providers.dart';
-import '../../core/util/formatters.dart';
 import '../auth/presentation/auth_controller.dart';
 import '../catalog/domain/catalog.dart';
 import '../drafts/presentation/drafts_providers.dart';
@@ -123,7 +122,7 @@ class NotificationsScreen extends ConsumerWidget {
                     leading: const Icon(Icons.inventory_2_outlined, color: AppColors.error),
                     title: Text(p.name),
                     subtitle: Text(
-                      'Còn ${formatQty(p.stockQty)} ${unitLabel(p.baseUnitCode)} trên sổ, có thể quên ghi phiếu nhập',
+                      'Còn ${p.stockText} trên sổ, có thể quên ghi phiếu nhập',
                     ),
                     onTap: () => context.push('/stock/products/${p.id}'),
                   ),

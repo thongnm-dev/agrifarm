@@ -13,17 +13,12 @@ import '../domain/iot.dart';
 import '../domain/irrigation.dart';
 import 'rule_screens.dart';
 import '../../../core/widgets/app_tile.dart';
+import '../../../core/widgets/form_widgets.dart';
 
 String irrigationError(Object e) {
   if (e is ApiException && e.isNetwork) return 'Không có mạng. Lệnh tưới không được gửi và không tự gửi lại sau.';
   return e is ApiException ? e.message : '$e';
 }
-
-/// Nút nằm trong hàng hoặc hộp thoại: theme mặc định cho nút rộng hết màn hình.
-const _inline = Size(80, 40);
-
-void _snack(BuildContext context, String text) =>
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
 void _refreshIrrigation(WidgetRef ref) {
   ref.invalidate(zonesProvider);
@@ -73,7 +68,7 @@ Future<void> stopAllFlow(BuildContext context, WidgetRef ref) async {
       actions: [
         TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Hủy')),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.error, minimumSize: _inline),
+          style: AppButtons.danger,
           onPressed: () => Navigator.pop(c, true),
           child: const Text('Dừng tất cả'),
         ),
@@ -85,10 +80,10 @@ Future<void> stopAllFlow(BuildContext context, WidgetRef ref) async {
   try {
     final cmds = await ref.read(irrigationRepositoryProvider).stopAll(farm.id);
     if (context.mounted) {
-      _snack(context, cmds.isEmpty ? 'Không có bộ điều khiển nào trực tuyến để nhận lệnh.' : 'Đã gửi lệnh dừng tới ${cmds.length} bộ điều khiển.');
+      showSnack(context, cmds.isEmpty ? 'Không có bộ điều khiển nào trực tuyến để nhận lệnh.' : 'Đã gửi lệnh dừng tới ${cmds.length} bộ điều khiển.', error: cmds.isEmpty, success: cmds.isNotEmpty);
     }
   } catch (e) {
-    if (context.mounted) _snack(context, irrigationError(e));
+    if (context.mounted) showSnack(context, irrigationError(e), error: true);
   } finally {
     _refreshIrrigation(ref);
   }
@@ -121,7 +116,8 @@ Future<void> _sendAndTrack(
     final Object e => irrigationError(e),
     null => null,
   };
-  if (text != null) _snack(context, text);
+  final ok = result is IrrigationCommand && result.accepted;
+  if (text != null) showSnack(context, text, success: ok, error: !ok);
 }
 
 /// Hộp chờ bộ điều khiển xác nhận lệnh; trả về lệnh đã có kết quả hoặc lỗi.
@@ -192,7 +188,7 @@ class _StartZoneDialogState extends State<StartZoneDialog> {
       actions: [
         TextButton(onPressed: () => Navigator.pop(context), child: const Text('Hủy')),
         FilledButton(
-          style: FilledButton.styleFrom(minimumSize: _inline),
+          style: AppButtons.filled,
           onPressed: () => Navigator.pop(context, _minutes),
           child: const Text('Bật tưới'),
         ),
@@ -280,13 +276,13 @@ class _ZoneAction extends ConsumerWidget {
     if (zone.pending != null) return const SizedBox.shrink();
     if (zone.isRunning) {
       return OutlinedButton(
-        style: OutlinedButton.styleFrom(foregroundColor: AppColors.error, minimumSize: _inline),
+        style: OutlinedButton.styleFrom(foregroundColor: AppColors.error, minimumSize: AppButtons.inline),
         onPressed: zone.deviceOnline ? () => stopZoneFlow(context, ref, zone) : null,
         child: const Text('Dừng'),
       );
     }
     return FilledButton(
-      style: FilledButton.styleFrom(minimumSize: _inline),
+      style: AppButtons.filled,
       onPressed: zone.canStart ? () => startZoneFlow(context, ref, zone) : null,
       child: const Text('Bật'),
     );

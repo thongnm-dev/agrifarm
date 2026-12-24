@@ -19,7 +19,7 @@ import (
 )
 
 var (
-	ErrClaimInvalid  = httpx.Validation("Số serial hoặc mã kích hoạt không đúng", map[string]string{"claim_code": "invalid"})
+	ErrClaimInvalid  = httpx.Validation("Mã thiết bị hoặc mã kích hoạt không đúng", map[string]string{"claim_code": "invalid"})
 	ErrDeviceClaimed = httpx.Conflict("DEVICE_CLAIMED", "Thiết bị đã được kích hoạt cho một trang trại khác")
 	ErrAlreadyAdded  = httpx.Conflict("DEVICE_ALREADY_ADDED", "Thiết bị đã có trong trang trại")
 	ErrTooManyClaims = httpx.NewError(http.StatusTooManyRequests, "TOO_MANY_ATTEMPTS",
@@ -87,7 +87,7 @@ func (s *Service) Claim(ctx context.Context, farmID, userID uuid.UUID, in ClaimI
 	serial := strings.ToUpper(strings.TrimSpace(in.Serial))
 	code := normalizeCode(in.ClaimCode)
 	if serial == "" || code == "" {
-		return nil, httpx.Validation("Nhập số serial và mã kích hoạt trên vỏ hộp", map[string]string{"serial": "required"})
+		return nil, httpx.Validation("Nhập mã thiết bị và mã kích hoạt trên vỏ hộp", map[string]string{"serial": "required"})
 	}
 	if err := checkLocation(ctx, s.db, farmID, in.OrchardID, in.BlockID); err != nil {
 		return nil, err

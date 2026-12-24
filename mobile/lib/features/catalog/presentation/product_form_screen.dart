@@ -65,7 +65,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
     if (!_form.currentState!.validate()) return;
     final category = categories.where((c) => c.id == _categoryId).firstOrNull;
     final unit = units.where((u) => u.id == _unitId).firstOrNull;
-    if (category == null || unit == null) return showSnack(context, unitsMissingText);
+    if (category == null || unit == null) return showSnack(context, unitsMissingText, error: true);
     setState(() => _saving = true);
     String? text(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
     await ref
@@ -126,7 +126,7 @@ class _ProductFormScreenState extends ConsumerState<ProductFormScreen> {
           actions: [
             TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Hủy')),
             FilledButton(
-              style: dialogButtonStyle,
+              style: AppButtons.filled,
               onPressed: (double.tryParse(parseDecimalInput(factor.text) ?? '') ?? 0) > 0 ? () => Navigator.pop(ctx, true) : null,
               child: const Text('Thêm'),
             ),

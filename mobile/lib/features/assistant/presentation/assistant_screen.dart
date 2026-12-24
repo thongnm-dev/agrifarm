@@ -93,7 +93,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Để sau')),
-            FilledButton(style: dialogButtonStyle, onPressed: () => Navigator.pop(c, true), child: const Text('Đồng ý và bật')),
+            FilledButton(style: AppButtons.filled, onPressed: () => Navigator.pop(c, true), child: const Text('Đồng ý và bật')),
           ],
         ),
       );
@@ -103,7 +103,7 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
       await ref.read(assistantApiProvider).setEnabled(v, provider: v ? provider : null);
       ref.invalidate(assistantStatusProvider);
     } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+      if (mounted) showSnack(context, '$e', error: true);
     }
   }
 

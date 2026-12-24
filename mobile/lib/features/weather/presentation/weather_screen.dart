@@ -186,7 +186,7 @@ class _NoLocation extends StatelessWidget {
             if (canEdit) ...[
               const SizedBox(height: 16),
               OutlinedButton(
-                style: OutlinedButton.styleFrom(minimumSize: const Size(80, 40)),
+                style: AppButtons.outlined,
                 onPressed: () => context.go('/orchards'),
                 child: const Text('Đến danh sách vườn'),
               ),
@@ -228,7 +228,7 @@ class _NowCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFFCFE8FA), Color(0xFFF2F8FD)],
+          colors: AppColors.sky,
         ),
         borderRadius: BorderRadius.circular(20),
         boxShadow: AppColors.cardShadow,
@@ -258,7 +258,7 @@ class _NowCard extends StatelessWidget {
             ]),
           ),
         const SizedBox(height: 12),
-        const Divider(color: Color(0x22000000)),
+        Divider(color: Colors.black.withValues(alpha: 0.13)),
         const SizedBox(height: 8),
         // Cao theo nội dung nên chữ phóng to không bị cắt.
         SingleChildScrollView(
@@ -389,7 +389,7 @@ class _AdvisoryRuleScreenState extends ConsumerState<AdvisoryRuleScreen> {
       ref.invalidate(weatherOverviewProvider);
       if (mounted) context.pop();
     } on ApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.isNetwork ? 'Cần kết nối mạng để lưu' : e.message)));
+      showSnackOn(messenger, e.isNetwork ? 'Cần kết nối mạng để lưu' : e.message, error: true);
     } finally {
       if (mounted) setState(() => _saving = false);
     }
